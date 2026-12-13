@@ -10,143 +10,145 @@ namespace MelonLauncher.Services;
 
 internal sealed class Preferences
 {
-    public int Schema {get;set;} = 1;
-    public string Name {get;set;} = "Player";
-    public string Game {get;set;} = "";
-    public string Folder {get;set;} = "";
-    public bool Classic {get;set;}
-    public bool Compact {get;set;}
-    public bool Hungarian {get;set;}
-    public bool Ready {get;set;}
-    public bool Pin {get;set;} = true;
-    public bool Favorite {get;set;}
-    public bool AutoSave {get;set;} = true;
-    public bool Safe {get;set;}
-    public bool Hdr {get;set;}
-    public double Scale {get;set;} = 1;
-    public double Width {get;set;} = 1440;
-    public double Height {get;set;} = 900;
-    public long Seconds {get;set;}
-    public DateTime? Last {get;set;}
-    [JsonExtensionData] public Dictionary<string,JsonElement>? Extra {get;set;}
+    public int Schema { get; set; } = 1;
+    public string Name { get; set; } = "Player";
+    public string Game { get; set; } = "";
+    public string Folder { get; set; } = "";
+    public bool Classic { get; set; }
+    public bool Compact { get; set; }
+    public bool Hungarian { get; set; }
+    public bool Ready { get; set; }
+    public bool Pin { get; set; } = true;
+    public bool Favorite { get; set; }
+    public bool AutoSave { get; set; } = true;
+    public int Minutes { get; set; } = 10;
+    public bool Safe { get; set; }
+    public bool Hdr { get; set; }
+    public double Scale { get; set; } = 1;
+    public double Width { get; set; } = 1440;
+    public double Height { get; set; } = 900;
+    public long Seconds { get; set; }
+    public DateTime? Last { get; set; }
+    [JsonExtensionData] public Dictionary<string, JsonElement>? Extra { get; set; }
 
     public static Preferences Load(string path)
     {
-        foreach(var file in new[]{path,path+".bak"})
+        foreach (var file in new[] { path, path + ".bak" })
         {
-            if(!File.Exists(file)) continue;
+            if (!File.Exists(file)) continue;
             try
             {
                 var p = JsonSerializer.Deserialize<Preferences>(File.ReadAllText(file));
-                if(p is null || p.Name is null || p.Game is null || p.Folder is null) continue;
-                if(p.Schema>1) throw new InvalidDataException("This profile requires a newer launcher.");
-                p.Schema=1;
-                p.Scale=Math.Clamp(p.Scale,.5,1);
-                if(file!=path && File.Exists(path)) File.Move(path,path+Guid.NewGuid()+".invalid");
+                if (p is null || p.Name is null || p.Game is null || p.Folder is null) continue;
+                if (p.Schema > 1) throw new InvalidDataException("This profile requires a newer launcher.");
+                p.Schema = 1;
+                p.Scale = Math.Clamp(p.Scale, .5, 1);
+                if (file != path && File.Exists(path)) File.Move(path, path + Guid.NewGuid() + ".invalid");
                 return p;
             }
-            catch(JsonException){}
+            catch (JsonException) { }
         }
-        if(File.Exists(path)) File.Move(path,path+Guid.NewGuid()+".invalid");
+        if (File.Exists(path)) File.Move(path, path + Guid.NewGuid() + ".invalid");
         return new();
     }
     public static void Write(string file, object data)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(file)!);
-        string tmp=file+Guid.NewGuid()+".tmp";
-        File.WriteAllText(tmp,JsonSerializer.Serialize(data,new JsonSerializerOptions{WriteIndented=true}));
-        if(File.Exists(file)) File.Replace(tmp,file,file+".bak");
-        else File.Move(tmp,file);
+        string tmp = file + Guid.NewGuid() + ".tmp";
+        File.WriteAllText(tmp, JsonSerializer.Serialize(data, new JsonSerializerOptions { WriteIndented = true }));
+        if (File.Exists(file)) File.Replace(tmp, file, file + ".bak");
+        else File.Move(tmp, file);
     }
 }
 
-internal record Asset(string name,string browser_download_url,long size,string? digest)
+internal record Asset(string name, string browser_download_url, long size, string? digest)
 {
-    internal string? Platform => Regex.Match(name,@"-windows(?:-(nvidia|amd|arc))?-FULL\.zip$",RegexOptions.IgnoreCase) is {Success:true} m
-        && !name.Contains("linux",StringComparison.OrdinalIgnoreCase)
-        ? "Windows-"+(m.Groups[1].Success?m.Groups[1].Value.ToUpperInvariant():"NVIDIA") : null;
+    internal string? Platform => Regex.Match(name, @"-windows(?:-(nvidia|amd|arc))?-FULL\.zip$", RegexOptions.IgnoreCase) is { Success: true } m
+        && !name.Contains("linux", StringComparison.OrdinalIgnoreCase)
+        ? "Windows-" + (m.Groups[1].Success ? m.Groups[1].Value.ToUpperInvariant() : "NVIDIA") : null;
 }
-internal record Release(string tag_name,bool prerelease,DateTime published_at,string? body,Asset[] assets)
+internal record Release(string tag_name, bool prerelease, DateTime published_at, string? body, Asset[] assets)
 {
-    public Asset Select(Asset full,string runner,bool allowUpdate)
+    public Asset Select(Asset full, string runner, bool allowUpdate)
     {
-        if(full.Platform==null || !assets.Contains(full)) throw new InvalidDataException("Invalid Windows build");
-        if(allowUpdate && LarpCityBuild.CanUpdate(runner,full.Platform))
-            return assets.FirstOrDefault(a=>a.name.Equals(full.name[..^8]+"UPDATE.zip",StringComparison.OrdinalIgnoreCase)
-                && a.digest?.StartsWith("sha256:")==true) ?? full;
+        if (full.Platform == null || !assets.Contains(full)) throw new InvalidDataException("Invalid Windows build");
+        if (allowUpdate && LarpCityBuild.CanUpdate(runner, full.Platform))
+            return assets.FirstOrDefault(a => a.name.Equals(full.name[..^8] + "UPDATE.zip", StringComparison.OrdinalIgnoreCase)
+                && a.digest?.StartsWith("sha256:") == true) ?? full;
         return full;
     }
 }
 
 internal static class Library
 {
-    static readonly HttpClient Http = new(){Timeout=TimeSpan.FromMinutes(30)};
-    static Library()=>Http.DefaultRequestHeaders.UserAgent.ParseAdd("MelonLauncher/0.1.0");
+    static readonly HttpClient Http = new() { Timeout = TimeSpan.FromMinutes(30) };
+    static Library() => Http.DefaultRequestHeaders.UserAgent.ParseAdd("MelonLauncher/0.1.0");
     public static async Task<Release[]> Releases(CancellationToken token) =>
-        JsonSerializer.Deserialize<Release[]>(await Http.GetStringAsync("https://api.github.com/repos/larpcity/larp/releases",token)) ?? [];
+        JsonSerializer.Deserialize<Release[]>(await Http.GetStringAsync("https://api.github.com/repos/larpcity/larp/releases", token)) ?? [];
 
     public static bool Keep(string path)
     {
-        var p=path.Replace('\\','/').ToLowerInvariant();
+        var p = path.Replace('\\', '/').ToLowerInvariant();
         return p.Split('/')[0] is "data" or "mods" or "saves" or "storage" or "logs" or "bin-disabled"
             || p.StartsWith("bin/mods/") || p.StartsWith("saves.") || p.EndsWith(".ini")
             || p is "game-dir.txt" or "last-choice.txt";
     }
 
-    public static async Task Install(Asset a,string version,string folder,string cache,Action idle,IProgress<long> progress,CancellationToken token)
+    public static async Task Install(Asset a, string version, string folder, string cache, Action idle, IProgress<long> progress, CancellationToken token)
     {
-        if(!a.browser_download_url.StartsWith("https://github.com/larpcity/larp/releases/download/",StringComparison.Ordinal)
-            || a.digest?.StartsWith("sha256:")!=true || a.size<=0) throw new InvalidDataException("Missing trusted GitHub digest or invalid release.");
+        if (!a.browser_download_url.StartsWith("https://github.com/larpcity/larp/releases/download/", StringComparison.Ordinal)
+            || a.digest?.StartsWith("sha256:") != true || a.size <= 0) throw new InvalidDataException("Missing trusted GitHub digest or invalid release.");
         Directory.CreateDirectory(cache);
-        var zip=Path.Combine(cache,Guid.NewGuid()+".zip");
+        var zip = Path.Combine(cache, Guid.NewGuid() + ".zip");
         try
         {
-            using var response=await Http.GetAsync(a.browser_download_url,HttpCompletionOption.ResponseHeadersRead,token);
+            using var response = await Http.GetAsync(a.browser_download_url, HttpCompletionOption.ResponseHeadersRead, token);
             response.EnsureSuccessStatusCode();
-            await using(var stream=await response.Content.ReadAsStreamAsync(token))
-            await using(var file=new FileStream(zip,FileMode.CreateNew,FileAccess.ReadWrite,FileShare.None,131072,true))
+            await using (var stream = await response.Content.ReadAsStreamAsync(token))
+            await using (var file = new FileStream(zip, FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None, 131072, true))
             {
-                byte[] buffer=new byte[131072];
-                while(await stream.ReadAsync(buffer,token) is int n && n>0)
+                byte[] buffer = new byte[131072];
+                while (await stream.ReadAsync(buffer, token) is int n && n > 0)
                 {
-                    if(file.Length+n>a.size) throw new InvalidDataException("Oversized download.");
-                    await file.WriteAsync(buffer.AsMemory(0,n),token);
+                    if (file.Length + n > a.size) throw new InvalidDataException("Oversized download.");
+                    await file.WriteAsync(buffer.AsMemory(0, n), token);
                     progress.Report(file.Position);
                 }
-                file.Position=0;
-                if(file.Length!=a.size || !Convert.ToHexString(await SHA256.HashDataAsync(file,token)).Equals(a.digest[7..],StringComparison.OrdinalIgnoreCase))
+                file.Position = 0;
+                if (file.Length != a.size || !Convert.ToHexString(await SHA256.HashDataAsync(file, token)).Equals(a.digest[7..], StringComparison.OrdinalIgnoreCase))
                     throw new InvalidDataException("SHA-256 mismatch.");
             }
-            await Task.Run(()=>RunnerPackage.Install(zip,folder,"bin/larp.exe",Keep,stage=>{
+            await Task.Run(() => RunnerPackage.Install(zip, folder, "bin/larp.exe", Keep, stage =>
+            {
                 token.ThrowIfCancellationRequested();
                 idle();
-                File.WriteAllText(Path.Combine(stage,".melon-version"),version);
-            }),token);
+                File.WriteAllText(Path.Combine(stage, ".melon-version"), version);
+            }), token);
         }
         finally { File.Delete(zip); }
     }
 
-    public static void Restore(string zip,string saves)
+    public static void Restore(string zip, string saves)
     {
         RunnerPackage.RequireRealFolder(saves);
-        var temp=saves+"-"+Guid.NewGuid();
+        var temp = saves + "-" + Guid.NewGuid();
         Directory.CreateDirectory(temp);
-        using var archive=ZipFile.OpenRead(zip);
-        foreach(var e in archive.Entries)
+        using var archive = ZipFile.OpenRead(zip);
+        foreach (var e in archive.Entries)
         {
-            var name=e.FullName.Replace('\\','/');
-            if(!name.StartsWith("saves/") || name.Contains(':') || name.Split('/').Any(s=>s is "." or ".."))
+            var name = e.FullName.Replace('\\', '/');
+            if (!name.StartsWith("saves/") || name.Contains(':') || name.Split('/').Any(s => s is "." or ".."))
                 throw new InvalidDataException("Unsafe save path.");
-            if(name.EndsWith('/')) continue;
-            var target=Path.GetFullPath(Path.Combine(temp,name[6..]));
-            if(!target.StartsWith(temp+Path.DirectorySeparatorChar,StringComparison.Ordinal)) throw new InvalidDataException();
+            if (name.EndsWith('/')) continue;
+            var target = Path.GetFullPath(Path.Combine(temp, name[6..]));
+            if (!target.StartsWith(temp + Path.DirectorySeparatorChar, StringComparison.Ordinal)) throw new InvalidDataException();
             Directory.CreateDirectory(Path.GetDirectoryName(target)!);
-            VerifiedZip.Extract(e,target,new byte[81920]);
+            VerifiedZip.Extract(e, target, new byte[81920]);
         }
-        if(!SaveScanner.Scan(temp).HasSaves) throw new InvalidDataException("No valid slots.");
-        var previous=saves+".before-"+Guid.NewGuid();
-        if(Directory.Exists(saves)) Directory.Move(saves,previous);
-        try { Directory.Move(temp,saves); }
-        catch { if(Directory.Exists(previous)) Directory.Move(previous,saves); throw; }
+        if (!SaveScanner.Scan(temp).HasSaves) throw new InvalidDataException("No valid slots.");
+        var previous = saves + ".before-" + Guid.NewGuid();
+        if (Directory.Exists(saves)) Directory.Move(saves, previous);
+        try { Directory.Move(temp, saves); }
+        catch { if (Directory.Exists(previous)) Directory.Move(previous, saves); throw; }
     }
 }

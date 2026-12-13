@@ -9,5 +9,6 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../src/MelonLauncher/Services/*.cs" Exclude="../../src/MelonLauncher/Services/CnfIni.cs;../../src/MelonLauncher/Services/LarpPhotos.cs" />
+    <Compile Include="../../src/MelonLauncher/Models/RunnerLaunchOptions.cs" />
   </ItemGroup>
 </Project>
