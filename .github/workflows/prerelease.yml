@@ -73,4 +73,10 @@ jobs:
         run: |
           $files = (Get-ChildItem artifacts/*.zip).FullName
           $tag = $env:GITHUB_REF_NAME.Split('-')[-1]
-          gh release create $tag --target $env:GITHUB_SHA --draft --prerelease --title "MelonLauncher $tag – Windows x64" --notes-file docs/RELEASE.md $files artifacts/SHA256SUMS.txt
+          $draft = gh api "repos/$env:GITHUB_REPOSITORY/releases" --jq ".[] | select(.tag_name == `"$tag`" and .draft == true) | .target_commitish"
+          if ($draft -and $draft -eq $env:GITHUB_SHA) {
+            $result = gh release upload $tag $files artifacts/SHA256SUMS.txt 2>&1
+          } else {
+            $result = gh release create $tag --target $env:GITHUB_SHA --draft --prerelease --title "MelonLauncher $tag – Windows x64" --notes-file docs/RELEASE.md $files artifacts/SHA256SUMS.txt 2>&1
+          }
+          if ($LASTEXITCODE) { Write-Output "::error::$result"; throw 'Could not stage release' }
