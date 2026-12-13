@@ -58,6 +58,7 @@ public partial class MainWindow
             try
             {
                 // Exercise real Windows caption changes against the fixture window only.
+                if (!capture)
                 using (var fixture = Process.GetCurrentProcess())
                 {
                     foreach (var legacy in new[]{"Americans", "Americas Launcher"})
@@ -79,6 +80,7 @@ public partial class MainWindow
                     p.Language = language;
                     var warning = ErrorWindow(new MissingModFileException("Example Mod","scripts/Example.dll"));
                     warning.Show();
+                    await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
                     warning.UpdateLayout();
                     if (!Descendants<TextBlock>(warning).Any(t => t.Text == "scripts/Example.dll") ||
                         !Descendants<Button>(warning).Any(b => Equals(b.Content,T("Mod manager"))))
@@ -86,7 +88,10 @@ public partial class MainWindow
                     if (capture)
                     {
                         var panel = (FrameworkElement)warning.Content;
-                        var image = new RenderTargetBitmap((int)panel.ActualWidth,(int)panel.ActualHeight,96,96,PixelFormats.Pbgra32);
+                        panel.Measure(new Size(500, double.PositiveInfinity));
+                        panel.Arrange(new Rect(0,0,500,panel.DesiredSize.Height));
+                        panel.UpdateLayout();
+                        var image = new RenderTargetBitmap(500,(int)Math.Ceiling(panel.ActualHeight),96,96,PixelFormats.Pbgra32);
                         image.Render(panel);
                         var png = new PngBitmapEncoder();
                         png.Frames.Add(BitmapFrame.Create(image));

@@ -70,6 +70,7 @@ jobs:
           dotnet build src/MelonLauncher -c Release -p:VisualCheck=true -o artifacts/visual
           if ($LASTEXITCODE) { throw 'Visual build failed' }
           $app = Start-Process artifacts/visual/MelonLauncher.exe -PassThru -Wait
+          if (Test-Path artifacts/failure.txt) { Write-Output "::error::$(Get-Content artifacts/failure.txt -First 1)" }
           if ($app.ExitCode -or !(Test-Path artifacts/Home-hu.jpg)) { throw 'Capture failed' }
           Copy-Item artifacts/Home-hu.jpg artifacts/MelonLauncher.jpg
       - name: Stage private prerelease for review
