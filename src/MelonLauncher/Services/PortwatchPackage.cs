@@ -74,6 +74,15 @@ internal sealed class PortwatchPackage : IDisposable
     private readonly List<Part> _parts = new();
     private readonly PortwatchRunner _runner;
     private PortwatchPackage(PortwatchRunner runner) => _runner = runner;
+    private ISet<string>? owned;
+    internal void CopyToStage(Action<string,Stream> copy)
+    {
+        foreach(var part in _parts)
+        {
+            part.Content.Position=0;
+            copy(part.Target,part.Content);
+        }
+    }
     internal IEnumerable<string> Paths => _parts.Select(p => p.Target);
     internal bool UsesModsFolder => _runner.Mods != null &&
         Paths.Any(path => path.StartsWith(_runner.Mods + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase));
@@ -88,9 +97,9 @@ internal sealed class PortwatchPackage : IDisposable
         _parts.Clear();
     }
 
-    internal static PortwatchPackage Prepare(Stream file, string assetName, PortwatchRunner runner, CancellationToken token)
+    internal static PortwatchPackage Prepare(Stream file, string assetName, PortwatchRunner runner, CancellationToken token, ISet<string>? owned=null)
     {
-        var package = new PortwatchPackage(runner);
+        var package = new PortwatchPackage(runner){owned=owned};
         try
         {
             token.ThrowIfCancellationRequested();
@@ -195,7 +204,7 @@ internal sealed class PortwatchPackage : IDisposable
     {
         string target = _runner.Destination(relative);
         if (_parts.Any(p => IgnoreCase.Equals(p.Target, target))) throw new InvalidDataException("Duplicate mod file in the archive.");
-        CheckFree(target);
+        if(owned?.Contains(target)==true) CheckLinks(target); else CheckFree(target);
         var file = new FileStream(Path.Combine(Path.GetTempPath(), Path.GetRandomFileName()), FileMode.CreateNew,
             FileAccess.ReadWrite, FileShare.None, 81920, FileOptions.DeleteOnClose);
         _parts.Add(new(relative, target, file));

@@ -8,6 +8,6 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="../../src/MelonLauncher/Services/*.cs" Exclude="../../src/MelonLauncher/Services/CnfIni.cs" />
+    <Compile Include="../../src/MelonLauncher/Services/*.cs" Exclude="../../src/MelonLauncher/Services/CnfIni.cs;../../src/MelonLauncher/Services/LarpPhotos.cs" />
   </ItemGroup>
 </Project>

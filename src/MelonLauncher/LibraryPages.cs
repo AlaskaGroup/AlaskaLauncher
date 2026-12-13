@@ -10,13 +10,13 @@ public partial class MainWindow
     CancellationTokenSource? transfer;
     readonly List<string> history=[];
     string GameExe=>Path.Combine(p.Game,"game_scarlett_master.exe");
-    bool GameOk=>p.Game!=""&&File.Exists(GameExe);
+    bool GameOk=>p.Game!=""&&GameFinder.ExeIn(p.Game)==GameExe;
     void GamePath(string? path)
     {
         if(path==null)return;
         Edit();
-        if(!File.Exists(Path.Combine(path,"game_scarlett_master.exe")))throw new IOException(T("Choose the folder containing game_scarlett_master.exe","A game_scarlett_master.exe mappáját válaszd ki."));
-        Change(()=>p.Game=path);
+        if(GameFinder.ExeIn(path) is not {} exe)throw new IOException(T("Choose the folder containing game_scarlett_master.exe","A game_scarlett_master.exe mappáját válaszd ki."));
+        Change(()=>p.Game=Path.GetDirectoryName(exe)!);
     }
     void Locate()
     {
@@ -56,6 +56,9 @@ public partial class MainWindow
             Row(Btn(T("Browse folder","Mappa"),()=>GamePath(Folder())),Btn("game_scarlett_master.exe",()=>GamePath(Path.GetDirectoryName(Pick("Game|game_scarlett_master.exe")))))),
             Card(Label(T("Hardware","Hardver")),Txt(Hardware())),Card(Label("LarpCity"),Txt(Installed?Runner:T("Not installed","Nincs telepítve")),
             Row(Btn(T("Locate","Megkeresés"),Locate),Btn(T("Versions","Verziók"),()=>Go("Versions")))));
+        Add(Btn(T("Find games automatically","Játékok automatikus keresése"),()=>TaskRun("Game Finder",async token=>
+            found=await Task.Run(()=>GameFinder.Search(InstallFinder.DefaultRoots(),token).ToArray(),token))));
+        foreach(var game in found)Add(Btn(game,()=>GamePath(Path.GetDirectoryName(game))));
         if(welcome){Add(Btn(T("Continue to Home","Tovább a kezdőlapra"),()=>Apply(true),true));return;}
         var options=Row(Btn("Modern",()=>Change(()=>p.Classic=false),!p.Classic),Btn(T("Classic","Klasszikus"),()=>Change(()=>p.Classic=true),p.Classic));
         foreach(double scale in new[]{.5,.65,.75,.9,1})options.Children.Add(Btn(scale.ToString("P0"),()=>Change(()=>p.Scale=scale),p.Scale==scale));
@@ -97,6 +100,8 @@ public partial class MainWindow
             var start=new ProcessStartInfo(Exe){UseShellExecute=false,WorkingDirectory=Runner};
             foreach(var arg in new[]{"run",GameExe,"--console",console,"--execute"})start.ArgumentList.Add(arg);
             if(int.TryParse(Read(Path.Combine(Runner,"options.ini")).LastOrDefault(r=>r.Key=="stream_budget")?.Value,out var mb) && mb is >=1 and <=1048576){start.ArgumentList.Add("--stream-budget");start.ArgumentList.Add(mb.ToString());}
+            if(int.TryParse(Read(Path.Combine(Runner,"options.ini")).LastOrDefault(r=>r.Key=="frame_rate")?.Value,out var fps)&&fps is >=1 and <=1000)
+                start.Environment["LARP_FRAME_RATE"]=fps.ToString();
             if(p.Safe)start.Environment["LARP_NO_MODS"]="1";
             foreach(var pair in new LarpCityHdr(p.Hdr).Environment())start.Environment[pair.Key]=pair.Value;
             using var process=Process.Start(start)??throw new IOException(Exe);
@@ -109,11 +114,11 @@ public partial class MainWindow
         finally{playing=false;Go(page);}
     }
 
-    async void TaskRun(string title,Func<CancellationToken,Task> run)
+    async void TaskRun(string title,Func<CancellationToken,Task> run,bool duringPlay=false)
     {
         try
         {
-            Edit();
+            if(!duringPlay)Edit();else if(busy)return;
         }
         catch(Exception ex){Error(ex);return;}
         busy=true;transfer=new();progress=title;Activity.Text=title;Notice(title);

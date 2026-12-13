@@ -13,4 +13,5 @@
     <Deterministic>true</Deterministic>
   </PropertyGroup>
   <ItemGroup><Resource Include="Assets/*" /></ItemGroup>
+  <ItemGroup><EmbeddedResource Include="runtimes.json" LogicalName="Data/runtimes.json" /></ItemGroup>
 </Project>

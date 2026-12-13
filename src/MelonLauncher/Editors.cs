@@ -59,6 +59,7 @@ public partial class MainWindow
             var missing=new List<CnfSetting>();
             var filename=Path.GetFileName(file);
             if(filename=="menu_style.ini")missing.AddRange(LarpCitySettings.Menu);
+            if(filename=="options.ini")missing.Add(LarpCitySettings.Choice("frame_rate","FPS","LARP_FRAME_RATE","30","40","60"));
             if(filename=="options.ini")missing.Add(LarpCitySettings.Choice("stream_budget","Streaming budget (MiB)","1–1048576","default","2000","2500","3000","4000"));
             if(filename=="controls.ini")
             {

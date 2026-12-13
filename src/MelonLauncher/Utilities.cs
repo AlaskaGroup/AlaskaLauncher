@@ -20,12 +20,33 @@ public partial class MainWindow
         if(Compatible(b))ModsStore.Install(BundleFile,b!.Version,b,Build);
         else if(manual)throw new IOException(T("No compatible bundle.","Nincs kompatibilis csomag."));
     }
+    bool PreviewMod(string paths)=>Dispatcher.Invoke(()=>Ask(T("Install these files?","Telepíted ezeket a fájlokat?")+"\n"+paths));
+    void Profiles(List<Plugin> mods)
+    {
+        var path=Path.Combine(Runner,".melon-mods","profiles.json");
+        var profiles=File.Exists(path)?JsonSerializer.Deserialize<Dictionary<string,Dictionary<string,bool>>>(File.ReadAllText(path))??new():new();
+        var box=new TextBox{MaxLength=32,Width=170};
+        var row=Row(box,Btn(T("Save profile","Profil mentése"),()=>{
+            Edit();
+            var name=box.Text.Trim();
+            if(name==""||profiles.ContainsKey(name)&&!Ask(name+" ?"))return;
+            RunnerPackage.RequireRealFolder(Path.GetDirectoryName(path)!);
+            profiles[name]=mods.ToDictionary(m=>m.Id,m=>m.Enabled);
+            Preferences.Write(path,profiles);Go(page);
+        }));
+        foreach(var pair in profiles)row.Children.Add(Btn(pair.Key,()=>{
+            Edit();
+            if(pair.Value.GetValueOrDefault("GeroMod6")&&!Compatible(Trusted()))throw new IOException("GeroMod6 / 1.0.2.1");
+            ModsStore.Profile(pair.Value,Build);Go(page);
+        }));
+        Add(Card(Label(T("Mod profiles","Modprofilok")),row));
+    }
     void Import(string? replace=null)
     {
         RequireRunner();Edit();
-        if(Pick("Mod|*.zip;*.dll;*.asi") is not {} file)return;
+        if(Pick("Mod|*.zip;*.dll;*.asi;*.luau") is not {} file)return;
         if(!Ask(T("Native mods can run code. Trust this package?","A natív modok kódot futtathatnak. Megbízol ebben a csomagban?")+"\n"+file))return;
-        TaskRun(Path.GetFileName(file),token=>Task.Run(()=>ModsStore.Install(file,"Local",replace:replace),token));
+        TaskRun(Path.GetFileName(file),token=>Task.Run(()=>ModsStore.Install(file,"Local",replace:replace,preview:PreviewMod),token));
     }
     void Mods()
     {
@@ -60,6 +81,7 @@ public partial class MainWindow
             Add(Row(Btn(T("Import mod","Mod importálása"),()=>Import(),true),Btn(T("Open mods","Modok mappája"),()=>{
                 var path=Path.Combine(Runner,"mods");Directory.CreateDirectory(path);Open(path);
             })));
+            Profiles(list);
             foreach(var mod in list.Where(m=>!m.BuiltIn))InstalledCard(mod);
         }
         var search=new TextBox{Width=200,ToolTip=T("Search","Keresés")};
@@ -81,14 +103,14 @@ public partial class MainWindow
     }
     void FetchMod(PortwatchMod m)=>TaskRun(m.Name,async token=>{
         var assets=await catalog.ReleasesAsync(m,token);
-        var a=assets.FirstOrDefault(x=>Path.GetExtension(x.Name).ToLowerInvariant() is ".zip" or ".dll" or ".asi");
+        var a=assets.FirstOrDefault(x=>Path.GetExtension(x.Name).ToLowerInvariant() is ".zip" or ".dll" or ".asi" or ".luau");
         if(a==null || Path.GetFileName(a.Name)!=a.Name || a.Name.Contains(':'))throw new IOException(T("No supported asset.","Nincs támogatott csomag."));
         if(!Ask($"{m.Repo}   /   {a.Tag}\n{a.Label}\n"+T("Native code. Confirm compatibility and trust before installation.","Natív kód. Ellenőrizd a kompatibilitást és a forrást telepítés előtt.")))throw new OperationCanceledException();
         using var download=await catalog.DownloadAsync(a,null,token);
         var dest=Path.Combine(Directory.CreateDirectory(Path.Combine(Root,"downloads",Guid.NewGuid().ToString("N"))).FullName,a.Name);
         download.Position=0;
         await using(var file=File.Create(dest))await download.CopyToAsync(file,token);
-        await Task.Run(()=>ModsStore.Install(dest,a.Tag,replace:m.Repo),token);
+        await Task.Run(()=>ModsStore.Install(dest,a.Tag,replace:m.Repo,preview:PreviewMod),token);
     });
 
     readonly SaveBackupStore backups=new(Path.Combine(Root,"backups","saves"));
@@ -129,6 +151,7 @@ public partial class MainWindow
     }
     void Tools()
     {
+        Diagnostics();
         Add(Card(Label(T("System","Rendszer")),Txt(Hardware()),Txt(Root),Btn(T("Application files","Alkalmazásfájlok"),()=>Open(Root))));
         foreach(var drive in DriveInfo.GetDrives().Where(x=>x.DriveType==DriveType.Fixed&&x.IsReady))
             Add(Txt($"{drive.Name}   {drive.AvailableFreeSpace/1073741824d:F1} GB   /   {drive.TotalSize/1073741824d:F1} GB"));
