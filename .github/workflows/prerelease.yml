@@ -1,0 +1,65 @@
+name: Windows prerelease
+on:
+  push:
+    branches: ['development/melonlauncher-v0.1.*']
+permissions:
+  contents: read
+jobs:
+  package:
+    if: github.repository == 'samudinnye/MelonLauncher' && startsWith(github.event.head_commit.message, 'Stage Windows prerelease ')
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Build, test and verify launch
+        shell: pwsh
+        run: |
+          try {
+            ./scripts/windows.ps1 2>&1 | Tee-Object -Variable lines
+          } catch {
+            Write-Output "::error::$($_.Exception.Message)"
+            foreach ($line in ($lines | Select-Object -Last 4)) { Write-Output "::notice::$line" }
+            throw
+          }
+      - name: Package Windows x64
+        shell: pwsh
+        run: |
+          $v = (dotnet msbuild src/MelonLauncher/MelonLauncher.csproj -getProperty:Version).Trim()
+          if ("development/melonlauncher-v$v" -ne $env:GITHUB_REF_NAME) { throw 'Version mismatch' }
+          foreach ($edition in @('Full','Lite')) {
+            $out = "artifacts/$edition"
+            $suffix = if ($edition -eq 'Lite') { '-Lite' } else { '' }
+            $self = if ($edition -eq 'Lite') { 'false' } else { 'true' }
+            dotnet publish src/MelonLauncher -r win-x64 --self-contained $self -c Release -o $out
+            if ($LASTEXITCODE) {throw 'Publish failed'}
+            Copy-Item LICENSE,README.md,docs/UPSTREAM_FEATURE_PARITY.md $out
+            foreach ($file in 'MelonLauncher.exe','lang/en.json','lang/de.json','lang/hu.json','Markdig.dll','Markdig-LICENSE.txt','OFL.txt') {
+              if (!(Test-Path "$out/$file")) {throw "Missing $file"}
+            }
+            $package = "artifacts/MelonLauncher-$v$suffix-win-x64.zip"
+            Get-ChildItem $out -Exclude '*.pdb' | Compress-Archive -DestinationPath $package
+            $archive = [IO.Compression.ZipFile]::OpenRead((Resolve-Path $package))
+            try {
+              foreach ($entry in 'MelonLauncher.exe','lang/en.json','lang/de.json','lang/hu.json','Markdig.dll') {
+                if (!$archive.GetEntry($entry)) {throw "Missing entry $entry"}
+              }
+            } finally { $archive.Dispose() }
+            $hash = (Get-FileHash $package -Algorithm SHA256).Hash.ToLowerInvariant()
+            Write-Output "::notice::$hash $(Split-Path $package -Leaf)"
+            "$hash  $(Split-Path $package -Leaf)" | Add-Content artifacts/SHA256SUMS.txt -Encoding ascii
+          }
+      - name: Stage private prerelease for review
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $files = (Get-ChildItem artifacts/*.zip).FullName
+          $tag = $env:GITHUB_REF_NAME.Split('-')[-1]
+          gh release create $tag --target $env:GITHUB_SHA --draft --prerelease --title "MelonLauncher $tag – Windows x64" --notes-file docs/RELEASE.md $files artifacts/SHA256SUMS.txt
