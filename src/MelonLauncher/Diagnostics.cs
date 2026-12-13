@@ -12,7 +12,7 @@ public partial class MainWindow
     string[] found = [];
     void Benchmark()
     {
-        Add(Label(T("Performance   /   PresentMon", "Teljesítmény   /   PresentMon")));
+        Add(Label(T("Performance   /   PresentMon")));
         var actions = Row();
         foreach (var index in new[] { 0, 1 })
         {
@@ -25,7 +25,7 @@ public partial class MainWindow
             foreach (var target in FrameCapture.Find("LarpCity", Exe))
                 actions.Children.Add(Btn($"{name}   /   30 s   /   PID {target.Pid}", () =>
                 {
-                    if (Pick("PresentMon|PresentMon*.exe") is { } tool && Ask(T("Run this trusted PresentMon binary?", "Futtatod ezt a megbízható PresentMon programot?") + "\n" + tool))
+                    if (Pick("PresentMon|PresentMon*.exe") is { } tool && Ask(T("Run this trusted PresentMon binary?") + "\n" + tool))
                         TaskRun("PresentMon", async token => samples[index] = await FrameCapture.RunAsync(tool, target, 30, token), true);
                 }));
             if (samples[index] is not { } f) continue;
@@ -47,20 +47,20 @@ public partial class MainWindow
         Benchmark();
         if (!Installed) return;
         var storage = Path.Combine(Data, "storage");
-        Add(Card(Label(T("Runtime   /   reference hashes", "Futtatókörnyezet   /   referenciaértékek")),
-            Txt(T("Other releases may use different libraries.", "Más verziók eltérő könyvtárakat használhatnak."), 13, "Soft"),
+        Add(Card(Label(T("Runtime   /   reference hashes")),
+            Txt(T("Other releases may use different libraries."), 13, "Soft"),
             Btn("SHA-256", () => TaskRun("SHA-256", async token =>
             {
                 var result = await RuntimeCheck.VerifyAsync(RuntimeCheck.Manifest()["larpcity"], Path.Combine(Runner, "bin"));
                 runtime = string.Join("    ·    ", result.Components.Select(c => $"{c.Name}   {c.Ok}/{c.Total}"));
             })), Txt(runtime)),
-            Card(Label(T("Achievements", "Eredmények")), Btn(T("Read progress", "Beolvasás"), () => TaskRun("LarpCity", async token =>
+            Card(Label(T("Achievements")), Btn(T("Read progress"), () => TaskRun("LarpCity", async token =>
             {
                 var data = await Task.Run(() => LarpAchievements.Read(Path.Combine(Runner, "data"), token), token);
                 awards = string.Join("     ", data.Titles.SelectMany(t => t.Entries.Select(e => $"#{e.Id}   {e.Percent}%")));
             })), Txt(awards)));
         if (!Directory.Exists(storage)) return;
-        Add(Btn(T("Load phone photos", "Telefonos fotók betöltése"), () => TaskRun("LarpCity", async token => photos = await Task.Run(() => LarpPhotos.List(storage, token), token))));
+        Add(Btn(T("Load phone photos"), () => TaskRun("LarpCity", async token => photos = await Task.Run(() => LarpPhotos.List(storage, token), token))));
         var row = Row();
         foreach (var name in photos) row.Children.Add(Btn(name, () =>
         {

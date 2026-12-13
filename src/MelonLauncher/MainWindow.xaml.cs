@@ -27,16 +27,20 @@ public partial class MainWindow : Window
     string Build => VersionTag + " / " + LarpCityBuild.InstalledPlatform(Runner);
     string page = "Home";
     bool playing, busy;
-    string T(string en, string hu) => p.Hungarian ? hu : en;
+    readonly LanguageCatalog words = new();
+    string T(string key) => words.Translate(p.Language, key);
     void Save() => Preferences.Write(Config, p);
+    partial void InstallFixture();
+    partial void TestFailure(Exception error);
     public MainWindow()
     {
         InitializeComponent();
+        InstallFixture();
         Width = Math.Clamp(p.Width, MinWidth, Math.Max(MinWidth, SystemParameters.WorkArea.Width));
         Height = Math.Clamp(p.Height, MinHeight, Math.Max(MinHeight, SystemParameters.WorkArea.Height));
         Closing += (_, e) =>
         {
-            if (busy || playing) { e.Cancel = true; Notice(T("Finish the operation or game first.", "Előbb fejezd be a műveletet vagy a játékot.")); return; }
+            if (busy || playing) { e.Cancel = true; Notice(T("Finish the operation or game first.")); return; }
             if (WindowState == WindowState.Normal) { p.Width = Width; p.Height = Height; }
             try { Save(); } catch (Exception ex) { Notice(ex.Message); }
         };
@@ -46,9 +50,10 @@ public partial class MainWindow : Window
     void Maximize(object s, RoutedEventArgs e) => WindowState = WindowState == WindowState.Normal ? WindowState.Maximized : WindowState.Normal;
     void Quit(object s, RoutedEventArgs e) => Close();
     void Account(object s, RoutedEventArgs e) => Go("Settings");
-    void Notice(string msg) { Status.Text = msg; Status.ToolTip = msg; }
+    void Notice(string msg) { StatusBar.Visibility = Visibility.Visible; Status.Text = msg; Status.ToolTip = msg; }
     void Error(Exception ex)
     {
+        TestFailure(ex);
         Notice(ex.Message);
         try { Directory.CreateDirectory(Root); File.AppendAllText(Path.Combine(Root, "launcher.log"), DateTime.Now + " " + ex + "\n"); } catch (IOException) { }
         MessageBox.Show(this, ex.Message, "MelonLauncher", MessageBoxButton.OK, MessageBoxImage.Warning);
@@ -68,7 +73,7 @@ public partial class MainWindow : Window
     Button Btn(string text, Action action, bool primary = false)
     {
         Button b = new() { Content = text, HorizontalContentAlignment = HorizontalAlignment.Center };
-        if (primary) { b.Background = B("Mint"); b.Foreground = B("Ground"); }
+        if (primary) { b.Background = Accent; }
         b.Click += (_, _) => { try { action(); } catch (Exception ex) { Error(ex); } };
         return b;
     }
@@ -110,14 +115,14 @@ public partial class MainWindow : Window
     void Change(Action change) { change(); Save(); Go(page); }
     void Idle()
     {
-        if (playing || Process.GetProcessesByName("larp").Length > 0) throw new IOException(T("Close LarpCity first.", "Előbb zárd be a LarpCityt."));
+        if (playing || Process.GetProcessesByName("larp").Length > 0) throw new IOException(T("Close LarpCity first."));
     }
-    void Edit() { Idle(); if (busy) throw new IOException(T("Operation in progress.", "Művelet folyamatban.")); }
-    void RequireRunner() { if (!Installed) throw new IOException(T("Install or locate LarpCity first.", "Telepítsd vagy keresd meg a LarpCityt.")); }
-    readonly (string en, string hu, string icon)[] links = [
-        ("Home","Kezdőlap","\uE80F"),("Versions","Verziók","\uECA5"),("Mods","Modok","\uE74C"),("Saves","Mentések","\uE74E"),
-        ("Multiplayer","Többjátékos","\uE716"),("Downloads","Letöltések","\uE896"),("Changelog","Változások","\uE81C"),
-        ("Tools","Eszközök","\uE90F"),("Settings","Beállítások","\uE713")];
+    void Edit() { Idle(); if (busy) throw new IOException(T("Operation in progress.")); }
+    void RequireRunner() { if (!Installed) throw new IOException(T("Install or locate LarpCity first.")); }
+    readonly (string en, string icon)[] links = [
+        ("Home","\uE80F"),("Versions","\uECA5"),("Mods","\uE74C"),("Saves","\uE74E"),
+        ("Multiplayer","\uE716"),("Downloads","\uE896"),("Changelog","\uE81C"),
+        ("Tools","\uE90F"),("Settings","\uE713")];
     void Go(string to)
     {
         try
@@ -127,38 +132,49 @@ public partial class MainWindow : Window
             Shell.LayoutTransform = new ScaleTransform(p.Scale, p.Scale);
             RailWidth.Width = new(p.Compact ? 72 : p.Classic ? 256 : 232);
             Brand.Visibility = p.Compact ? Visibility.Collapsed : Visibility.Visible;
-            Profile.Content = "●    " + p.Name + "     ·     " + (p.Hungarian ? "HU" : "EN");
-            Heading.Text = to == "Welcome" ? T("Welcome", "Üdvözlünk") : to;
+            Profile.Content = "◎   " + p.Language.ToUpperInvariant();
+            Profile.ToolTip = p.Name + "   /   " + T("Settings");
+            Tabs.Children.Clear();
+            bool gamePage = to is "Home" or "Game" or "Keys" or "Mods" or "Saves" or "Tools";
             void Link(Panel parent, string title, string glyph, Action action, bool active = false)
             {
                 var btn = Btn("", action);
-                btn.Margin = new(0, 2, 0, 2); btn.Padding = new(12, p.Classic ? 6 : 9, 12, p.Classic ? 6 : 9); btn.ToolTip = title;
-                btn.HorizontalContentAlignment = HorizontalAlignment.Left;
-                btn.Background = active ? B("Lift") : Brushes.Transparent;
-                var icon = Txt(glyph, 18, active ? "Mint" : "Soft"); icon.FontFamily = new("Segoe MDL2 Assets"); icon.Width = 23;
-                var content = new StackPanel { Orientation = Orientation.Horizontal }; content.Children.Add(icon);
+                btn.Tag = "tile"; btn.Margin = new(0, 5, 0, 5); btn.Padding = new(0); btn.ToolTip = title;
+                btn.Height = p.Classic ? 39 : 48;
+                if (p.Compact) btn.Width = 48;
+                btn.HorizontalContentAlignment = p.Compact ? HorizontalAlignment.Center : HorizontalAlignment.Left;
+                btn.Background = active ? Wine : p.Compact ? Tile : Brushes.Transparent;
+                var icon = Txt(glyph, 21, glyph == "\uE710" ? "Mint" : "Ink");
+                icon.FontFamily = new("Segoe MDL2 Assets"); icon.Margin = new(p.Compact ? 0 : 12, 0, p.Compact ? 0 : 12, 0);
+                var content = new StackPanel { Orientation = Orientation.Horizontal };
+                content.Children.Add(icon);
                 if (!p.Compact) content.Children.Add(Txt(title, 14, active ? "Mint" : "Ink", true));
                 btn.Content = content; parent.Children.Add(btn);
             }
             foreach (var l in links)
+                Link(l.en == "Settings" ? Footer : Nav, T(l.en), l.icon, () => Go(l.en), to == l.en || (l.en == "Home" && to is "Game" or "Keys"));
+            if (!p.Compact) Nav.Children.Add(Label(T("Pinned")));
+            else Nav.Children.Add(new Border { Background = B("Edge"), Height = 1, Margin = new(9,8,9,8) });
+            if (Installed && p.Pin)
             {
-                if (to == l.en) Heading.Text = T(l.en, l.hu);
-                Link(l.en == "Settings" ? Footer : Nav, T(l.en, l.hu), l.icon, () => Go(l.en), to == l.en);
+                Link(Nav, "LarpCity  " + (playing ? "●" : VersionTag), "\uE768", () => Go("Home"));
+                if (p.Compact) ((Button)Nav.Children[^1]).Background = Scene(0);
             }
-            if (!p.Compact) { var pin = Label(T("Pinned", "Rögzítve")); pin.Margin = new(12, 26, 0, 8); Nav.Children.Add(pin); }
-            if (Installed && p.Pin) Link(Nav, "LarpCity  " + (playing ? "●" : VersionTag), "\uE768", () => Go("Home"));
-            Link(Nav, T("Add version", "Verzió hozzáadása"), "\uE710", () => Go("Versions"));
-            Link(Footer, p.Compact ? T("Expand", "Kibontás") : T("Collapse", "Összecsukás"), p.Compact ? "\uE76C" : "\uE76B", () => Change(() => p.Compact = !p.Compact));
-            if (!p.Compact) Footer.Children.Add(Txt("   MelonLauncher    /    v0.1.0", 12, "Mute"));
-            if (!p.Ready && to != "Welcome") Add(Btn(T("Finish setup", "Beállítás befejezése"), () => Go("Welcome")));
-            if (to is "Home" or "Game" or "Keys" or "Mods" or "Saves")
+            Link(Nav, T("Add version"), "\uE710", () => Go("Versions"));
+            Link(Footer, p.Compact ? T("Expand") : T("Collapse"), p.Compact ? "\uE76C" : "\uE76B", () => Change(() => p.Compact = !p.Compact));
+            if (!p.Compact) Footer.Children.Add(Txt("   MelonLauncher    /    v" + ReleaseLine.Current, 12, "Mute"));
+            if (gamePage)
             {
-                WrapPanel tabs = new() { Margin = new(0, 0, 0, 12) };
-                foreach (var (id, name) in new[] { ("Home", T("Play", "Játék")), ("Game", T("Game settings", "Játékbeállítások")), ("Mods", T("Mods", "Modok")), ("Saves", T("Saves", "Mentések")), ("Keys", T("Controls", "Irányítás")), ("Tools",T("Stats","Statisztika")) })
-                    tabs.Children.Add(Btn(name, () => Go(id), to == id));
-                Add(tabs);
-                if (to is "Game" or "Keys") Heading.Text = to == "Game" ? T("Game settings", "Játékbeállítások") : T("Controls", "Irányítás");
+                foreach (var (id, name) in new[] { ("Home", T("Play")), ("Game", T("Settings")), ("Mods", T("Mods")), ("Saves", T("Saves")), ("Keys", T("Keys")), ("Tools", T("Stats")) })
+                {
+                    var tab = Pill(name.ToUpperInvariant(), () => Go(id), false);
+                    tab.Background = id == to ? B("Lift") : Brushes.Transparent;
+                    tab.FontFamily = Face; tab.FontSize = 20; tab.FontWeight = FontWeights.Bold;
+                    tab.Padding = new(13, 5, 13, 5); tab.Margin = new(0);
+                    Tabs.Children.Add(tab);
+                }
             }
+            else Tabs.Children.Add(TitleText(T(to), 34));
             switch (to)
             {
                 case "Home": Home(); break;
@@ -169,10 +185,10 @@ public partial class MainWindow : Window
                 case "Saves": SavePage(); break;
                 case "Tools": Tools(); break;
                 case "Downloads": Downloads(); break;
-                case "Multiplayer": Add(Hero(T("MULTIPLAYER", "TÖBBJÁTÉKOS"), T("Coming soon", "Hamarosan"))); break;
+                case "Multiplayer": Add(Hero(T("MULTIPLAYER"), T("Coming soon"))); break;
                 case "Changelog":
-                    Add(Card(Label("0.1.0   /   Windows x64"), Txt(T("First development build", "Első fejlesztői verzió"), 26, "Ink", true),
-                    Txt(T("LarpCity library, game settings, controls, local mods and rotating save backups.", "LarpCity könyvtár, játékbeállítások, irányítás, helyi modok és mentési előzmények.")))); break;
+                    Add(Card(Label(ReleaseLine.Current + "   /   Windows x64"), Txt(T("New layout, formatted release notes and three languages."), 19, "Ink", true)), Card(Label("0.1.0   /   Windows x64"), Txt(T("First development build"), 26, "Ink", true),
+                    Txt(T("LarpCity library, game settings, controls, local mods and rotating save backups.")))); break;
                 default: AccountPage(); break;
             }
         }
@@ -181,7 +197,7 @@ public partial class MainWindow : Window
     Border Hero(string title, string caption, params UIElement[] buttons)
     {
         var art = new ImageBrush(new BitmapImage(new Uri("pack://application:,,,/Assets/coast.jpg"))) { Stretch = Stretch.UniformToFill };
-        var name = Txt(title, p.Classic ? 46 : 68, "Ink", true); name.FontFamily = new("Bahnschrift Condensed, Segoe UI");
+        var name = Txt(title, p.Classic ? 46 : 98, "Ink", true); name.FontFamily = Face;
         var text = Stack(Label("M E L O N    /    W I N D O W S    X 6 4"), name, Txt(caption, 16));
         Grid composition = new();
         composition.Children.Add(text);
@@ -189,12 +205,12 @@ public partial class MainWindow : Window
         {
             var current = VersionTag;
             var latest = releases.FirstOrDefault(r => !r.prerelease && r.assets.Any(a => a.Platform != null && (!Installed || LarpCityBuild.CanUpdate(Runner, a.Platform))));
-            var versions = Btn(latest == null ? T("Browse versions   ›", "Verziók   ›") : T("Stable   ", "Stabil   ") + latest.tag_name + "   ›", () => Go("Versions"));
-            var options = Btn(T("Launch options   ›", "Indítási beállítások   ›"), () => Go("Settings"));
+            var versions = Btn(latest == null ? T("Browse versions   ›") : T("Stable   ") + latest.tag_name + "   ›", () => Go("Versions"));
+            var options = Btn(T("Launch options   ›"), () => Go("Settings"));
             var controls = Stack(Label("L A R P C I T Y    /    " + current), versions, Row(buttons), options);
             composition.Children.Add(new Border
             {
-                Background = new SolidColorBrush(Color.FromArgb(229, 13, 16, 14)),
+                Background = new SolidColorBrush(Color.FromArgb(226, 15, 10, 21)),
                 CornerRadius = new(16),
                 HorizontalAlignment = HorizontalAlignment.Right,
                 VerticalAlignment = VerticalAlignment.Bottom,
@@ -208,10 +224,10 @@ public partial class MainWindow : Window
         return new Border
         {
             Background = art,
-            Height = p.Classic ? 248 : 385,
+            Height = p.Classic ? 248 : 458,
             CornerRadius = new(18),
             Margin = new(0, 0, 0, 16),
-            Child = new Border { CornerRadius = new(18), Background = new LinearGradientBrush(Color.FromArgb(230, 6, 13, 9), Color.FromArgb(15, 9, 13, 10), 0), Child = composition }
+            Child = new Border { CornerRadius = new(18), Background = new LinearGradientBrush(Color.FromArgb(230, 9, 6, 16), Color.FromArgb(15, 9, 13, 10), 0), Child = composition }
         };
     }
 }

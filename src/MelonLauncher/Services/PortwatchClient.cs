@@ -30,7 +30,12 @@ internal sealed class PortwatchClient
         var live = CatalogFeedAsync("https://portwatch-vi.xyz/api/lab/mods", token);
         await Task.WhenAll(file, live).ConfigureAwait(false);
         token.ThrowIfCancellationRequested();
-        return Parse(await file, await live);
+        try { return Parse(await file, await live); }
+        catch (InvalidDataException)
+        {
+            var mirror = await CatalogFeedAsync("https://raw.githubusercontent.com/4lwayz/portwatch-vi/main/data/mods.json", token).ConfigureAwait(false);
+            return Parse(mirror, default);
+        }
     }
 
     private async Task<JsonElement> CatalogFeedAsync(string url, CancellationToken token)
