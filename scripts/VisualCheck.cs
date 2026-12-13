@@ -28,8 +28,10 @@ public partial class MainWindow
         {
             try
             {
-                // Render offscreen so the hosted monitor cannot clip 1600x900 fixtures.
+                // Keep WPF connected to a presentation source without clipping to the hosted monitor.
                 Content = null;
+                Content = new Viewbox { Child = Shell, Stretch = Stretch.Uniform };
+                var seen = new HashSet<string>();
                 foreach (var language in new[]{"en","de","hu"})
                 {
                     p.Language = language;
@@ -44,18 +46,21 @@ public partial class MainWindow
                             ((Button)notes.Children[0]).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                         }
                         await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
-                        var size = new Size(Shell.Width, Shell.Height);
-                        Shell.Measure(size);
-                        Shell.Arrange(new Rect(size));
                         Shell.UpdateLayout();
                         await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
-                        Shell.UpdateLayout();
+                        if (Shell.ActualWidth != Shell.Width || Shell.ActualHeight != Shell.Height ||
+                            Tabs.Children.Count == 0 || Body.Children.Count == 0 || Body.ActualHeight == 0)
+                            throw new InvalidOperationException($"Unexpected layout {route} {language} {Shell.RenderSize}");
                         var bmp = new RenderTargetBitmap((int)Shell.ActualWidth,(int)Shell.ActualHeight,96,96,PixelFormats.Pbgra32);
                         bmp.Render(Shell);
                         var jpg = new JpegBitmapEncoder { QualityLevel = 91 };
                         jpg.Frames.Add(BitmapFrame.Create(bmp));
-                        using var stream = File.Create(Output($"{route}-{language}.jpg"));
+                        using var stream = new MemoryStream();
                         jpg.Save(stream);
+                        var bytes = stream.ToArray();
+                        if (!seen.Add(Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bytes))))
+                            throw new InvalidOperationException($"Duplicate render {route} {language}");
+                        File.WriteAllBytes(Output($"{route}-{language}.jpg"), bytes);
                     }
                 }
                 Environment.Exit(0);
