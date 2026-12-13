@@ -122,11 +122,12 @@ public partial class MainWindow : Window
     readonly (string en, string icon)[] links = [
         ("Home","\uE80F"),("Versions","\uECA5"),("Mods","\uE74C"),("Saves","\uE74E"),
         ("Multiplayer","\uE716"),("Downloads","\uE896"),("Changelog","\uE81C"),
-        ("Tools","\uE90F"),("Settings","\uE713")];
+        ("Tools","\uE90F")];
     void Go(string to)
     {
         try
         {
+            if (!busy && page != to) StatusBar.Visibility = Visibility.Collapsed;
             page = to;
             Nav.Children.Clear(); Footer.Children.Clear(); Body.Children.Clear(); Viewport.ScrollToTop();
             Shell.LayoutTransform = new ScaleTransform(p.Scale, p.Scale);
@@ -141,6 +142,13 @@ public partial class MainWindow : Window
                 var btn = Btn("", action);
                 btn.Tag = "tile"; btn.Margin = new(0, 5, 0, 5); btn.Padding = new(0); btn.ToolTip = title;
                 btn.Height = p.Classic ? 39 : 48;
+                if (!p.Classic && parent == Nav)
+                {
+                    btn.SetBinding(HeightProperty, new System.Windows.Data.Binding("ActualHeight")
+                    {
+                        Source = Shell, Converter = new NavHeight()
+                    });
+                }
                 if (p.Compact) btn.Width = 48;
                 btn.HorizontalContentAlignment = p.Compact ? HorizontalAlignment.Center : HorizontalAlignment.Left;
                 btn.Background = active ? Wine : p.Compact ? Tile : Brushes.Transparent;
@@ -152,7 +160,7 @@ public partial class MainWindow : Window
                 btn.Content = content; parent.Children.Add(btn);
             }
             foreach (var l in links)
-                Link(l.en == "Settings" ? Footer : Nav, T(l.en), l.icon, () => Go(l.en), to == l.en || (l.en == "Home" && to is "Game" or "Keys"));
+                Link(Nav, T(l.en), l.icon, () => Go(l.en), to == l.en || (l.en == "Home" && to is "Game" or "Keys"));
             if (!p.Compact) Nav.Children.Add(Label(T("Pinned")));
             else Nav.Children.Add(new Border { Background = B("Edge"), Height = 1, Margin = new(9,8,9,8) });
             if (Installed && p.Pin)
@@ -162,12 +170,14 @@ public partial class MainWindow : Window
             }
             Link(Nav, T("Add version"), "\uE710", () => Go("Versions"));
             Link(Footer, p.Compact ? T("Expand") : T("Collapse"), p.Compact ? "\uE76C" : "\uE76B", () => Change(() => p.Compact = !p.Compact));
+            Link(Footer, T("Settings"), "\uE713", () => Go("Settings"), to == "Settings");
             if (!p.Compact) Footer.Children.Add(Txt("   MelonLauncher    /    v" + ReleaseLine.Current, 12, "Mute"));
             if (gamePage)
             {
                 foreach (var (id, name) in new[] { ("Home", T("Play")), ("Game", T("Settings")), ("Mods", T("Mods")), ("Saves", T("Saves")), ("Keys", T("Keys")), ("Tools", T("Stats")) })
                 {
                     var tab = Pill(name.ToUpperInvariant(), () => Go(id), false);
+                    tab.Foreground = B(id == to ? "Ink" : "Soft");
                     tab.Background = id == to ? B("Lift") : Brushes.Transparent;
                     tab.FontFamily = Face; tab.FontSize = 20; tab.FontWeight = FontWeights.Bold;
                     tab.Padding = new(13, 5, 13, 5); tab.Margin = new(0);

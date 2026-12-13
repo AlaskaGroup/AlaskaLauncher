@@ -70,7 +70,7 @@ public partial class MainWindow
         bool available = Compatible(bundle);
         if (feed == null && !catalogFailed && !fetching) RefreshCatalog();
         var title = TitleText(T("Mods"),42); title.Margin = new(0,0,18,0);
-        var filters = Row(title);
+        var filters = Row();
         var safe = Pill(T("No mods"), () => Change(() => p.Safe = !p.Safe), p.Safe);
         safe.ToolTip = T("Disable all mods"); filters.Children.Add(safe);
         foreach (var (key, name) in new[] { ("",T("All")), ("local",T("Installed")), ("fun",T("Just for fun")), ("graphics",T("Graphics")) })
@@ -84,7 +84,10 @@ public partial class MainWindow
         var runner = Btn("LarpCity               ⌄", () => Go("Versions"));
         runner.Background = B("Ground"); runner.BorderBrush = B("Mute"); runner.Padding = new(12,7,12,7);
         var tools = Row(runner, import); tools.VerticalAlignment = VerticalAlignment.Center;
-        Add(Split(filters,tools));
+        filters.VerticalAlignment = VerticalAlignment.Center;
+        var filterLine = new DockPanel();
+        filterLine.Children.Add(title); filterLine.Children.Add(filters);
+        Add(Split(filterLine,tools));
         if (profilesOpen && Installed) Profiles(list);
         var notice = Txt("ⓘ    " + (p.Safe ? "LARP_NO_MODS = 1    ·    " + T("Disabled") : T("Native mods can run code. Only install packages you trust.")),14,"Warn",true);
         Add(new Border { Background = new SolidColorBrush(Color.FromArgb(26,255,190,43)),
@@ -172,7 +175,7 @@ public partial class MainWindow
                 var label = TitleText(name,31); label.HorizontalAlignment = HorizontalAlignment.Center;
                 label.TextWrapping = TextWrapping.NoWrap; label.TextTrimming = TextTrimming.CharacterEllipsis;
                 label.Effect = new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 7, ShadowDepth = 2 };
-                var banner = Banner(grid.Children.Count,92,label);
+                var banner = Banner(grid.Children.Count,92,new Viewbox { StretchDirection = System.Windows.Controls.StretchDirection.DownOnly, Child = label });
                 var detail = Txt(description,14,"Ink",true); var by = Txt(meta,13,"Soft");
                 foreach (var t in new[] {detail,by}) { t.TextWrapping = TextWrapping.NoWrap; t.TextTrimming = TextTrimming.CharacterEllipsis; t.Margin = new(0); }
                 var bottom = Split(actions,toggle); bottom.Margin = new(0,15,12,0);
@@ -195,7 +198,7 @@ public partial class MainWindow
         var assets = await catalog.ReleasesAsync(m, token);
         var a = assets.FirstOrDefault(x => Path.GetExtension(x.Name).ToLowerInvariant() is ".zip" or ".dll" or ".asi" or ".luau");
         if (a == null || Path.GetFileName(a.Name) != a.Name || a.Name.Contains(':')) throw new IOException(T("No supported asset."));
-        if (!Ask($"{m.Repo}   /   {a.Tag}\n{a.Label}\n" + T("Native code. Confirm compatibility and trust before installation."))) throw new OperationCanceledException();
+        if (!Ask($"https://github.com/{m.Repo}   /   {a.Tag}\n{a.Label}\nSHA-256   {a.Sha256}\n" + T("Native code. Confirm compatibility and trust before installation."))) throw new OperationCanceledException();
         using var download = await catalog.DownloadAsync(a, null, token);
         var dest = Path.Combine(Directory.CreateDirectory(Path.Combine(Root, "downloads", Guid.NewGuid().ToString("N"))).FullName, a.Name);
         download.Position = 0;

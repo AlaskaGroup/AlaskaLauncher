@@ -26,7 +26,7 @@ public partial class MainWindow
             {
                 var values = LaunchOptionsService.ParseEnv(env.Text, out var errors);
                 if (errors.Count != 0) throw new ArgumentException(string.Join("\n", errors));
-                if (values.Keys.Any(k => Regex.IsMatch(k, @"TOKEN|PASSWORD|SECRET|API_KEY", RegexOptions.IgnoreCase))) throw new ArgumentException("Local settings only.");
+                if (values.Keys.Any(k => Regex.IsMatch(k, @"TOKEN|PASSWORD|SECRET|API_KEY", RegexOptions.IgnoreCase))) throw new ArgumentException(T("Local settings only."));
                 Preferences.Write(OptionsPath, new RunnerLaunchOptions { Env = values, ExtraArgs = args.Text }); Go(page);
             }, true), Btn(T("Clear"), () => { args.Clear(); env.Clear(); }))));
         Add(Txt(T("Discord presence unavailable · no application ID"), 13, "Soft"));

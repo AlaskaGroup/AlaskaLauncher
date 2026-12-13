@@ -68,7 +68,7 @@ public partial class MainWindow
         var intervals = Row(Label(T("Automatic backup interval")));
         foreach (var min in new[] { 5, 10, 15, 30, 60 }) intervals.Children.Add(Btn(min + " min", () => Change(() => p.Minutes = min), p.Minutes == min));
         Add(intervals);
-        var options = Row(Btn("Modern", () => Change(() => p.Classic = false), !p.Classic), Btn(T("Classic"), () => Change(() => p.Classic = true), p.Classic));
+        var options = Row(Btn(T("modern"), () => Change(() => p.Classic = false), !p.Classic), Btn(T("Classic"), () => Change(() => p.Classic = true), p.Classic));
         foreach (double scale in new[] { .5, .65, .75, .9, 1 }) options.Children.Add(Btn(scale.ToString("P0"), () => Change(() => p.Scale = scale), p.Scale == scale));
         Add(Card(Label(T("Appearance")), options), Card(Label(T("Launch options")),
             Row(Btn(T("Disable all mods"), () => Change(() => p.Safe = !p.Safe), p.Safe),
@@ -81,7 +81,7 @@ public partial class MainWindow
         var play = Btn(playing ? T("RUNNING") : !Installed ? T("INSTALL") : !GameOk ? T("SET UP") : T("▶   PLAY"),
             () => { if (!Installed) Go("Versions"); else if (!GameOk) Go("Settings"); else Play(); }, true);
         play.Padding = new(42, 13, 42, 13); play.FontSize = 30; play.FontFamily = Face; play.FontWeight = FontWeights.Bold; play.Tag = "tile"; play.Width = 288; play.Background = B("PlayBrush"); play.Margin = new(0, 8, 0, 8); play.IsEnabled = !playing;
-        Add(Hero("LARPCITY", Installed ? T("Installed   /   ") + Build : T("Choose a Windows build to get started."), play),
+        Add(Hero("LARPCITY", Installed ? VersionTag == "" ? T("Installed") : T("Installed   /   ") + Build : T("Choose a Windows build to get started."), play),
             Label(T("Quick access")));
         UniformGrid tiles = new() { Columns = 5 };
         foreach (var (id, icon, label, desc) in new[]{
@@ -190,7 +190,7 @@ public partial class MainWindow
     {
         var tabs = Row();
         foreach (var (key, name) in new[] { ("All", T("All versions")), ("Installed", T("Installed")), ("Updates", T("Updates")), ("Favorites", T("Favorites")) })
-            tabs.Children.Add(Btn(name, () => { filter = key; Go(page); }, filter == key));
+            tabs.Children.Add(Pill(name, () => { filter = key; Go(page); }, filter == key));
         Add(tabs, Row(Btn(T("Check releases"), () => TaskRun("GitHub", async token => releases = await Library.Releases(token)), true),
             Btn(T("Locate"), Locate), Btn("GitHub ↗", () => Open("https://github.com/larpcity/larp/releases")),
             Btn("★ LarpCity", () => Change(() => p.Favorite = !p.Favorite), p.Favorite)));

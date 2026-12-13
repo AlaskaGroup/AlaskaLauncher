@@ -37,7 +37,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          foreach ($image in Get-ChildItem artifacts/*.jpg) {
+          foreach ($image in Get-ChildItem artifacts/*.jpg -Exclude Notes-en.jpg,Notes-hu.jpg,Home-de.jpg,Home-hu.jpg) {
             $data = [Convert]::ToBase64String([IO.File]::ReadAllBytes($image.FullName))
             $hash = @{encoding='base64';content=$data} | ConvertTo-Json | gh api "repos/$env:GITHUB_REPOSITORY/git/blobs" --input - --jq .sha
             if ($LASTEXITCODE) {throw 'Upload failed'}

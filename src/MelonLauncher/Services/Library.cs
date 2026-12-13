@@ -43,6 +43,7 @@ internal sealed class Preferences
                 if (p is null || p.Name is null || p.Game is null || p.Folder is null) continue;
                 if (p.Schema > 1) throw new InvalidDataException("This profile requires a newer launcher.");
                 p.Schema = 1;
+                if (p.Hungarian.HasValue && !p.Classic) p.Compact = true;
                 if (p.Hungarian == true) p.Language = "hu";
                 p.Hungarian = null;
                 if (p.Language is not ("de" or "hu" or "en")) p.Language = "en";

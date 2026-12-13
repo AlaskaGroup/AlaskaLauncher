@@ -99,7 +99,9 @@ public partial class MainWindow
             btn.Tag = "tile"; btn.Margin = new(4,0,4,0); btn.Padding = new(0);
             btn.BorderThickness = new(2); btn.BorderBrush = active ? Accent : Brushes.Transparent;
             btn.HorizontalContentAlignment = HorizontalAlignment.Stretch;
-            var captionBlock = Stack(TitleText(T(mode),23), Txt(caption,12,"Ink",true));
+            var presetLabel = TitleText(T(mode),23);
+            var presetHeading = new Viewbox { StretchDirection = StretchDirection.DownOnly, HorizontalAlignment = HorizontalAlignment.Left, Child = presetLabel };
+            var captionBlock = Stack(presetHeading, Txt(caption,12,"Ink",true));
             captionBlock.VerticalAlignment = VerticalAlignment.Bottom;
             var banner = Banner(presets.Children.Count,110,captionBlock);
             banner.CornerRadius = ((Border)banner.Child).CornerRadius = new(11);
@@ -167,7 +169,8 @@ public partial class MainWindow
                 else
                 {
                     var current = def.Values.FirstOrDefault(x => x.Value == r.Value).Text;
-                    control = ChoiceButton(T(current ?? (r.Value == "" ? "—" : r.Value)), def.Values.Select(x => (x.Value,T(x.Text))), SaveValue);
+                    string Display(string text) => text.StartsWith("default (", StringComparison.Ordinal) ? T("default") + text[7..] : T(text);
+                    control = ChoiceButton(Display(current ?? (r.Value == "" ? "default" : r.Value)), def.Values.Select(x => (x.Value,Display(x.Text))), SaveValue);
                 }
                 control.IsEnabled = Installed && (file != settings || config.Count > 0);
                 var hint = r.Key switch

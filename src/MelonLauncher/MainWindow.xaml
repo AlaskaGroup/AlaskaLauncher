@@ -10,13 +10,13 @@
             </RadialGradientBrush></Rectangle.Fill>
         </Rectangle>
         <Border Background="{StaticResource Rail}" BorderBrush="{StaticResource Edge}" BorderThickness="0,0,1,0">
-            <DockPanel Margin="10,0">
-                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Height="67" Margin="5,0,0,0">
+            <DockPanel Margin="7,0">
+                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Height="67" Margin="8,0,0,0">
                     <Image Source="Assets/logo.png" Width="40"/>
                     <TextBlock x:Name="Brand" FontWeight="Bold" FontSize="18" Margin="7,0" VerticalAlignment="Center">Melon<Run Foreground="{StaticResource Mint}">Launcher</Run></TextBlock>
                 </StackPanel>
                 <StackPanel DockPanel.Dock="Bottom" x:Name="Footer" Margin="0,8"/>
-                <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel x:Name="Nav"/></ScrollViewer>
+                <ScrollViewer VerticalScrollBarVisibility="Hidden"><StackPanel x:Name="Nav"/></ScrollViewer>
             </DockPanel>
         </Border>
         <DockPanel Grid.Column="1">

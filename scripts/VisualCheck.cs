@@ -31,7 +31,7 @@ public partial class MainWindow
                 foreach (var language in new[]{"en","de","hu"})
                 {
                     p.Language = language;
-                    Width = language == "de" ? 1100 : 1600; Height = language == "de" ? 700 : 900;
+                    Shell.Width = language == "de" ? 1100 : 1600; Shell.Height = language == "de" ? 700 : 900;
                     foreach (var route in new[]{"Game","Mods","Notes","Home"})
                     {
                         Go(route == "Notes" ? "Versions" : route);
