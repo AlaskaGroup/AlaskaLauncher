@@ -55,6 +55,15 @@ jobs:
             Write-Output "::notice::$hash $(Split-Path $package -Leaf)"
             "$hash  $(Split-Path $package -Leaf)" | Add-Content artifacts/SHA256SUMS.txt -Encoding ascii
           }
+      - name: Save Windows packages for download
+        uses: actions/upload-artifact@v4
+        with:
+          name: MelonLauncher-${{ github.ref_name }}-win-x64
+          path: |
+            artifacts/*.zip
+            artifacts/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 30
       - name: Stage private prerelease for review
         shell: pwsh
         env:
