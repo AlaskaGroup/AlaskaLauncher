@@ -102,18 +102,37 @@ internal sealed class DiscordPresence : IDisposable
                 {
                     session.CancelAfter(TimeSpan.FromSeconds(10));
                     await WriteAsync(pipe, Handshake, JsonSerializer.SerializeToUtf8Bytes(new { v = 1, client_id = id }), ct);
-                    await WaitForReplyAsync(pipe, null, ct);
+                    // Keep the same read across state changes. Cancelling a half-read frame
+                    // when the game starts would corrupt the next Discord reply.
+                    Task<bool>? changed = null;
+                    string? nonce = null;
+                    var incoming = ReadFrameAsync(pipe, ct);
                     while (true)
                     {
+                        if (changed == null || await Task.WhenAny(changed, incoming) == incoming)
+                        {
+                            var (op, data) = await incoming;
+                            incoming = ReadFrameAsync(pipe, ct);
+                            if (op == Ping) await WriteAsync(pipe, Pong, data, ct);
+                            if (op != Frame || !MatchesReply(data, nonce, published)) continue;
+                            if (published)
+                            {
+                                session.CancelAfter(Timeout.Infinite);
+                                if (!token.IsCancellationRequested) status = DiscordStatus.Connected;
+                                nonce = null;
+                                changed = reader.WaitToReadAsync(ct).AsTask();
+                                continue;
+                            }
+                        }
+
+                        // Publish on READY and on subsequent launcher/game changes.
+                        ct.ThrowIfCancellationRequested();
+                        changed = null;
                         while (reader.TryRead(out var latest)) activity = latest;
                         session.CancelAfter(TimeSpan.FromSeconds(10));
-                        var nonce = Guid.NewGuid().ToString("N");
+                        nonce = Guid.NewGuid().ToString("N");
                         await WriteAsync(pipe, Frame, Command(activity, nonce), ct);
                         published = true;
-                        await WaitForReplyAsync(pipe, nonce, ct);
-                        session.CancelAfter(Timeout.Infinite);
-                        if (!token.IsCancellationRequested) status = DiscordStatus.Connected;
-                        await WaitForChangeAsync(pipe, reader, ct);
                     }
                 }
                 finally
@@ -180,57 +199,37 @@ internal sealed class DiscordPresence : IDisposable
         await pipe.WriteAsync(frame, token);
     }
 
-    static async Task<JsonDocument> ReceiveAsync(Stream pipe, CancellationToken token)
+    static async Task<(int op, byte[] payload)> ReadFrameAsync(Stream pipe, CancellationToken token)
     {
         byte[] header = new byte[8];
-        while (true)
+        await pipe.ReadExactlyAsync(header, token);
+        int op = BinaryPrimitives.ReadInt32LittleEndian(header);
+        int size = BinaryPrimitives.ReadInt32LittleEndian(header.AsSpan(4));
+        if (size is < 0 or > 65536 || op is not (Frame or Close or Ping or Pong))
+            throw new InvalidDataException();
+        byte[] data = new byte[size];
+        await pipe.ReadExactlyAsync(data, token);
+        if (op == Close)
         {
-            await pipe.ReadExactlyAsync(header, token);
-            int op = BinaryPrimitives.ReadInt32LittleEndian(header);
-            int size = BinaryPrimitives.ReadInt32LittleEndian(header.AsSpan(4));
-            if (size is < 0 or > 65536) throw new InvalidDataException();
-            byte[] data = new byte[size];
-            await pipe.ReadExactlyAsync(data, token);
-            switch (op)
+            if (size > 0)
             {
-                case Frame: return JsonDocument.Parse(data);
-                case Ping: await WriteAsync(pipe, Pong, data, token); break;
-                case Pong: break;
-                case Close: throw new IOException("Discord IPC closed");
-                default: throw new InvalidDataException();
+                using var reason = JsonDocument.Parse(data);
+                if (reason.RootElement.TryGetProperty("code", out var code) && code.TryGetInt32(out int number) && number is 4000 or 4007)
+                    throw new InvalidDataException();
             }
+            throw new IOException("Discord IPC closed");
         }
+        return (op, data);
     }
 
-    static async Task WaitForReplyAsync(Stream pipe, string? nonce, CancellationToken token)
+    static bool MatchesReply(byte[] data, string? nonce, bool published)
     {
-        while (true)
-        {
-            using var reply = await ReceiveAsync(pipe, token);
-            var root = reply.RootElement;
-            string? Field(string key) => root.TryGetProperty(key, out var value) ? value.GetString() : null;
-            if (Field("evt") == "ERROR") throw new InvalidDataException();
-            if (nonce == null ? Field("evt") == "READY" : Field("nonce") == nonce && Field("cmd") == "SET_ACTIVITY") return;
-        }
-    }
-
-    // Keep servicing Discord pings even if the user spends hours in one activity.
-    static async Task WaitForChangeAsync(Stream pipe, ChannelReader<DiscordActivity> reader, CancellationToken token)
-    {
-        using var idle = CancellationTokenSource.CreateLinkedTokenSource(token);
-        var changed = reader.WaitToReadAsync(idle.Token).AsTask();
-        try
-        {
-            while (!changed.IsCompleted)
-            {
-                var incoming = ReceiveAsync(pipe, idle.Token);
-                if (await Task.WhenAny(changed, incoming) == changed) idle.Cancel();
-                try { using var ignored = await incoming; }
-                catch (OperationCanceledException) when (changed.IsCompleted) { break; }
-            }
-            token.ThrowIfCancellationRequested();
-        }
-        finally { idle.Cancel(); }
+        using var reply = JsonDocument.Parse(data);
+        var root = reply.RootElement;
+        string? Field(string key) => root.TryGetProperty(key, out var value) ? value.GetString() : null;
+        if (Field("evt") == "ERROR") throw new InvalidDataException();
+        if (!published) return Field("evt") == "READY";
+        return nonce != null && Field("nonce") == nonce && Field("cmd") == "SET_ACTIVITY";
     }
 
     public void Dispose()

@@ -56,7 +56,7 @@ internal static class DiscordChecks
             check(hello.GetProperty("client_id").GetString() == Id && hello.GetProperty("v").GetInt32() == 1, "Discord handshake");
             await Send(server, new { cmd = "DISPATCH", evt = "READY" });
         }
-        async Task Published(Stream pipe, bool playing, long start)
+        async Task Published(Stream pipe, bool playing, long start, bool fragmentedPing = false)
         {
             var request = await Read(pipe);
             var args = request.GetProperty("args");
@@ -66,6 +66,11 @@ internal static class DiscordChecks
                 activity.GetProperty("details").GetString() == (playing ? "Játékban · Grand Theft Auto VI" : "A launcherben") &&
                 (playing ? activity.GetProperty("state").GetString() == "LarpCity" : !activity.TryGetProperty("state", out _)),
                 playing ? "Discord in game with runner and elapsed time" : "Discord in launcher");
+            if (fragmentedPing)
+            {
+                await pipe.WriteAsync(new byte[]{ 0, 2, 0, 0, 0, 123, 125 }, token);
+                check((await Read(pipe, 4)).ValueKind == JsonValueKind.Object, "Discord split ping across activity update");
+            }
             await Send(pipe, new { cmd = "SET_ACTIVITY", nonce = request.GetProperty("nonce").GetString() });
             while (client.Status != DiscordStatus.Connected) await Task.Delay(10, token);
         }
@@ -86,9 +91,11 @@ internal static class DiscordChecks
             await Published(first, false, 100);
             await Send(first, new { ping = 42 }, 3);
             check((await Read(first, 4)).GetProperty("ping").GetInt32() == 42, "Discord responds to idle ping");
+            // Start a ping before the state transition and finish it after the game update.
+            await first.WriteAsync(new byte[]{ 3, 0, 0 }, token);
             client.Update(Id, launcher);
             client.Update(Id, game);
-            await Published(first, true, 200);
+            await Published(first, true, 200, fragmentedPing: true);
         }
         using (var second = Server())
         {
@@ -98,6 +105,16 @@ internal static class DiscordChecks
             await Published(second, false, 300);
             client.Update(null, launcher);
             await Cleared(second);
+        }
+        using (var rejected = Server())
+        {
+            client.Update(Id, launcher);
+            await rejected.WaitForConnectionAsync(token);
+            await Read(rejected, 0);
+            await Send(rejected, new { code = 4000, message = "invalid client" }, 2);
+            while (client.Status != DiscordStatus.Rejected) await Task.Delay(10, token);
+            client.Update(null, launcher);
+            check(client.Status == DiscordStatus.Off, "Discord rejection and opt-out");
         }
         using (var third = Server())
         {

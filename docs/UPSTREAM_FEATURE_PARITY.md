@@ -267,3 +267,9 @@ The table at the top is the initial plan. The following reflects the private 0.1
 Reviewed AmericasLauncher v3.2.0 at 32cc91f372d90f0cdcfc77c76c955bc35cfb0d30, particularly LarpCitySettingsTabs, release notes, Portwatch and localization. The existing runner parsers remain in place. The new grouping uses the F10 keys across files. The release-note view renders a restricted Markdown subset with native WPF elements, no HTML rendering or remote images, and HTTPS links only. The three editable language packs cover launcher navigation, the local settings catalog and key action labels. External data and technical errors can retain their original wording.
 
 The Windows UI check renders isolated test data with no game or mod execution. It does not validate game behavior, arbitrary native code, drivers or all DPI combinations.
+
+## 0.1.3 Discord Rich Presence
+
+Reviewed [Ignition](https://github.com/zro-zro-zro-zro/Ignition/blob/main/DiscordPresence.cs), [LeonidaCord](https://github.com/itzdaimy/LeonidaCord/blob/main/documentation/how-it-works.md) and [VI-AIO](https://github.com/elaaabozak/VI-AIO/blob/main/src/launcher/launcher.cpp). The launcher implements its own local Discord desktop IPC client with a configurable public application ID. No third-party IDs or SDKs are bundled. Process lifetime comes from the existing managed LarpCity launch. There is no game memory access, gameplay plugin or Discord account login.
+
+The Library suite uses an isolated pipe name and a simulated Discord client to exercise the protocol. Live profile visibility requires a configured ID and a desktop Discord user with activity sharing enabled.
