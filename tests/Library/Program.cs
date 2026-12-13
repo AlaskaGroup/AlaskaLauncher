@@ -1,0 +1,118 @@
+using MelonLauncher.Services;
+using System.IO.Compression;
+using System.Security.Cryptography;
+
+var temp = Directory.CreateTempSubdirectory("melon-").FullName;
+void Check(bool ok, string name)
+{
+    if (!ok) throw new Exception(name);
+    Console.WriteLine("OK " + name);
+}
+void Reject(Action action, string name)
+{
+    try { action(); } catch (Exception e) when (e is IOException or InvalidDataException) { Check(true, name); return; }
+    throw new Exception(name);
+}
+try
+{
+    var folder = Path.Combine(temp, "Larp");
+    if (args.Contains("--live"))
+    {
+        var releases = await Library.Releases(default);
+        var r = releases.First(r => !r.prerelease && r.assets.Any(a => a.Platform == "Windows-NVIDIA"));
+        var full = r.assets.First(a => a.Platform == "Windows-NVIDIA");
+        Console.WriteLine(full.name);
+        await Library.Install(full, r.tag_name, folder, temp, () => { }, new Progress<long>(), default);
+        Check(File.Exists(Path.Combine(folder, "bin", "larp.exe")), "live FULL " + r.tag_name);
+        Console.WriteLine(File.ReadLines(Path.Combine(folder, "BUILD.txt")).First());
+        var update = r.Select(full, folder, true);
+        Check(update != full, "live UPDATE candidate");
+        var settings = Path.Combine(folder, "controls.ini");
+        File.WriteAllText(settings, "profile=modern");
+        await Library.Install(update, r.tag_name, folder, temp, () => { }, new Progress<long>(), default);
+        Check(File.ReadAllText(settings) == "profile=modern", "live UPDATE preserves controls");
+        return;
+    }
+    var config = Path.Combine(temp, "config.json");
+    File.WriteAllText(config, "{\"Schema\":0,\"future\":true}");
+    var p = Preferences.Load(config);
+    Check(p.Schema == 1 && p.Extra!.ContainsKey("future"), "schema and unknown fields");
+    p.Name = "Melon"; Preferences.Write(config, p); Preferences.Write(config, new Preferences());
+    File.WriteAllText(config, "{");
+    Check(Preferences.Load(config).Name == "Melon", "recover backup");
+    var fullAsset = new Asset("larp-windows-amd-FULL.zip", "", 1, "sha256:test");
+    var patch = fullAsset with { name = "larp-windows-amd-UPDATE.zip" };
+    var release = new Release("v1", false, DateTime.Today, null, [patch, fullAsset]);
+    Check(release.Select(fullAsset, folder, true) == fullAsset, "clean install");
+    Directory.CreateDirectory(Path.Combine(folder, "bin"));
+    File.WriteAllText(Path.Combine(folder, "bin", "larp.exe"), "test");
+    var build = Path.Combine(folder, "BUILD.txt");
+    File.WriteAllText(build, "LarpCity Windows NVIDIA");
+    Check(release.Select(fullAsset, folder, true) == fullAsset, "platform mismatch");
+    File.WriteAllText(build, "LarpCity Windows AMD");
+    Check(release.Select(fullAsset, folder, true) == patch, "matching UPDATE");
+    Check((fullAsset with { name = "linux-FULL.zip" }).Platform == null, "Linux excluded");
+    try { await Library.Releases(new CancellationToken(true)); throw new Exception("not cancelled"); }
+    catch (OperationCanceledException) { Check(true, "cancel request"); }
+    var native = File.ReadAllBytes(typeof(Plugin).Assembly.Location);
+    native[BitConverter.ToInt32(native, 60) + 23] |= 0x20;
+    var file = Path.Combine(temp, "Test.dll");
+    File.WriteAllBytes(file, native);
+    var mods = new ModLibrary(folder, () => { });
+    var active = Path.Combine(folder, "mods", "Test.dll");
+    mods.Install(file, "1");
+    Check(File.Exists(active), "import");
+    mods.Toggle(mods.List().Single(), "");
+    Check(!File.Exists(active), "disable moves file");
+    mods.Install(file, "2");
+    Check(!File.Exists(active) && !mods.List().Single().Enabled, "disabled update");
+    mods.Toggle(mods.List().Single(), "");
+    File.AppendAllText(active, "modified");
+    Reject(() => mods.Remove(mods.List().Single()), "preserve changed file");
+    File.WriteAllBytes(active, native);
+    mods.Remove(mods.List().Single());
+    Check(!File.Exists(active), "uninstall");
+    var zip = Path.Combine(temp, "GeroMod6.zip");
+    using (var z = ZipFile.Open(zip, ZipArchiveMode.Create))
+        foreach (var name in new[] { "GeroMod6.asi", "ViceHook.dll", "GeroMod6Stuff/banner.png" })
+        {
+            using var output = z.CreateEntry("GeroMod6/" + name).Open();
+            output.Write(native);
+        }
+    var trust = new Bundle("1", "test", "1.0.2.1", Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(zip))));
+    Reject(() => mods.Install(zip, "1"), "reserved identity");
+    Reject(() => mods.Install(zip, "1", trust, "other"), "incompatible");
+    Reject(() => mods.Install(zip, "1", trust with { Sha256 = "" }, "test"), "digest");
+    var conflict = Path.Combine(folder, "mods", "ViceHook.dll");
+    File.WriteAllText(conflict, "existing");
+    mods.Install(file, "1");
+    Reject(() => mods.Install(zip, "1", trust, "test"), "conflicting dependency");
+    Check(File.ReadAllText(conflict) == "existing" && !File.Exists(Path.Combine(folder, "mods", "GeroMod6.asi")), "rolled back");
+    File.Delete(conflict);
+    mods.Install(zip, "1", trust, "test");
+    Plugin Official() => mods.List().Single(x => x.BuiltIn);
+    Reject(() => mods.Remove(Official()), "protected");
+    mods.Toggle(Official(), "test");
+    mods.Install(zip, "2", trust, "test");
+    Check(!Official().Enabled && File.Exists(conflict), "repair keeps disabled state and dependency");
+    mods.Toggle(Official(), "test");
+    Check(File.Exists(Path.Combine(folder, "mods", "GeroMod6.asi")), "re-enable");
+    mods.Profile(new() { { "GeroMod6", false } }, "test");
+    Check(!Official().Enabled, "profile switches off");
+    mods.Profile(new() { { "GeroMod6", true } }, "test");
+    Check(Official().Enabled, "profile switches on");
+    var releasePin = new LocalRelease("0.1.1", "bad", "");
+    Reject(() => releasePin.Stage(zip, temp, default), "untrusted local update");
+    var data = Directory.CreateDirectory(Path.Combine(folder, "saves", "user", "profile", "SARC0015", "v1")).FullName;
+    var slot = Path.Combine(data, "1");
+    File.WriteAllBytes(slot, new byte[296]);
+    var saveZip = Path.Combine(temp, "backup.zip");
+    SaveBackupStore.WriteZip(Path.Combine(folder, "saves"), saveZip);
+    File.WriteAllText(slot, "later");
+    Library.Restore(saveZip, Path.Combine(folder, "saves"));
+    Check(new FileInfo(slot).Length == 296 && Directory.GetDirectories(folder, "saves.before-*").Length == 1, "restore keeps previous saves");
+    var unsafeZip = Path.Combine(temp, "bad.zip");
+    using (var z = ZipFile.Open(unsafeZip, ZipArchiveMode.Create)) z.CreateEntry("saves/../escape");
+    Reject(() => Library.Restore(unsafeZip, Path.Combine(folder, "saves")), "reject traversal");
+}
+finally { Directory.Delete(temp, true); }

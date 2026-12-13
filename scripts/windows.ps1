@@ -1,0 +1,32 @@
+$ErrorActionPreference = 'Stop'
+Set-Location (Join-Path $PSScriptRoot '..')
+dotnet build MelonLauncher.sln -c Release
+if ($LASTEXITCODE) { throw 'Build failed' }
+foreach ($test in Get-ChildItem tests -Directory) {
+    dotnet run --no-build -c Release --project $test.FullName
+    if ($LASTEXITCODE) { throw "Failed $test" }
+}
+$out = Join-Path (Get-Location) ("artifacts/run-" + [guid]::NewGuid())
+dotnet publish src/MelonLauncher -r win-x64 --self-contained true -c Release -o $out
+if ($LASTEXITCODE) { throw 'Publish failed' }
+$exe = Join-Path $out 'MelonLauncher.exe'
+if (!(Test-Path $exe)) { throw 'Missing executable' }
+New-Item -ItemType File -Path (Join-Path $out 'portable.flag') | Out-Null
+$app = Start-Process $exe -PassThru
+try {
+    if (!$app.WaitForInputIdle(15000)) { throw 'Window not responding' }
+    Start-Sleep -Seconds 3
+    $app.Refresh()
+    if ($app.HasExited -or !$app.Responding -or $app.MainWindowTitle -ne 'MelonLauncher') { throw 'Startup failed' }
+    Add-Type -AssemblyName UIAutomationClient
+    $window = [Windows.Automation.AutomationElement]::FromHandle($app.MainWindowHandle)
+    $find = [Windows.Automation.PropertyCondition]::new([Windows.Automation.AutomationElement]::NameProperty,'Continue to Home')
+    $button = $window.FindFirst([Windows.Automation.TreeScope]::Descendants,$find)
+    if (!$button) { throw 'Welcome not rendered' }
+    $button.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
+    Start-Sleep -Seconds 1
+    $find = [Windows.Automation.PropertyCondition]::new([Windows.Automation.AutomationElement]::NameProperty,'INSTALL')
+    if (!$window.FindFirst([Windows.Automation.TreeScope]::Descendants,$find)) { throw 'Home not rendered' }
+} finally {
+    if (!$app.HasExited) { $app.CloseMainWindow() | Out-Null }
+}

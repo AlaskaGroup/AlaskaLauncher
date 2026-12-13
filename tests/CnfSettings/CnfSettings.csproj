@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../src/MelonLauncher/Services/CnfIni.cs" />
+    <Compile Include="../../src/MelonLauncher/Models/CnfSettings.cs" />
+    <Compile Include="../../src/MelonLauncher/Models/LarpCityHdr.cs" />
+    <Compile Include="../../src/MelonLauncher/Models/LarpCitySettings.cs" />
+    <Compile Include="../../src/MelonLauncher/Models/LarpCityBindings.cs" />
+    <Compile Include="../../src/MelonLauncher/Models/LarpCityShaderHeap.cs" />
+  </ItemGroup>
+</Project>
