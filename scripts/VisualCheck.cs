@@ -28,6 +28,8 @@ public partial class MainWindow
         {
             try
             {
+                // Render offscreen so the hosted monitor cannot clip 1600x900 fixtures.
+                Content = null;
                 foreach (var language in new[]{"en","de","hu"})
                 {
                     p.Language = language;
@@ -41,6 +43,11 @@ public partial class MainWindow
                             Add(Card(notes));
                             ((Button)notes.Children[0]).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                         }
+                        await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                        var size = new Size(Shell.Width, Shell.Height);
+                        Shell.Measure(size);
+                        Shell.Arrange(new Rect(size));
+                        Shell.UpdateLayout();
                         await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
                         Shell.UpdateLayout();
                         var bmp = new RenderTargetBitmap((int)Shell.ActualWidth,(int)Shell.ActualHeight,96,96,PixelFormats.Pbgra32);
