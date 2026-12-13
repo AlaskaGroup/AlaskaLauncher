@@ -65,9 +65,9 @@ public partial class MainWindow : Window
     void Error(Exception ex)
     {
         TestFailure(ex);
-        Notice(ex.Message);
+        Notice(ex is MissingModFileException ? T("Missing mod file") : ex.Message);
         try { Directory.CreateDirectory(Root); File.AppendAllText(Path.Combine(Root, "launcher.log"), DateTime.Now + " " + ex + "\n"); } catch (IOException) { }
-        MessageBox.Show(this, ex.Message, "MelonLauncher", MessageBoxButton.OK, MessageBoxImage.Warning);
+        ErrorWindow(ex).ShowDialog();
     }
     bool Ask(string text) => MessageBox.Show(this, text, "MelonLauncher", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) == MessageBoxResult.Yes;
     Brush B(string key) => (Brush)FindResource(key);
@@ -156,7 +156,8 @@ public partial class MainWindow : Window
                 case "Downloads": Downloads(); break;
                 case "Multiplayer": Add(Hero(T("MULTIPLAYER"), T("Coming soon"))); break;
                 case "Changelog":
-                    Add(Card(Label(ReleaseLine.Current + "   /   Windows x64"), Txt(T("Blue Classic layout, mod cards and all save slots."), 19, "Ink", true)),
+                    Add(Card(Label(ReleaseLine.Current + "   /   Windows x64"), Txt(T("Game window title and missing mod alerts."), 19, "Ink", true)),
+                    Card(Label("0.1.5   /   Windows x64"), Txt(T("Blue Classic layout, mod cards and all save slots."), 19, "Ink", true)),
                     Card(Label("0.1.4   /   Windows x64"), Txt(T("Built-in Discord integration and a single Windows package."), 19, "Ink", true)),
                     Card(Label("0.1.3   /   Windows x64"), Txt(T("Discord activity for launcher and game sessions."), 19, "Ink", true)),
                     Card(Label("0.1.2   /   Windows x64"), Txt(T("Classic layout with Quick Play, folder management and a new settings page."), 19, "Ink", true)),

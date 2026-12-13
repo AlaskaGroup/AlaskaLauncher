@@ -1,6 +1,6 @@
 # MelonLauncher
 
-Windows 10/11 x64 · 0.1.5 development build · C# / WPF / .NET 8
+Windows 10/11 x64 · 0.1.6 development build · C# / WPF / .NET 8
 
 This private evaluation build adapts AmericasLauncher by isaac-btw and contributors at 7236fbed9446901922f8b03e6028fd4d740ac0e7. See [source audit and limitations](docs/UPSTREAM_FEATURE_PARITY.md). Before redistribution resolve the upstream GPL-3.0-only project declaration versus GPL-2.0-only headers with the rights holders. Preserve notices, source and the matching license terms. The GeroMod6 banner comes from the owner's separate project. No game, driver, native mod or runner is bundled.
 
@@ -39,7 +39,7 @@ On Windows with the desktop SDK and an interactive desktop, close the launcher a
 
     dotnet run --project tests/Library -- --live
 
-The release ZIP contains the full self-contained directory. The source branch is development/melonlauncher-v0.1.5.
+The release ZIP contains the full self-contained directory. The source branch is development/melonlauncher-v0.1.6.
 
 ## Interface
 

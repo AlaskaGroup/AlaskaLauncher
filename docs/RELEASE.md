@@ -1,10 +1,9 @@
-### MelonLauncher 0.1.5
+### MelonLauncher 0.1.6
 
-A teljes Windows x64 csomag a **MelonLauncher-0.1.5-win-x64.zip**. Csomagold ki egy új mappába, majd indítsd el a MelonLauncher.exe fájlt. A .NET futtatókörnyezet a csomag része. A fejlesztői előzetes nincs digitálisan aláírva.
+A teljes Windows x64 csomag a **MelonLauncher-0.1.6-win-x64.zip**. Csomagold ki egy új mappába, majd indítsd el a MelonLauncher.exe fájlt. A .NET futtatókörnyezet a csomag része. A fejlesztői előzetes nincs digitálisan aláírva.
 
-- Kék Classic felület, összecsukható oldalsáv, Font Awesome ikonok és animált betöltőképernyő.
-- Az Indítás oldalon választhatsz grafikus kártyát, telepíthetsz és frissíthetsz.
-- A Mentések megmutatja a 15 kézi helyet, az automatikus mentést és a biztonsági másolatokat.
-- A képes modkártyákon külön kapcsoló, telepítés vagy frissítés és törlés található. A beépített GeroMod6 védett. Kizárólag megbízható modot telepíts.
+- A launcher a saját maga által indított LarpCity játékablakán a régi Americas vagy Americans előtagot MelonLauncherre cseréli. Az FPS és a többi teljesítményadat megmarad.
+- Indítás előtt ellenőrzi a modkezelőben engedélyezett modok fájljait. Hiány esetén a hibaablak megmutatja a mod nevét, a fájlt és a javítási lehetőségeket. Innen közvetlenül elérhető a modkezelő.
+- Az összes mod kikapcsolásával az ellenőrzés kihagyható. A játék saját és a külső modok által megjelenített üzenetek változatlanok.
 
-A MelonLauncher.jpg a magyar kezdőlapot mutatja tesztprofillal. A MelonLauncher-Discord.png a négyzetes alkalmazásikon.
+A ModWarning.png a magyar hibaablakot mutatja egy próbamoddal.

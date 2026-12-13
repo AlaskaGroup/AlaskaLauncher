@@ -11,6 +11,13 @@ internal record Plugin(string Id, string Version, bool Enabled, Dictionary<strin
 }
 internal record Bundle(string Version, string Build, string GameVersion, string Sha256);
 
+internal sealed class MissingModFileException(string mod, string file)
+    : IOException($"Missing mod file: {mod} / {file}")
+{
+    internal string Mod { get; } = mod;
+    internal string FileName { get; } = file;
+}
+
 internal sealed class ModLibrary(string runner, Action idle)
 {
     static readonly StringComparer Ignore = StringComparer.OrdinalIgnoreCase;
@@ -35,6 +42,14 @@ internal sealed class ModLibrary(string runner, Action idle)
         return Convert.ToHexString(SHA256.HashData(s));
     }
     static bool Active(Plugin p, string file) => p.Enabled || (p.BuiltIn && file != "GeroMod6.asi");
+    public void CheckEnabledFiles(IEnumerable<Plugin> mods)
+    {
+        foreach (var mod in mods.Where(m => m.Enabled))
+            foreach (var file in mod.Files.Keys)
+                if (!File.Exists(Target(file, true)))
+                    throw new MissingModFileException(mod.Id, file);
+    }
+
     public void Toggle(Plugin p, string build)
     {
         if (!p.Enabled && p.BuiltIn && p.Build != build) throw new IOException("Incompatible GeroMod6 build.");
@@ -153,7 +168,11 @@ internal sealed class ModLibrary(string runner, Action idle)
                 foreach (var (name, hash) in old.Files)
                 {
                     var path = Target(name, Active(old, name));
-                    if (!File.Exists(path) && stage != null) continue;
+                    if (!File.Exists(path))
+                    {
+                        if (stage != null) continue; // An update can replace a missing file.
+                        throw new MissingModFileException(old.Id, name);
+                    }
                     if (Hash(path) != hash) throw new IOException("Modified file. Back it up and move it first: " + path);
                     Move(path, Path.Combine(previous, name));
                 }

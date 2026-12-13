@@ -84,8 +84,28 @@ try
     var active = Path.Combine(folder, "mods", "Test.dll");
     mods.Install(file, "1");
     Check(File.Exists(active), "import");
+    Check(GameCaption.Replace("Americans | LarpCity 60 fps") == "MelonLauncher | LarpCity 60 fps" &&
+        GameCaption.Replace("Americas Launcher - GTA VI") == "MelonLauncher - GTA VI" &&
+        GameCaption.Replace("AMERICAS") == "MelonLauncher" &&
+        GameCaption.Replace("AmericasLauncher") == "MelonLauncher" &&
+        GameCaption.Replace("Other - Americas") == "Other - Americas", "runner caption preserves stats");
+    mods.CheckEnabledFiles(mods.List());
+    File.Delete(active);
+    void Missing(Action action)
+    {
+        try { action(); throw new Exception("missing plugin was ignored"); }
+        catch (MissingModFileException ex)
+        {
+            Check(ex.Mod == "Test" && ex.FileName == "Test.dll", "report mod name and relative path");
+        }
+    }
+    Missing(() => mods.CheckEnabledFiles(mods.List()));
+    Missing(() => mods.Toggle(mods.List().Single(), ""));
+    mods.Install(file, "1");
+    mods.CheckEnabledFiles(mods.List());
     mods.Toggle(mods.List().Single(), "");
     Check(!File.Exists(active), "disable moves file");
+    mods.CheckEnabledFiles(mods.List());
     mods.Install(file, "2");
     Check(!File.Exists(active) && !mods.List().Single().Enabled, "disabled update");
     mods.Toggle(mods.List().Single(), "");

@@ -71,8 +71,14 @@ public partial class MainWindow
             var menu = Path.Combine(Data, "menu_style.ini");
             var console = Read(menu).LastOrDefault(r => r.Key == "console")?.Value == "series-s" ? "series-s" : "series-x";
             var start = new ProcessStartInfo(Exe) { UseShellExecute = false, WorkingDirectory = Runner };
-            if (!p.Safe && ModsStore.List().Any(m => m.BuiltIn && m.Enabled && (m.Build != Build || !Compatible(Trusted()))))
-                throw new IOException(T("GeroMod6 compatibility changed. Disable it or launch without mods."));
+            if (!p.Safe)
+            {
+                var store = ModsStore;
+                var mods = store.List();
+                store.CheckEnabledFiles(mods);
+                if (mods.Any(m => m.BuiltIn && m.Enabled && (m.Build != Build || !Compatible(Trusted()))))
+                    throw new IOException(T("GeroMod6 compatibility changed. Disable it or launch without mods."));
+            }
             Configure(start, console);
             using var process = Process.Start(start) ?? throw new IOException(Exe);
             playing = true;

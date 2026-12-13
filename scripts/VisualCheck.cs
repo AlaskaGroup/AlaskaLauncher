@@ -57,6 +57,19 @@ public partial class MainWindow
         {
             try
             {
+                // Exercise real Windows caption changes against the fixture window only.
+                using (var fixture = Process.GetCurrentProcess())
+                {
+                    foreach (var legacy in new[]{"Americans", "Americas Launcher"})
+                    {
+                        Title = legacy + " | LarpCity 60 fps";
+                        await Task.Run(() => GameCaption.Refresh(fixture));
+                        fixture.Refresh();
+                        if (fixture.MainWindowTitle != "MelonLauncher | LarpCity 60 fps")
+                            throw new InvalidOperationException("Caption not updated: " + fixture.MainWindowTitle);
+                    }
+                    Title = "MelonLauncher";
+                }
                 // Keep WPF connected to a presentation source without clipping to the hosted monitor.
                 Content = null;
                 Content = new Viewbox { Child = Shell, Stretch = Stretch.Uniform };
@@ -64,6 +77,23 @@ public partial class MainWindow
                 foreach (var language in capture ? new[]{"hu"} : new[]{"en","de","hu"})
                 {
                     p.Language = language;
+                    var warning = ErrorWindow(new MissingModFileException("Example Mod","scripts/Example.dll"));
+                    warning.Show();
+                    warning.UpdateLayout();
+                    if (!Descendants<TextBlock>(warning).Any(t => t.Text == "scripts/Example.dll") ||
+                        !Descendants<Button>(warning).Any(b => Equals(b.Content,T("Mod manager"))))
+                        throw new InvalidOperationException("Missing mod dialog content");
+                    if (capture)
+                    {
+                        var panel = (FrameworkElement)warning.Content;
+                        var image = new RenderTargetBitmap((int)panel.ActualWidth,(int)panel.ActualHeight,96,96,PixelFormats.Pbgra32);
+                        image.Render(panel);
+                        var png = new PngBitmapEncoder();
+                        png.Frames.Add(BitmapFrame.Create(image));
+                        using var output = File.Create(Output("ModWarning.png"));
+                        png.Save(output);
+                    }
+                    warning.Close();
                     Shell.Width = language == "de" ? 1100 : 1600; Shell.Height = language == "de" ? 700 : 900;
                     foreach (var route in capture ? new[]{"Home"} : new[]{"Game","Mods","Notes","Home","Settings","Saves","Launch","Tools","Discord","Compact"})
                     {

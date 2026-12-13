@@ -56,6 +56,7 @@ public partial class MainWindow
     async Task MonitorSession(Process process)
     {
         var exit = process.WaitForExitAsync();
+        var caption = Task.Run(() => GameCaption.Watch(process, exit));
         while (!exit.IsCompleted)
         {
             await Task.WhenAny(exit, Task.Delay(TimeSpan.FromMinutes(Math.Clamp(p.Minutes, 1, 120))));
@@ -65,7 +66,7 @@ public partial class MainWindow
                 catch (Exception ex) { Notice(ex.Message); }
             }
         }
-        await exit;
+        await Task.WhenAll(exit, caption);
     }
     void LogView(string file)
     {
