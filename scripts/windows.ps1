@@ -20,13 +20,13 @@ try {
     if ($app.HasExited -or !$app.Responding -or $app.MainWindowTitle -ne 'MelonLauncher') { throw 'Startup failed' }
     Add-Type -AssemblyName UIAutomationClient
     $window = [Windows.Automation.AutomationElement]::FromHandle($app.MainWindowHandle)
-    $find = [Windows.Automation.PropertyCondition]::new([Windows.Automation.AutomationElement]::NameProperty,'Continue to Home')
+    $find = [Windows.Automation.PropertyCondition]::new([Windows.Automation.AutomationElement]::NameProperty,'Start setup')
     $button = $window.FindFirst([Windows.Automation.TreeScope]::Descendants,$find)
-    if (!$button) { throw 'Welcome not rendered' }
+    if (!$button) { throw 'Quick Play not rendered' }
     $button.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
     Start-Sleep -Seconds 1
-    $find = [Windows.Automation.PropertyCondition]::new([Windows.Automation.AutomationElement]::NameProperty,'INSTALL')
-    if (!$window.FindFirst([Windows.Automation.TreeScope]::Descendants,$find)) { throw 'Home not rendered' }
+    $find = [Windows.Automation.PropertyCondition]::new([Windows.Automation.AutomationElement]::NameProperty,'Continue to Home')
+    if (!$window.FindFirst([Windows.Automation.TreeScope]::Descendants,$find)) { throw 'Setup not rendered' }
 } finally {
     if (!$app.HasExited) { $app.CloseMainWindow() | Out-Null }
 }

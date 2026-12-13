@@ -68,7 +68,7 @@ public partial class MainWindow
         var intervals = Row(Label(T("Automatic backup interval")));
         foreach (var min in new[] { 5, 10, 15, 30, 60 }) intervals.Children.Add(Btn(min + " min", () => Change(() => p.Minutes = min), p.Minutes == min));
         Add(intervals);
-        var options = Row(Btn(T("modern"), () => Change(() => p.Classic = false), !p.Classic), Btn(T("Classic"), () => Change(() => p.Classic = true), p.Classic));
+        var options = Row(Btn(T("modern"), () => SwitchLayout(false), !p.Classic), Btn(T("Classic"), () => SwitchLayout(true), p.Classic));
         foreach (double scale in new[] { .5, .65, .75, .9, 1 }) options.Children.Add(Btn(scale.ToString("P0"), () => Change(() => p.Scale = scale), p.Scale == scale));
         Add(Card(Label(T("Appearance")), options), Card(Label(T("Launch options")),
             Row(Btn(T("Disable all mods"), () => Change(() => p.Safe = !p.Safe), p.Safe),

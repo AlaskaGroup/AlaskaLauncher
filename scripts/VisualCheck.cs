@@ -19,6 +19,7 @@ public partial class MainWindow
         p.Folder = Output("fixture");
         Directory.CreateDirectory(Path.GetDirectoryName(Exe)!);
         File.WriteAllText(Exe, "");
+        File.WriteAllText(Path.Combine(Runner,"BUILD.txt"), "LarpCity Windows NVIDIA");
         Directory.CreateDirectory(Data);
         File.WriteAllText(Path.Combine(Data,"settings.ini"),
             "[picture]\nresolution=1920x1080\nupscaler_mode=balanced\nmotion_blur=off\ntexture_detail=full\ngamma=15\nsync_interval=1\nexposure=default");
@@ -36,7 +37,7 @@ public partial class MainWindow
                 {
                     p.Language = language;
                     Shell.Width = language == "de" ? 1100 : 1600; Shell.Height = language == "de" ? 700 : 900;
-                    foreach (var route in new[]{"Game","Mods","Notes","Home"})
+                    foreach (var route in new[]{"Game","Mods","Notes","Home","Settings","Folders","Saves","Launch","Catalog"})
                     {
                         Go(route == "Notes" ? "Versions" : route);
                         if (route == "Notes")
@@ -49,7 +50,7 @@ public partial class MainWindow
                         Shell.UpdateLayout();
                         await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
                         if (Shell.ActualWidth != Shell.Width || Shell.ActualHeight != Shell.Height ||
-                            Tabs.Children.Count == 0 || Body.Children.Count == 0 || Body.ActualHeight == 0)
+                            Nav.Children.Count == 0 || Body.Children.Count == 0 || Body.ActualHeight == 0)
                             throw new InvalidOperationException($"Unexpected layout {route} {language} {Shell.RenderSize}");
                         var bmp = new RenderTargetBitmap((int)Shell.ActualWidth,(int)Shell.ActualHeight,96,96,PixelFormats.Pbgra32);
                         bmp.Render(Shell);

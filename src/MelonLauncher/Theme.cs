@@ -13,7 +13,8 @@ public partial class MainWindow
             => throw new NotSupportedException();
     }
 
-    static readonly Brush Accent = new SolidColorBrush(Color.FromRgb(255, 37, 105));
+    Brush Accent => p.Classic ? B("Mint") : Pink;
+    static readonly Brush Pink = new SolidColorBrush(Color.FromRgb(255, 37, 105));
     static readonly Brush Wine = new SolidColorBrush(Color.FromRgb(51, 13, 31));
     static readonly Brush Tile = new SolidColorBrush(Color.FromRgb(23, 19, 28));
     FontFamily Face => (FontFamily)FindResource("DisplayFace");

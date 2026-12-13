@@ -59,7 +59,7 @@ public partial class MainWindow
         try { feed = await catalog.FetchAsync(default); catalogFailed = false; }
         catch (Exception ex) when (ex is IOException or InvalidDataException or System.Net.Http.HttpRequestException or JsonException or OperationCanceledException)
         { catalogFailed = true; }
-        finally { fetching = false; if (page == "Mods" && IsLoaded) Go(page); }
+        finally { fetching = false; if (page is "Mods" or "Catalog" && IsLoaded) Go(page); }
     }
 
     void Mods()
@@ -232,7 +232,15 @@ public partial class MainWindow
                 Stack(scan.Slots.Select(s => Txt($"{s.Container}    {SaveScanner.FormatProgress(s.Progress)}    {s.Title}    {s.SavedAtUtc.ToLocalTime():g}")).ToArray())));
         }
         else Add(Txt(T("No saves found.")));
-        Add(bar, Label(T("Backup history   /   10 slots")));
+        Add(bar);
+        BackupPage();
+    }
+    void BackupPage()
+    {
+        if (page == "Backup")
+            Add(Split(Heading(T("Save Backup")),Row(Btn(T("Import"), () => { if (Pick("ZIP|*.zip") is { } path) Restore(path); }),
+                Btn(T("Back up"), () => TaskRun("ZIP", token => Task.Run(() => Backup(true),token)),true))));
+        Add(Label(T("Backup history   /   10 slots")));
         foreach (var b in backups.List())
         {
             var file = backups.PathOf(b);

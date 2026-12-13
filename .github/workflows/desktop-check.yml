@@ -1,7 +1,7 @@
 name: Desktop check
 on:
   push:
-    branches: ['development/melonlauncher-v0.1.1']
+    branches: ['development/melonlauncher-v0.1.2']
 permissions:
   contents: write
 jobs:
@@ -23,6 +23,7 @@ jobs:
           dotnet build src/MelonLauncher -c Release -p:VisualCheck=true -o artifacts/visual
           if ($LASTEXITCODE) { throw 'Build failed' }
           $app = Start-Process artifacts/visual/MelonLauncher.exe -PassThru -Wait
+          if (Test-Path artifacts/failure.txt) { Write-Output "::error::$(Get-Content artifacts/failure.txt -First 1)" }
           if ($app.ExitCode -or !(Test-Path artifacts/Home-en.jpg)) { throw "Rendering failed $($app.ExitCode)" }
       - uses: actions/upload-artifact@v4
         if: always()
@@ -37,7 +38,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          foreach ($image in Get-ChildItem artifacts/*.jpg -Exclude Notes-en.jpg,Notes-hu.jpg,Home-de.jpg,Home-hu.jpg) {
+          foreach ($image in Get-ChildItem artifacts/*.jpg | Where-Object { $_.Name -match "^(Home-en|Home-de|Settings-en|Launch-en|Mods-en|Folders-hu|Saves-hu|Game-hu)\.jpg$" }) {
             $data = [Convert]::ToBase64String([IO.File]::ReadAllBytes($image.FullName))
             $hash = @{encoding='base64';content=$data} | ConvertTo-Json | gh api "repos/$env:GITHUB_REPOSITORY/git/blobs" --input - --jq .sha
             if ($LASTEXITCODE) {throw 'Upload failed'}

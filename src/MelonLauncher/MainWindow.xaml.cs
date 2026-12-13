@@ -38,13 +38,14 @@ public partial class MainWindow : Window
         InstallFixture();
         Width = Math.Clamp(p.Width, MinWidth, Math.Max(MinWidth, SystemParameters.WorkArea.Width));
         Height = Math.Clamp(p.Height, MinHeight, Math.Max(MinHeight, SystemParameters.WorkArea.Height));
+        if (p.Maximized) WindowState = WindowState.Maximized;
         Closing += (_, e) =>
         {
             if (busy || playing) { e.Cancel = true; Notice(T("Finish the operation or game first.")); return; }
             if (WindowState == WindowState.Normal) { p.Width = Width; p.Height = Height; }
             try { Save(); } catch (Exception ex) { Notice(ex.Message); }
         };
-        Loaded += (_, _) => Go(p.Ready ? "Home" : "Welcome");
+        Loaded += (_, _) => Go(p.Classic || p.Ready ? "Home" : "Welcome");
     }
     void Minimize(object s, RoutedEventArgs e) => WindowState = WindowState.Minimized;
     void Maximize(object s, RoutedEventArgs e) => WindowState = WindowState == WindowState.Normal ? WindowState.Maximized : WindowState.Normal;
@@ -73,7 +74,12 @@ public partial class MainWindow : Window
     Button Btn(string text, Action action, bool primary = false)
     {
         Button b = new() { Content = text, HorizontalContentAlignment = HorizontalAlignment.Center };
-        if (primary) { b.Background = Accent; }
+        if (p.Classic)
+        {
+            b.Background = B("Lift"); b.Foreground = B("Ink");
+            b.Padding = new(14,7,14,7); b.FontSize = 13;
+        }
+        if (primary) { b.Background = Accent; if (p.Classic) b.Foreground = Brushes.Black; }
         b.Click += (_, _) => { try { action(); } catch (Exception ex) { Error(ex); } };
         return b;
     }
@@ -93,10 +99,10 @@ public partial class MainWindow : Window
     Border Card(params UIElement[] items) => new()
     {
         Background = B("Panel"),
-        CornerRadius = new(14),
+        CornerRadius = new(p.Classic ? 12 : 14),
         BorderBrush = B("Edge"),
-        BorderThickness = new(1),
-        Padding = new(p.Classic ? 12 : 19),
+        BorderThickness = new(p.Classic ? 0 : 1),
+        Padding = new(p.Classic ? 18 : 19),
         Margin = new(0, 6, 0, 6),
         Child = Stack(items)
     };
@@ -131,68 +137,81 @@ public partial class MainWindow : Window
             page = to;
             Nav.Children.Clear(); Footer.Children.Clear(); Body.Children.Clear(); Viewport.ScrollToTop();
             Shell.LayoutTransform = new ScaleTransform(p.Scale, p.Scale);
-            RailWidth.Width = new(p.Compact ? 72 : p.Classic ? 256 : 232);
-            Brand.Visibility = p.Compact ? Visibility.Collapsed : Visibility.Visible;
-            Profile.Content = "◎   " + p.Language.ToUpperInvariant();
-            Profile.ToolTip = p.Name + "   /   " + T("Settings");
-            Tabs.Children.Clear();
-            bool gamePage = to is "Home" or "Game" or "Keys" or "Mods" or "Saves" or "Tools";
-            void Link(Panel parent, string title, string glyph, Action action, bool active = false)
+            LayoutMode();
+            if (p.Classic)
             {
-                var btn = Btn("", action);
-                btn.Tag = "tile"; btn.Margin = new(0, 5, 0, 5); btn.Padding = new(0); btn.ToolTip = title;
-                btn.Height = p.Classic ? 39 : 48;
-                if (!p.Classic && parent == Nav)
+                ClassicShell(to);
+            }
+            else
+            {
+                RailWidth.Width = new(p.Compact ? 72 : p.Classic ? 256 : 232);
+                Brand.Visibility = p.Compact ? Visibility.Collapsed : Visibility.Visible;
+                Profile.Content = "◎   " + p.Language.ToUpperInvariant();
+                Profile.ToolTip = p.Name + "   /   " + T("Settings");
+                Tabs.Children.Clear();
+                bool gamePage = to is "Home" or "Game" or "Keys" or "Mods" or "Saves" or "Tools";
+                void Link(Panel parent, string title, string glyph, Action action, bool active = false)
                 {
-                    btn.SetBinding(HeightProperty, new System.Windows.Data.Binding("ActualHeight")
+                    var btn = Btn("", action);
+                    btn.Tag = "tile"; btn.Margin = new(0, 5, 0, 5); btn.Padding = new(0); btn.ToolTip = title;
+                    btn.Height = p.Classic ? 39 : 48;
+                    if (!p.Classic && parent == Nav)
                     {
-                        Source = Shell, Converter = new NavHeight()
-                    });
+                        btn.SetBinding(HeightProperty, new System.Windows.Data.Binding("ActualHeight")
+                        {
+                            Source = Shell, Converter = new NavHeight()
+                        });
+                    }
+                    if (p.Compact) btn.Width = 48;
+                    btn.HorizontalContentAlignment = p.Compact ? HorizontalAlignment.Center : HorizontalAlignment.Left;
+                    btn.Background = active ? Wine : p.Compact ? Tile : Brushes.Transparent;
+                    var icon = Txt(glyph, 21, glyph == "\uE710" ? "Mint" : "Ink");
+                    icon.FontFamily = new("Segoe MDL2 Assets"); icon.Margin = new(p.Compact ? 0 : 12, 0, p.Compact ? 0 : 12, 0);
+                    var content = new StackPanel { Orientation = Orientation.Horizontal };
+                    content.Children.Add(icon);
+                    if (!p.Compact) content.Children.Add(Txt(title, 14, active ? "Mint" : "Ink", true));
+                    btn.Content = content; parent.Children.Add(btn);
                 }
-                if (p.Compact) btn.Width = 48;
-                btn.HorizontalContentAlignment = p.Compact ? HorizontalAlignment.Center : HorizontalAlignment.Left;
-                btn.Background = active ? Wine : p.Compact ? Tile : Brushes.Transparent;
-                var icon = Txt(glyph, 21, glyph == "\uE710" ? "Mint" : "Ink");
-                icon.FontFamily = new("Segoe MDL2 Assets"); icon.Margin = new(p.Compact ? 0 : 12, 0, p.Compact ? 0 : 12, 0);
-                var content = new StackPanel { Orientation = Orientation.Horizontal };
-                content.Children.Add(icon);
-                if (!p.Compact) content.Children.Add(Txt(title, 14, active ? "Mint" : "Ink", true));
-                btn.Content = content; parent.Children.Add(btn);
-            }
-            foreach (var l in links)
-                Link(Nav, T(l.en), l.icon, () => Go(l.en), to == l.en || (l.en == "Home" && to is "Game" or "Keys"));
-            if (!p.Compact) Nav.Children.Add(Label(T("Pinned")));
-            else Nav.Children.Add(new Border { Background = B("Edge"), Height = 1, Margin = new(9,8,9,8) });
-            if (Installed && p.Pin)
-            {
-                Link(Nav, "LarpCity  " + (playing ? "●" : VersionTag), "\uE768", () => Go("Home"));
-                if (p.Compact) ((Button)Nav.Children[^1]).Background = Scene(0);
-            }
-            Link(Nav, T("Add version"), "\uE710", () => Go("Versions"));
-            Link(Footer, p.Compact ? T("Expand") : T("Collapse"), p.Compact ? "\uE76C" : "\uE76B", () => Change(() => p.Compact = !p.Compact));
-            Link(Footer, T("Settings"), "\uE713", () => Go("Settings"), to == "Settings");
-            if (!p.Compact) Footer.Children.Add(Txt("   MelonLauncher    /    v" + ReleaseLine.Current, 12, "Mute"));
-            if (gamePage)
-            {
-                foreach (var (id, name) in new[] { ("Home", T("Play")), ("Game", T("Settings")), ("Mods", T("Mods")), ("Saves", T("Saves")), ("Keys", T("Keys")), ("Tools", T("Stats")) })
+                foreach (var l in links)
+                    Link(Nav, T(l.en), l.icon, () => Go(l.en), to == l.en || (l.en == "Home" && to is "Game" or "Keys"));
+                if (!p.Compact) Nav.Children.Add(Label(T("Pinned")));
+                else Nav.Children.Add(new Border { Background = B("Edge"), Height = 1, Margin = new(9,8,9,8) });
+                if (Installed && p.Pin)
                 {
-                    var tab = Pill(name.ToUpperInvariant(), () => Go(id), false);
-                    tab.Foreground = B(id == to ? "Ink" : "Soft");
-                    tab.Background = id == to ? B("Lift") : Brushes.Transparent;
-                    tab.FontFamily = Face; tab.FontSize = 20; tab.FontWeight = FontWeights.Bold;
-                    tab.Padding = new(13, 5, 13, 5); tab.Margin = new(0);
-                    Tabs.Children.Add(tab);
+                    Link(Nav, "LarpCity  " + (playing ? "●" : VersionTag), "\uE768", () => Go("Home"));
+                    if (p.Compact) ((Button)Nav.Children[^1]).Background = Scene(0);
                 }
+                Link(Nav, T("Add version"), "\uE710", () => Go("Versions"));
+                Link(Footer, p.Compact ? T("Expand") : T("Collapse"), p.Compact ? "\uE76C" : "\uE76B", () => Change(() => p.Compact = !p.Compact));
+                Link(Footer, T("Settings"), "\uE713", () => Go("Settings"), to == "Settings");
+                if (!p.Compact) Footer.Children.Add(Txt("   MelonLauncher    /    v" + ReleaseLine.Current, 12, "Mute"));
+                if (gamePage)
+                {
+                    foreach (var (id, name) in new[] { ("Home", T("Play")), ("Game", T("Settings")), ("Mods", T("Mods")), ("Saves", T("Saves")), ("Keys", T("Keys")), ("Tools", T("Stats")) })
+                    {
+                        var tab = Pill(name.ToUpperInvariant(), () => Go(id), false);
+                        tab.Foreground = B(id == to ? "Ink" : "Soft");
+                        tab.Background = id == to ? B("Lift") : Brushes.Transparent;
+                        tab.FontFamily = Face; tab.FontSize = 20; tab.FontWeight = FontWeights.Bold;
+                        tab.Padding = new(13, 5, 13, 5); tab.Margin = new(0);
+                        Tabs.Children.Add(tab);
+                    }
+                }
+                else Tabs.Children.Add(TitleText(T(to), 34));
             }
-            else Tabs.Children.Add(TitleText(T(to), 34));
             switch (to)
             {
-                case "Home": Home(); break;
+                case "Home": if (p.Classic) QuickPlay(); else Home(); break;
+                case "Launch": LaunchPage(); break;
+                case "Backup": BackupPage(); break;
+                case "Folders": FoldersPage(); break;
+                case "Catalog": Mods(); break;
+                case "Settings" when p.Classic: ClassicSettings(); break;
                 case "Versions": Versions(); break;
                 case "Game": SettingsPage(); break;
                 case "Keys": Keys(); break;
-                case "Mods": Mods(); break;
-                case "Saves": SavePage(); break;
+                case "Mods": if (p.Classic) ModList(); else Mods(); break;
+                case "Saves": if (p.Classic) SavesList(); else SavePage(); break;
                 case "Tools": Tools(); break;
                 case "Downloads": Downloads(); break;
                 case "Multiplayer": Add(Hero(T("MULTIPLAYER"), T("Coming soon"))); break;

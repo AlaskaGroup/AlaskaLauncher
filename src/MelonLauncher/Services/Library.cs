@@ -14,8 +14,10 @@ internal sealed class Preferences
     public string Name { get; set; } = "Player";
     public string Game { get; set; } = "";
     public string Folder { get; set; } = "";
-    public bool Classic { get; set; }
-    public bool Compact { get; set; } = true;
+    public bool Classic { get; set; } = true;
+    public int LayoutRevision { get; set; }
+    public bool Maximized { get; set; }
+    public bool Compact { get; set; }
     public string Language { get; set; } = "en";
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public bool? Hungarian { get; set; }
     public bool Ready { get; set; }
@@ -43,7 +45,7 @@ internal sealed class Preferences
                 if (p is null || p.Name is null || p.Game is null || p.Folder is null) continue;
                 if (p.Schema > 1) throw new InvalidDataException("This profile requires a newer launcher.");
                 p.Schema = 1;
-                if (p.Hungarian.HasValue && !p.Classic) p.Compact = true;
+                if (p.LayoutRevision == 0) { p.Classic = true; p.Compact = false; p.LayoutRevision = 1; }
                 if (p.Hungarian == true) p.Language = "hu";
                 p.Hungarian = null;
                 if (p.Language is not ("de" or "hu" or "en")) p.Language = "en";
@@ -54,7 +56,7 @@ internal sealed class Preferences
             catch (JsonException) { }
         }
         if (File.Exists(path)) File.Move(path, path + Guid.NewGuid() + ".invalid");
-        return new();
+        return new() { LayoutRevision = 1 };
     }
     public static void Write(string file, object data)
     {
