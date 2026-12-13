@@ -13,9 +13,40 @@ public partial class MainWindow
         Environment.Exit(1);
     }
 
+    static IEnumerable<T> Descendants<T>(DependencyObject root) where T : DependencyObject
+    {
+        for (int i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
+        {
+            var child = VisualTreeHelper.GetChild(root, i);
+            if (child is T item) yield return item;
+            foreach (var nested in Descendants<T>(child)) yield return nested;
+        }
+    }
+
+    async Task VerifyDiscordPanel()
+    {
+        var input = Descendants<TextBox>(Body).Single(t =>
+            System.Windows.Automation.AutomationProperties.GetName(t) == "Discord Application ID");
+        var toggle = Descendants<Button>(Body).Single(b =>
+            System.Windows.Automation.AutomationProperties.GetName(b) == "Discord Rich Presence");
+        if (toggle.IsEnabled || discord.Status != DiscordStatus.Off)
+            throw new InvalidOperationException("Discord must start disabled without a configured ID");
+        input.Text = "invalid";
+        var enable = Descendants<Button>(Body).Single(b => b.Content is string title && title == T("Save and enable"));
+        enable.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        if (p.DiscordEnabled || p.DiscordApplicationId.Length != 0 || !Descendants<TextBlock>(Body).Any(t =>
+            t.Text == T("Use the numeric Application ID, not a token or secret.")))
+            throw new InvalidOperationException("Invalid Discord ID accepted");
+        input.Text = "";
+        input.BringIntoView();
+        await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+    }
+
     partial void InstallFixture()
     {
         Dispatcher.UnhandledException += (_, e) => TestFailure(e.Exception);
+        p.DiscordApplicationId = "";
+        p.DiscordEnabled = false;
         p.Folder = Output("fixture");
         Directory.CreateDirectory(Path.GetDirectoryName(Exe)!);
         File.WriteAllText(Exe, "");
@@ -37,9 +68,11 @@ public partial class MainWindow
                 {
                     p.Language = language;
                     Shell.Width = language == "de" ? 1100 : 1600; Shell.Height = language == "de" ? 700 : 900;
-                    foreach (var route in new[]{"Game","Mods","Notes","Home","Settings","Folders","Saves","Launch","Catalog"})
+                    foreach (var route in new[]{"Game","Mods","Notes","Home","Settings","Folders","Saves","Launch","Catalog","Discord","ModernDiscord"})
                     {
-                        Go(route == "Notes" ? "Versions" : route);
+                        p.Classic = route != "ModernDiscord";
+                        p.Compact = !p.Classic;
+                        Go(route switch { "Notes" => "Versions", "Discord" or "ModernDiscord" => "Settings", _ => route });
                         if (route == "Notes")
                         {
                             var notes = Notes("## LarpCity v1.3.1\n\n> - **Windows** with `FULL.zip`\n> - *Linux*\n\n### Shader cache impact\n\n- **From 1.3.0** update [here](https://github.com/larpcity/larp).");
@@ -52,6 +85,7 @@ public partial class MainWindow
                         if (Shell.ActualWidth != Shell.Width || Shell.ActualHeight != Shell.Height ||
                             Nav.Children.Count == 0 || Body.Children.Count == 0 || Body.ActualHeight == 0)
                             throw new InvalidOperationException($"Unexpected layout {route} {language} {Shell.RenderSize}");
+                        if (route is "Discord" or "ModernDiscord") await VerifyDiscordPanel();
                         var bmp = new RenderTargetBitmap((int)Shell.ActualWidth,(int)Shell.ActualHeight,96,96,PixelFormats.Pbgra32);
                         bmp.Render(Shell);
                         var jpg = new JpegBitmapEncoder { QualityLevel = 91 };

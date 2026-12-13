@@ -34,6 +34,7 @@ try
         return;
     }
     var config = Path.Combine(temp, "config.json");
+    await DiscordChecks.Run(Path.Combine(temp,"discord.json"),Check);
     File.WriteAllText(config, """{"Hungarian":true}""");
     Check(Preferences.Load(config) is { Language:"hu", Hungarian:null, Classic:true, Compact:false }, "migrate Hungarian profile");
     File.WriteAllText(config, """{"Language":"de","Classic":false,"Compact":true}""");

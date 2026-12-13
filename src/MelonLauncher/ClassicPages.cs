@@ -30,7 +30,7 @@ public partial class MainWindow
         void Section(string title,params UIElement[] options)
         {
             var heading=Heading(title,13); heading.Margin=new(3,18,0,4);
-            var button=Pill(title,()=>heading.BringIntoView(),false);
+            var button=Pill(title,()=>Viewport.ScrollToVerticalOffset(heading.TranslatePoint(new Point(), Body).Y),false);
             button.Background=tabs.Children.Count==0 ? ColorBrush("#103349") : Brushes.Transparent; button.BorderBrush=B("Edge");
             button.Foreground=tabs.Children.Count==0 ? Accent : B("Ink"); button.FontWeight=FontWeights.SemiBold;
             tabs.Children.Add(button);
@@ -64,6 +64,7 @@ public partial class MainWindow
                 Change(()=>p.Name=profile.Text.Trim());
             }))),
             Option("\uE790",T("Appearance"),ChoiceButton(T("Classic"),[("classic",T("Classic")),("modern",T("modern"))],v=>SwitchLayout(v=="classic"))));
+        Section("Discord", DiscordSettings());
         Section(T("Game"),
             Option("\uE8B7",T("Game folder"),Btn(T("Browse folder"),()=>GamePath(Folder())),GameOk?p.Game:T("Select your own unpacked game.")),
             Option("\uE756",T("Game executable"),Btn(T("Select game EXE"),()=>GamePath(Path.GetDirectoryName(Pick("Game|game_scarlett_master.exe")))),GameOk?GameExe:"game_scarlett_master.exe"),

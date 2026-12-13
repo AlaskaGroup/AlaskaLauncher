@@ -64,6 +64,7 @@ public partial class MainWindow
             found = await Task.Run(() => GameFinder.Search(InstallFinder.DefaultRoots(), token).ToArray(), token))));
         foreach (var game in found) Add(Btn(game, () => GamePath(Path.GetDirectoryName(game))));
         if (welcome) { Add(Row(Btn(T("Continue to Home"), () => Apply(true), true))); return; }
+        Add(Card(Heading("Discord", 18), DiscordSettings()));
         LaunchEditor();
         Updates();
         var intervals = Row(Label(T("Automatic backup interval")));
@@ -116,8 +117,14 @@ public partial class MainWindow
                 throw new IOException(T("GeroMod6 compatibility changed. Disable it or launch without mods."));
             Configure(start, console);
             using var process = Process.Start(start) ?? throw new IOException(Exe);
-            playing = true; var timer = Stopwatch.StartNew(); p.Last = DateTime.UtcNow; Go(page);
-            await MonitorSession(process); p.Seconds += (long)timer.Elapsed.TotalSeconds; Save();
+            playing = true;
+            var timer = Stopwatch.StartNew();
+            p.Last = DateTime.UtcNow;
+            SetGameActivity(true);
+            Go(page);
+            try { await MonitorSession(process); }
+            finally { SetGameActivity(false); }
+            p.Seconds += (long)timer.Elapsed.TotalSeconds; Save();
             Notice($"LarpCity   /   {process.ExitCode}");
             if (p.AutoSave && Directory.Exists(Saves)) await Task.Run(() => Backup(false));
         }

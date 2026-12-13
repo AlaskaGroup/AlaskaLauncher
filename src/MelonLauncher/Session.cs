@@ -29,7 +29,6 @@ public partial class MainWindow
                 if (values.Keys.Any(k => Regex.IsMatch(k, @"TOKEN|PASSWORD|SECRET|API_KEY", RegexOptions.IgnoreCase))) throw new ArgumentException(T("Local settings only."));
                 Preferences.Write(OptionsPath, new RunnerLaunchOptions { Env = values, ExtraArgs = args.Text }); Go(page);
             }, true), Btn(T("Clear"), () => { args.Clear(); env.Clear(); }))));
-        Add(Txt(T("Discord presence unavailable · no application ID"), 13, "Soft"));
     }
     void Configure(ProcessStartInfo start, string console)
     {

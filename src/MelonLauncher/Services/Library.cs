@@ -16,6 +16,8 @@ internal sealed class Preferences
     public string Folder { get; set; } = "";
     public bool Classic { get; set; } = true;
     public int LayoutRevision { get; set; }
+    public bool DiscordEnabled { get; set; }
+    public string DiscordApplicationId { get; set; } = "";
     public bool Maximized { get; set; }
     public bool Compact { get; set; }
     public string Language { get; set; } = "en";
@@ -48,6 +50,11 @@ internal sealed class Preferences
                 if (p.LayoutRevision == 0) { p.Classic = true; p.Compact = false; p.LayoutRevision = 1; }
                 if (p.Hungarian == true) p.Language = "hu";
                 p.Hungarian = null;
+                if (!DiscordPresence.ValidId(p.DiscordApplicationId))
+                {
+                    p.DiscordEnabled = false;
+                    p.DiscordApplicationId = "";
+                }
                 if (p.Language is not ("de" or "hu" or "en")) p.Language = "en";
                 p.Scale = Math.Clamp(p.Scale, .5, 1);
                 if (file != path && File.Exists(path)) File.Move(path, path + Guid.NewGuid() + ".invalid");
