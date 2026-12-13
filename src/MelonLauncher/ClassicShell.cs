@@ -18,13 +18,12 @@ public partial class MainWindow
     }
 
     TextBlock Heading(string name, double size = 24) => size >= 20 ? TitleText(name,size + 7) : Txt(name,size,"Ink",true);
-    TextBlock Glyph(string glyph,double size = 16)
+    Viewbox Glyph(string glyph,double size = 16) => new()
     {
-        var icon = Txt(glyph,size,"Mint"); icon.Margin = new(0);
-        icon.FontFamily = (FontFamily)FindResource("Icons");
-        icon.FontWeight = FontWeights.Black;
-        icon.HorizontalAlignment = HorizontalAlignment.Center; return icon;
-    }
+        Height = size, Width = size,
+        VerticalAlignment = VerticalAlignment.Center,
+        Child = new System.Windows.Shapes.Path { Data = (Geometry)FindResource("fa-" + glyph), Fill = Accent }
+    };
     Button IconButton(string glyph,string label,Action action)
     {
         var btn = Btn("", action); btn.ToolTip = label; btn.Content = Glyph(glyph);
@@ -59,7 +58,7 @@ public partial class MainWindow
             _ => T(route)
         };
         SectionTitle.Text = "  -  " + name;
-        var menu = IconButton("\uf0c9",p.Compact ? T("Expand") : T("Collapse"), () => Change(() => p.Compact = !p.Compact));
+        var menu = IconButton("bars",p.Compact ? T("Expand") : T("Collapse"), () => Change(() => p.Compact = !p.Compact));
         menu.Background = Brushes.Transparent;
         var logo = new Image { Source = new BitmapImage(new Uri("pack://application:,,,/Assets/logo.png")), Width = 30, Margin = new(4,0,9,0) };
         var version = Txt("v" + ReleaseLine.Current,10,"Soft"); version.Margin = new(0);
@@ -92,7 +91,7 @@ public partial class MainWindow
             btn.HorizontalContentAlignment = HorizontalAlignment.Stretch;
             var content = new DockPanel();
             content.Children.Add(new Border { Width=3, Height=16, CornerRadius=new(2), Background=current ? Accent : Brushes.Transparent, VerticalAlignment=VerticalAlignment.Center });
-            var symbol = Glyph(icon,15); symbol.Width = p.Compact ? 42 : 32;
+            var symbol = new Border { Child = Glyph(icon,16), Width = p.Compact ? 42 : 36 };
             content.Children.Add(symbol);
             if (!p.Compact)
             {
@@ -105,18 +104,18 @@ public partial class MainWindow
             parent.Children.Add(btn);
         }
         Group(Nav,T("General"));
-        Link(Nav,"Home",T("Home"),"\uf015");
-        Link(Nav,"Launch",T("Launch"),"\uf04b");
+        Link(Nav,"Home",T("Home"),"house");
+        Link(Nav,"Launch",T("Launch"),"play");
         Group(Nav,T("Library"));
-        Link(Nav,"Mods",T("Mods"),"\uf12e");
-        Link(Nav,"Saves",T("Saves"),"\uf0c7");
-        Link(Nav,"Multiplayer",T("Multiplayer"),"\uf500");
+        Link(Nav,"Mods",T("Mods"),"puzzle-piece");
+        Link(Nav,"Saves",T("Saves"),"floppy-disk");
+        Link(Nav,"Multiplayer",T("Multiplayer"),"user-group");
         Group(Nav,T("More"));
-        Link(Nav,"Downloads",T("Downloads"),"\uf019");
-        Link(Nav,"Changelog",T("Changelog"),"\uf15c");
-        Link(Nav,"Tools",T("Tools"),"\uf7d9");
-        Link(Footer,"Settings",T("Settings"),"\uf013");
-        var quit = IconButton("\uf011",T("Exit"),Close); quit.Background = Brushes.Transparent;
+        Link(Nav,"Downloads",T("Downloads"),"download");
+        Link(Nav,"Changelog",T("Changelog"),"file-lines");
+        Link(Nav,"Tools",T("Tools"),"screwdriver-wrench");
+        Link(Footer,"Settings",T("Settings"),"gear");
+        var quit = IconButton("power-off",T("Exit"),Close); quit.Background = Brushes.Transparent;
         var github = ActionLink("GitHub  ↗", () => Open("https://github.com/samudinnye/MelonLauncher"));
         var language = Btn("◎   "+p.Language.ToUpperInvariant(),()=>Go("Settings"));
         language.Tag="pill"; language.Padding=new(12,4,12,4);

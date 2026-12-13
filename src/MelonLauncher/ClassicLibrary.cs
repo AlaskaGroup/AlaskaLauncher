@@ -14,7 +14,7 @@ public partial class MainWindow
     }
     void QuickPlay()
     {
-        var settings = IconButton("\uf013",T("Settings"),()=>Go("Settings"));
+        var settings = IconButton("gear",T("Settings"),()=>Go("Settings"));
         settings.HorizontalAlignment=HorizontalAlignment.Right; settings.VerticalAlignment=VerticalAlignment.Top;
         settings.Background=ColorBrush("#B015151B"); settings.Margin=new(20);
         var caption = Stack(TitleText(T("Quick Play"),48),
@@ -53,11 +53,11 @@ public partial class MainWindow
             Card(Split(Heading("LarpCity",13),Txt(last,12,"Soft")), Row(Btn(T("Measure performance"),()=>Go("Tools")))));
         var shortcuts=Stack();
         foreach(var (glyph,title,desc,dest) in new[]{
-            ("\uf019",T("Launch"),T("Check releases to load available Windows packages."),"Launch"),
-            ("\uf013",T("Game settings"),T("Graphics & display"),"Game"),
-            ("\uf11c",T("Controls"),T("Keys & mouse"),"Keys"),
-            ("\uf1da",T("Saves"),T("Backup history   /   10 slots"),"Saves"),
-            ("\uf12e",T("Mods"),"Portwatch   /   GeroMod6","Mods")})
+            ("download",T("Launch"),T("Check releases to load available Windows packages."),"Launch"),
+            ("gear",T("Game settings"),T("Graphics & display"),"Game"),
+            ("keyboard",T("Controls"),T("Keys & mouse"),"Keys"),
+            ("clock-rotate-left",T("Saves"),T("Backup history   /   10 slots"),"Saves"),
+            ("puzzle-piece",T("Mods"),"Portwatch   /   GeroMod6","Mods")})
         {
             var content=new DockPanel(); content.Children.Add(Square(glyph));
             content.Children.Add(Stack(Heading(title,13),Txt(desc,12,"Soft")));
@@ -126,7 +126,7 @@ public partial class MainWindow
             new(ColorBrush("#102039").Color,0),new(ColorBrush("#102039").Color,.36),new(Colors.Transparent,.72)},0) });
         var layer=Columns(details,new Border(),1.2,1,0); art.Children.Add(layer);
         art.MinHeight=392;
-        var gear=IconButton("\uf013",T("Game settings"),()=>Go("Game"));
+        var gear=IconButton("gear",T("Game settings"),()=>Go("Game"));
         gear.Margin=new(16); gear.HorizontalAlignment=HorizontalAlignment.Right;gear.VerticalAlignment=VerticalAlignment.Top;
         art.Children.Add(gear);
         var right=Stack(art);

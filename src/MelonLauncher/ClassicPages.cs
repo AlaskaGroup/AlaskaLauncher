@@ -56,28 +56,28 @@ public partial class MainWindow
         scale.KeyUp+=(_,_)=>ApplyScale();
         var profile=new TextBox { Text=p.Name,Width=175,MaxLength=24 };
         Section(T("General"),
-            Option("\uf1ab",T("Launcher language"),ChoiceButton(langs.Single(x=>x.Item1==p.Language).Item2,langs,v=>Change(()=>p.Language=v))),
-            Option("\uf31e",T("Interface size"),Row(pct,scale)),
-            Option("\uf2d0",T("Start maximized"),Switch(p.Maximized,T("Start maximized"),()=>Change(()=>p.Maximized=!p.Maximized))),
-            Option("\uf007",T("Local profile"),Row(profile,Btn(T("Save"),()=>{
+            Option("language",T("Launcher language"),ChoiceButton(langs.Single(x=>x.Item1==p.Language).Item2,langs,v=>Change(()=>p.Language=v))),
+            Option("maximize",T("Interface size"),Row(pct,scale)),
+            Option("window-maximize",T("Start maximized"),Switch(p.Maximized,T("Start maximized"),()=>Change(()=>p.Maximized=!p.Maximized))),
+            Option("user",T("Local profile"),Row(profile,Btn(T("Save"),()=>{
                 if(!System.Text.RegularExpressions.Regex.IsMatch(profile.Text.Trim(),@"^[\p{L}\p{N} _.-]{1,24}$")) throw new ArgumentException(T("Enter a valid player name."));
                 Change(()=>p.Name=profile.Text.Trim());
             }))));
         Section("Discord", DiscordSettings());
         Section(T("Game"),
-            Option("\uf07b",T("Game folder"),Btn(T("Browse folder"),()=>GamePath(Folder())),GameOk?p.Game:T("Select your own unpacked game.")),
-            Option("\uf120",T("Game executable"),Btn(T("Select game EXE"),()=>GamePath(Path.GetDirectoryName(Pick("Game|game_scarlett_master.exe")))),GameOk?GameExe:"game_scarlett_master.exe"),
-            Option("\uf002",T("Find games automatically"),Btn(T("Setup"),()=>Go("Welcome"))),
-            Option("\uf11b","HDR",Switch(p.Hdr,"HDR",()=>Change(()=>p.Hdr=!p.Hdr)),T("HDR10 output requires Windows HDR.")));
+            Option("folder",T("Game folder"),Btn(T("Browse folder"),()=>GamePath(Folder())),GameOk?p.Game:T("Select your own unpacked game.")),
+            Option("terminal",T("Game executable"),Btn(T("Select game EXE"),()=>GamePath(Path.GetDirectoryName(Pick("Game|game_scarlett_master.exe")))),GameOk?GameExe:"game_scarlett_master.exe"),
+            Option("magnifying-glass",T("Find games automatically"),Btn(T("Setup"),()=>Go("Welcome"))),
+            Option("gamepad","HDR",Switch(p.Hdr,"HDR",()=>Change(()=>p.Hdr=!p.Hdr)),T("HDR10 output requires Windows HDR.")));
         Section(T("Runners & storage"),
-            Option("\uf1ab","LarpCity",Row(Btn(T("Locate"),Locate),Btn(T("Manage"),()=>Go("Launch"))),Installed?Runner:T("Not installed")),
-            Option("\uf07b",T("Data folder"),Btn(T("Open"),()=>{Directory.CreateDirectory(Root);Open(Root);}),Root),
-            Option("\uf1da",T("Automatic backups"),Switch(p.AutoSave,T("Automatic backups"),()=>Change(()=>p.AutoSave=!p.AutoSave))),
-            Option("\uf017",T("Automatic backup interval"),ChoiceButton(p.Minutes+" min",new[]{5,10,15,30,60}.Select(i=>(i.ToString(),i+" min")),v=>Change(()=>p.Minutes=int.Parse(v)))),
-            Option("\uf12e",T("Disable all mods"),Switch(p.Safe,T("Disable all mods"),()=>Change(()=>p.Safe=!p.Safe))));
-        Section(T("Launcher updates"),Option("\uf2f1","MelonLauncher   v"+ReleaseLine.Current,Btn(T("Release notes"),()=>Go("Changelog"))));
+            Option("language","LarpCity",Row(Btn(T("Locate"),Locate),Btn(T("Manage"),()=>Go("Launch"))),Installed?Runner:T("Not installed")),
+            Option("folder",T("Data folder"),Btn(T("Open"),()=>{Directory.CreateDirectory(Root);Open(Root);}),Root),
+            Option("clock-rotate-left",T("Automatic backups"),Switch(p.AutoSave,T("Automatic backups"),()=>Change(()=>p.AutoSave=!p.AutoSave))),
+            Option("clock",T("Automatic backup interval"),ChoiceButton(p.Minutes+" min",new[]{5,10,15,30,60}.Select(i=>(i.ToString(),i+" min")),v=>Change(()=>p.Minutes=int.Parse(v)))),
+            Option("puzzle-piece",T("Disable all mods"),Switch(p.Safe,T("Disable all mods"),()=>Change(()=>p.Safe=!p.Safe))));
+        Section(T("Launcher updates"),Option("rotate","MelonLauncher   v"+ReleaseLine.Current,Btn(T("Release notes"),()=>Go("Changelog"))));
         Updates();
-        Section(T("Launch options"),Option("\uf7d9",T("Hardware"),Btn(T("Tools"),()=>Go("Tools")),Hardware()));
+        Section(T("Launch options"),Option("screwdriver-wrench",T("Hardware"),Btn(T("Tools"),()=>Go("Tools")),Hardware()));
         LaunchEditor();
         Add(Txt("AmericasLauncher · isaac-btw & contributors · 7236fbed",12,"Mute"));
     }
@@ -88,7 +88,7 @@ public partial class MainWindow
         foreach(var (name,path) in items)
         {
             bool exists=Directory.Exists(path);
-            var open=IconButton("\uf07b",T("Open folder"),()=>Open(path));open.IsEnabled=exists;open.Background=Brushes.Transparent;
+            var open=IconButton("folder",T("Open folder"),()=>Open(path));open.IsEnabled=exists;open.Background=Brushes.Transparent;
             var dot=Txt("●",10,exists?"Good":"Mute"); var title=Heading(name,13);
             var label=Txt(path,12,"Soft");label.FontFamily=new("Consolas");
             var lines=Stack(Split(Row(dot,title),open),label);
@@ -117,7 +117,7 @@ public partial class MainWindow
                 var title = slot == null ? label : slot.Title;
                 var detail = slot == null ? T("Empty slot") : SaveScanner.FormatProgress(slot.Progress);
                 var row = new DockPanel { MinHeight = 48 };
-                row.Children.Add(Square("\uf0c7"));
+                row.Children.Add(Square("floppy-disk"));
                 var info = Stack(Heading(title,13));
                 if (slot != null) info.Children.Add(Txt(label+"    "+slot.SavedAtUtc.ToLocalTime().ToString("g"),12,"Soft"));
                 info.VerticalAlignment = VerticalAlignment.Center;

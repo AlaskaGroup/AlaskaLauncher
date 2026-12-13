@@ -164,7 +164,7 @@ public partial class MainWindow
                     web.ToolTip = "Portwatch   " + string.Join("  ",listing.Reports.Select(r=>r.Label)); actions.Children.Add(web);
                 }
                 if (mod != null && !official && listing?.CanCheckRelease == true)
-                    actions.Children.Add(IconButton("\uf093",T("Update from file"),()=>Import(mod.Id)));
+                    actions.Children.Add(IconButton("upload",T("Update from file"),()=>Import(mod.Id)));
                 foreach (FrameworkElement action in actions.Children)
                 {
                     action.Margin = new(0,0,5,0); action.VerticalAlignment = VerticalAlignment.Center;
@@ -175,9 +175,9 @@ public partial class MainWindow
                 label.Effect = new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 7, ShadowDepth = 2 };
                 var glyph = listing?.Category switch
                 {
-                    "graphics" => "\uf03e", "fun" => "\uf11b", "hooks" => "\uf121",
-                    "fixes" => "\uf7d9", "menus" => "\uf0c9", "multiplayer" => "\uf500",
-                    _ => "\uf12e"
+                    "graphics" => "image", "fun" => "gamepad", "hooks" => "code",
+                    "fixes" => "screwdriver-wrench", "menus" => "bars", "multiplayer" => "user-group",
+                    _ => "puzzle-piece"
                 };
                 UIElement emblem = official
                     ? new Image { Source = new System.Windows.Media.Imaging.BitmapImage(new Uri("pack://application:,,,/Assets/gero.png")), Width=29, Height=29 }
