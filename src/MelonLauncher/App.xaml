@@ -1,23 +1,29 @@
 <Application x:Class="MelonLauncher.App" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" StartupUri="MainWindow.xaml">
 <Application.Resources>
-    <SolidColorBrush x:Key="Ground" Color="#0D0F0E"/>
-    <SolidColorBrush x:Key="Rail" Color="#111412"/>
-    <SolidColorBrush x:Key="Panel" Color="#171B18"/>
-    <SolidColorBrush x:Key="Card" Color="#1D231F"/>
-    <SolidColorBrush x:Key="Lift" Color="#252D27"/>
-    <SolidColorBrush x:Key="Edge" Color="#303A33"/>
-    <SolidColorBrush x:Key="Mint" Color="#93D875"/>
-    <SolidColorBrush x:Key="Hover" Color="#A7E68B"/>
-    <SolidColorBrush x:Key="Down" Color="#76B85B"/>
-    <SolidColorBrush x:Key="Ink" Color="#F2F5F1"/>
-    <SolidColorBrush x:Key="Soft" Color="#A3AEA5"/>
-    <SolidColorBrush x:Key="Mute" Color="#737F76"/>
-    <SolidColorBrush x:Key="Good" Color="#49D493"/>
-    <SolidColorBrush x:Key="Warn" Color="#F0BD58"/>
-    <SolidColorBrush x:Key="Error" Color="#F06B77"/>
-    <SolidColorBrush x:Key="Info" Color="#68A9F5"/>
+    <SolidColorBrush x:Key="Ground" Color="#090710"/>
+    <SolidColorBrush x:Key="Rail" Color="#09070E"/>
+    <SolidColorBrush x:Key="Panel" Color="#DB100C15"/>
+    <SolidColorBrush x:Key="Card" Color="#191520"/>
+    <SolidColorBrush x:Key="Lift" Color="#2A252F"/>
+    <SolidColorBrush x:Key="Edge" Color="#302937"/>
+    <SolidColorBrush x:Key="Mint" Color="#FF6393"/>
+    <SolidColorBrush x:Key="Hover" Color="#FF83AC"/>
+    <SolidColorBrush x:Key="Down" Color="#DB164C"/>
+    <SolidColorBrush x:Key="Ink" Color="#FBF9FF"/>
+    <SolidColorBrush x:Key="Soft" Color="#B4AEC6"/>
+    <SolidColorBrush x:Key="Mute" Color="#938AA5"/>
+    <SolidColorBrush x:Key="Good" Color="#32DDA6"/>
+    <SolidColorBrush x:Key="Warn" Color="#FFD059"/>
+    <SolidColorBrush x:Key="Error" Color="#FF6978"/>
+    <SolidColorBrush x:Key="Info" Color="#80B5FF"/>
+    <FontFamily x:Key="DisplayFace">./Assets/#Barlow Condensed</FontFamily>
+    <LinearGradientBrush x:Key="PlayBrush" StartPoint="0,0" EndPoint="1,0">
+        <GradientStop Color="#FF246B" Offset="0"/><GradientStop Color="#FF8C40" Offset="1"/>
+    </LinearGradientBrush>
     <Style TargetType="Button">
         <Setter Property="Background" Value="{StaticResource Lift}"/>
+        <Setter Property="BorderBrush" Value="Transparent"/>
+        <Setter Property="BorderThickness" Value="1"/>
         <Setter Property="Foreground" Value="{StaticResource Ink}"/>
         <Setter Property="Padding" Value="16,10"/>
         <Setter Property="Margin" Value="0,3,7,3"/>
@@ -25,10 +31,12 @@
         <Setter Property="Cursor" Value="Hand"/>
         <Setter Property="Template">
             <Setter.Value><ControlTemplate TargetType="Button">
-                <Border x:Name="Tile" CornerRadius="9" Padding="{TemplateBinding Padding}" Background="{TemplateBinding Background}" BorderThickness="1" BorderBrush="Transparent">
+                <Border x:Name="Tile" CornerRadius="9" Padding="{TemplateBinding Padding}" Background="{TemplateBinding Background}" BorderThickness="{TemplateBinding BorderThickness}" BorderBrush="{TemplateBinding BorderBrush}">
                     <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"/>
                 </Border>
                 <ControlTemplate.Triggers>
+                    <Trigger Property="Tag" Value="pill"><Setter TargetName="Tile" Property="CornerRadius" Value="20"/></Trigger>
+                    <Trigger Property="Tag" Value="tile"><Setter TargetName="Tile" Property="CornerRadius" Value="14"/></Trigger>
                     <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Tile" Property="BorderBrush" Value="{StaticResource Hover}"/></Trigger>
                     <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Tile" Property="BorderBrush" Value="{StaticResource Info}"/></Trigger>
                     <Trigger Property="IsPressed" Value="True"><Setter TargetName="Tile" Property="Opacity" Value=".68"/></Trigger>
@@ -36,10 +44,39 @@
                 </ControlTemplate.Triggers>
             </ControlTemplate></Setter.Value></Setter>
     </Style>
+    <Style x:Key="TrackPage" TargetType="RepeatButton">
+        <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="RepeatButton">
+            <Border Background="Transparent"/>
+        </ControlTemplate></Setter.Value></Setter>
+    </Style>
+    <Style TargetType="ScrollBar">
+        <Style.Triggers>
+            <Trigger Property="Orientation" Value="Vertical">
+                <Setter Property="Width" Value="8"/>
+                <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ScrollBar">
+                    <Track x:Name="PART_Track" IsDirectionReversed="True" Orientation="Vertical">
+                        <Track.DecreaseRepeatButton><RepeatButton Command="ScrollBar.PageUpCommand" Style="{StaticResource TrackPage}"/></Track.DecreaseRepeatButton>
+                        <Track.Thumb><Thumb><Thumb.Template><ControlTemplate TargetType="Thumb">
+                            <Border Background="#93506A" CornerRadius="2" Margin="3,0,1,0"/>
+                        </ControlTemplate></Thumb.Template></Thumb></Track.Thumb>
+                        <Track.IncreaseRepeatButton><RepeatButton Command="ScrollBar.PageDownCommand" Style="{StaticResource TrackPage}"/></Track.IncreaseRepeatButton>
+                    </Track>
+                </ControlTemplate></Setter.Value></Setter>
+            </Trigger>
+        </Style.Triggers>
+    </Style>
     <Style TargetType="TextBox">
         <Setter Property="Foreground" Value="{StaticResource Ink}"/>
         <Setter Property="Background" Value="{StaticResource Ground}"/>
         <Setter Property="BorderBrush" Value="{StaticResource Edge}"/>
+        <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="TextBox">
+            <Border x:Name="Box" Background="{TemplateBinding Background}" CornerRadius="10" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1">
+                <ScrollViewer x:Name="PART_ContentHost"/>
+            </Border>
+            <ControlTemplate.Triggers>
+                <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Box" Property="BorderBrush" Value="{StaticResource Mint}"/></Trigger>
+            </ControlTemplate.Triggers>
+        </ControlTemplate></Setter.Value></Setter>
         <Setter Property="CaretBrush" Value="{StaticResource Mint}"/>
         <Setter Property="Padding" Value="10,8"/>
         <Setter Property="Margin" Value="0,4,8,4"/>

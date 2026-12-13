@@ -34,6 +34,21 @@ try
         return;
     }
     var config = Path.Combine(temp, "config.json");
+    File.WriteAllText(config, """{"Hungarian":true}""");
+    Check(Preferences.Load(config) is { Language:"hu", Hungarian:null }, "migrate Hungarian profile");
+    File.WriteAllText(config, """{"Language":"fr"}""");
+    Check(Preferences.Load(config).Language == "en", "unsupported language fallback");
+    var languages = new LanguageCatalog();
+    Check(languages.Translate("de","Settings") == "Einstellungen" &&
+        languages.Translate("hu","Settings") == "Beállítások" &&
+        languages.Translate("en","Settings") == "Settings", "three bundled locales");
+    var packs = new[]{"en","de","hu"}.Select(lang =>
+    {
+        using var stream = typeof(LanguageCatalog).Assembly.GetManifestResourceStream($"lang/{lang}.json")!;
+        return System.Text.Json.JsonSerializer.Deserialize<Dictionary<string,string>>(stream)!;
+    }).ToArray();
+    Check(packs.All(pack => pack.Keys.Order().SequenceEqual(packs[0].Keys.Order()) &&
+        pack.Values.All(value => !string.IsNullOrWhiteSpace(value))), "translation parity");
     File.WriteAllText(config, "{\"Schema\":0,\"future\":true}");
     var p = Preferences.Load(config);
     Check(p.Schema == 1 && p.Extra!.ContainsKey("future"), "schema and unknown fields");
@@ -101,7 +116,10 @@ try
     Check(!Official().Enabled, "profile switches off");
     mods.Profile(new() { { "GeroMod6", true } }, "test");
     Check(Official().Enabled, "profile switches on");
-    var releasePin = new LocalRelease("0.1.1", "bad", "");
+    var next = new Version(0,1,Version.Parse(ReleaseLine.Current).Build+1);
+    Check(ReleaseLine.Accepts(next) && !ReleaseLine.Accepts(new Version(0,2,0)) &&
+        !ReleaseLine.Accepts(new Version(1,0,0)) && !ReleaseLine.Accepts(Version.Parse(ReleaseLine.Current)), "only newer 0.1.x");
+    var releasePin = new LocalRelease(next.ToString(), "bad", "");
     Reject(() => releasePin.Stage(zip, temp, default), "untrusted local update");
     var data = Directory.CreateDirectory(Path.Combine(folder, "saves", "user", "profile", "SARC0015", "v1")).FullName;
     var slot = Path.Combine(data, "1");

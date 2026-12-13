@@ -20,16 +20,16 @@ public partial class MainWindow
             MaxHeight = 220,
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto
         };
-        Add(Card(Label("LarpCity    /    " + T("Extra arguments", "További argumentumok")), args,
-            Txt(T("Environment variables · one NAME=value per line. Never enter secrets.", "Környezeti változók · soronként egy NÉV=érték. Ne adj meg titkos adatokat.")), env,
-            Row(Btn(T("Save", "Mentés"), () =>
+        Add(Card(Label("LarpCity    /    " + T("Extra arguments")), args,
+            Txt(T("Environment variables · one NAME=value per line. Never enter secrets.")), env,
+            Row(Btn(T("Save"), () =>
             {
                 var values = LaunchOptionsService.ParseEnv(env.Text, out var errors);
                 if (errors.Count != 0) throw new ArgumentException(string.Join("\n", errors));
-                if (values.Keys.Any(k => Regex.IsMatch(k, @"TOKEN|PASSWORD|SECRET|API_KEY", RegexOptions.IgnoreCase))) throw new ArgumentException("Local settings only.");
+                if (values.Keys.Any(k => Regex.IsMatch(k, @"TOKEN|PASSWORD|SECRET|API_KEY", RegexOptions.IgnoreCase))) throw new ArgumentException(T("Local settings only."));
                 Preferences.Write(OptionsPath, new RunnerLaunchOptions { Env = values, ExtraArgs = args.Text }); Go(page);
-            }, true), Btn(T("Clear", "Törlés"), () => { args.Clear(); env.Clear(); }))));
-        Add(Txt(T("Discord presence unavailable · no application ID", "Discord-jelenlét nem elérhető · nincs alkalmazásazonosító"), 13, "Soft"));
+            }, true), Btn(T("Clear"), () => { args.Clear(); env.Clear(); }))));
+        Add(Txt(T("Discord presence unavailable · no application ID"), 13, "Soft"));
     }
     void Configure(ProcessStartInfo start, string console)
     {
@@ -79,11 +79,11 @@ public partial class MainWindow
         var search = new TextBox { Width = 240 };
         search.TextChanged += (_, _) => log.Text = string.Join("\n", text.Split('\n').Where(l => l.Contains(search.Text, StringComparison.OrdinalIgnoreCase)));
         var dialog = new Window { Owner = this, Width = 900, Height = 590, Background = B("Ground"), Title = Path.GetFileName(file) };
-        dialog.Content = Card(Row(search, Btn(T("Copy", "Másolás"), () => Clipboard.SetText(log.Text)), Btn(T("Export", "Exportálás"), () =>
+        dialog.Content = Card(Row(search, Btn(T("Copy"), () => Clipboard.SetText(log.Text)), Btn(T("Export"), () =>
         {
             var d = new SaveFileDialog { FileName = "support.txt", Filter = "Text|*.txt" };
             if (d.ShowDialog() == true) LogExport.Save(d.FileName, log.Text);
-        }), Btn(T("Folder", "Mappa"), () => Open(Path.GetDirectoryName(file)!))), log);
+        }), Btn(T("Folder"), () => Open(Path.GetDirectoryName(file)!))), log);
         dialog.ShowDialog();
     }
 }

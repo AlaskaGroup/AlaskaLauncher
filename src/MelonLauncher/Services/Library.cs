@@ -15,8 +15,9 @@ internal sealed class Preferences
     public string Game { get; set; } = "";
     public string Folder { get; set; } = "";
     public bool Classic { get; set; }
-    public bool Compact { get; set; }
-    public bool Hungarian { get; set; }
+    public bool Compact { get; set; } = true;
+    public string Language { get; set; } = "en";
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public bool? Hungarian { get; set; }
     public bool Ready { get; set; }
     public bool Pin { get; set; } = true;
     public bool Favorite { get; set; }
@@ -42,6 +43,10 @@ internal sealed class Preferences
                 if (p is null || p.Name is null || p.Game is null || p.Folder is null) continue;
                 if (p.Schema > 1) throw new InvalidDataException("This profile requires a newer launcher.");
                 p.Schema = 1;
+                if (p.Hungarian.HasValue && !p.Classic) p.Compact = true;
+                if (p.Hungarian == true) p.Language = "hu";
+                p.Hungarian = null;
+                if (p.Language is not ("de" or "hu" or "en")) p.Language = "en";
                 p.Scale = Math.Clamp(p.Scale, .5, 1);
                 if (file != path && File.Exists(path)) File.Move(path, path + Guid.NewGuid() + ".invalid");
                 return p;
@@ -82,7 +87,7 @@ internal record Release(string tag_name, bool prerelease, DateTime published_at,
 internal static class Library
 {
     static readonly HttpClient Http = new() { Timeout = TimeSpan.FromMinutes(30) };
-    static Library() => Http.DefaultRequestHeaders.UserAgent.ParseAdd("MelonLauncher/0.1.0");
+    static Library() => Http.DefaultRequestHeaders.UserAgent.ParseAdd("MelonLauncher/" + ReleaseLine.Current);
     public static async Task<Release[]> Releases(CancellationToken token) =>
         JsonSerializer.Deserialize<Release[]>(await Http.GetStringAsync("https://api.github.com/repos/larpcity/larp/releases", token)) ?? [];
 

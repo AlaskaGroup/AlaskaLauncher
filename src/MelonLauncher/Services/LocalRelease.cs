@@ -11,7 +11,7 @@ internal record LocalRelease(string Version, string Sha256, string Notes)
     public System.Version Number => System.Version.Parse(Version);
     public string Stage(string package, string root, CancellationToken token)
     {
-        if (Number <= new System.Version(0, 1, 0) || Number.Build < 0 || Number.Revision >= 0) throw new InvalidDataException(Version);
+        if (!ReleaseLine.Accepts(Number)) throw new InvalidDataException(Version);
         using var stream = File.OpenRead(package);
         if (!Convert.ToHexString(SHA256.HashData(stream)).Equals(Sha256, StringComparison.OrdinalIgnoreCase))
             throw new InvalidDataException("Release SHA-256 mismatch.");

@@ -3,32 +3,39 @@
     FontSize="14" FontFamily="Segoe UI" Foreground="{StaticResource Ink}" Background="{StaticResource Ground}" UseLayoutRounding="True">
     <WindowChrome.WindowChrome><WindowChrome CaptionHeight="46" ResizeBorderThickness="6" GlassFrameThickness="0" CornerRadius="0" UseAeroCaptionButtons="False"/></WindowChrome.WindowChrome>
     <Grid x:Name="Shell">
-        <Grid.ColumnDefinitions><ColumnDefinition x:Name="RailWidth" Width="232"/><ColumnDefinition/></Grid.ColumnDefinitions>
+        <Grid.ColumnDefinitions><ColumnDefinition x:Name="RailWidth" Width="72"/><ColumnDefinition/></Grid.ColumnDefinitions>
+        <Rectangle Grid.Column="1" IsHitTestVisible="False">
+            <Rectangle.Fill><RadialGradientBrush Center="0.74,0.19" GradientOrigin="0.74,0.19" RadiusX=".65" RadiusY=".8">
+                <GradientStop Color="#35352C" Offset="0"/><GradientStop Color="#221019" Offset=".44"/><GradientStop Color="#090710" Offset="1"/>
+            </RadialGradientBrush></Rectangle.Fill>
+        </Rectangle>
         <Border Background="{StaticResource Rail}" BorderBrush="{StaticResource Edge}" BorderThickness="0,0,1,0">
-            <DockPanel Margin="10,0">
-                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Height="76" Margin="4,0,0,8">
-                    <Image Source="Assets/logo.png" Width="42"/>
+            <DockPanel Margin="7,0">
+                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Height="67" Margin="8,0,0,0">
+                    <Image Source="Assets/logo.png" Width="40"/>
                     <TextBlock x:Name="Brand" FontWeight="Bold" FontSize="18" Margin="7,0" VerticalAlignment="Center">Melon<Run Foreground="{StaticResource Mint}">Launcher</Run></TextBlock>
                 </StackPanel>
                 <StackPanel DockPanel.Dock="Bottom" x:Name="Footer" Margin="0,8"/>
-                <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel x:Name="Nav"/></ScrollViewer>
+                <ScrollViewer VerticalScrollBarVisibility="Hidden"><StackPanel x:Name="Nav"/></ScrollViewer>
             </DockPanel>
         </Border>
         <DockPanel Grid.Column="1">
             <DockPanel DockPanel.Dock="Top" Height="62" Margin="24,0,8,0">
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" WindowChrome.IsHitTestVisibleInChrome="True">
-                    <TextBlock x:Name="Activity" VerticalAlignment="Center" Foreground="{StaticResource Mint}" Margin="0,0,20,0"/>
-                    <Button x:Name="Profile" Click="Account" Background="{StaticResource Panel}"/>
-                    <Button Content="&#xE921;" Click="Minimize" Background="Transparent" FontFamily="Segoe MDL2 Assets"/>
-                    <Button Content="&#xE922;" Click="Maximize" Background="Transparent" FontFamily="Segoe MDL2 Assets"/>
-                    <Button Content="&#xE8BB;" Click="Quit" Background="Transparent" FontFamily="Segoe MDL2 Assets"/>
+                    <TextBlock x:Name="Activity" MaxWidth="110" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Foreground="{StaticResource Mint}" Margin="0,0,20,0"/>
+                    <Button x:Name="Profile" Tag="pill" Padding="14,5" Click="Account" Background="{StaticResource Panel}"/>
+                    <Button Content="&#xE921;" Click="Minimize" Padding="9" Margin="0" Background="Transparent" FontFamily="Segoe MDL2 Assets"/>
+                    <Button Content="&#xE922;" Click="Maximize" Padding="9" Margin="0" Background="Transparent" FontFamily="Segoe MDL2 Assets"/>
+                    <Button Content="&#xE8BB;" Click="Quit" Padding="9" Margin="0" Background="Transparent" FontFamily="Segoe MDL2 Assets"/>
                 </StackPanel>
-                <TextBlock x:Name="Heading" VerticalAlignment="Center" FontSize="19" FontWeight="Bold"/>
+                <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left" VerticalAlignment="Center" WindowChrome.IsHitTestVisibleInChrome="True">
+                    <StackPanel Orientation="Horizontal" x:Name="Tabs"/>
+                </Viewbox>
             </DockPanel>
-            <Border DockPanel.Dock="Bottom" Background="{StaticResource Panel}" Padding="26,8">
+            <Border x:Name="StatusBar" Visibility="Collapsed" DockPanel.Dock="Bottom" Background="{StaticResource Panel}" Padding="26,8">
                 <TextBlock x:Name="Status" TextTrimming="CharacterEllipsis" Foreground="{StaticResource Soft}"/>
             </Border>
-            <ScrollViewer x:Name="Viewport" VerticalScrollBarVisibility="Auto" Padding="26,6,26,22">
+            <ScrollViewer x:Name="Viewport" VerticalScrollBarVisibility="Auto" Padding="20,5,20,18">
                 <StackPanel x:Name="Body"/>
             </ScrollViewer>
         </DockPanel>
