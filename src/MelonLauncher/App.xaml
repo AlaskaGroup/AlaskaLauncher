@@ -44,6 +44,7 @@
                 </ControlTemplate.Triggers>
             </ControlTemplate></Setter.Value></Setter>
     </Style>
+    <SolidColorBrush x:Key="ScrollThumb" Color="#93506A"/>
     <Style x:Key="TrackPage" TargetType="RepeatButton">
         <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="RepeatButton">
             <Border Background="Transparent"/>
@@ -57,7 +58,7 @@
                     <Track x:Name="PART_Track" IsDirectionReversed="True" Orientation="Vertical">
                         <Track.DecreaseRepeatButton><RepeatButton Command="ScrollBar.PageUpCommand" Style="{StaticResource TrackPage}"/></Track.DecreaseRepeatButton>
                         <Track.Thumb><Thumb><Thumb.Template><ControlTemplate TargetType="Thumb">
-                            <Border Background="#93506A" CornerRadius="2" Margin="3,0,1,0"/>
+                            <Border Background="{DynamicResource ScrollThumb}" CornerRadius="2" Width="4" HorizontalAlignment="Right" Margin="0,0,3,0"/>
                         </ControlTemplate></Thumb.Template></Thumb></Track.Thumb>
                         <Track.IncreaseRepeatButton><RepeatButton Command="ScrollBar.PageDownCommand" Style="{StaticResource TrackPage}"/></Track.IncreaseRepeatButton>
                     </Track>

@@ -8,7 +8,7 @@ public partial class MainWindow
     {
         var btn = Btn(playing ? T("RUNNING") : !Installed || !GameOk ? T("Start setup") : T("Play"),
             () => { if (!Installed || !GameOk) Go("Welcome"); else Play(); },true);
-        btn.Width=158; btn.Height=45; btn.FontSize=15; btn.FontWeight=FontWeights.Bold; btn.Margin=new(0,0,0,5);
+        btn.MinWidth=158; btn.Padding=new(17,5,17,5); btn.Height=45; btn.FontSize=15; btn.FontWeight=FontWeights.Bold; btn.Margin=new(0,0,0,5);
         btn.IsEnabled=!playing;
         return btn;
     }
@@ -43,7 +43,7 @@ public partial class MainWindow
             var platform = gpu == "Intel Arc" ? "ARC" : gpu;
             var button=Btn("LarpCity   ·   Windows-"+platform,()=>{platformFilter=platform;Go("Launch");});
             var row=new DockPanel(); row.Children.Add(manufacturer); row.Children.Add(Row(button));
-            choices.Children.Add(row);
+            choices.Children.Add(Rule(row,6));
         }
         var time=TimeSpan.FromSeconds(p.Seconds);
         var duration=$"{(int)time.TotalHours} h {time.Minutes:D2} min";
@@ -101,7 +101,7 @@ public partial class MainWindow
         void Fetch()=>TaskRun("GitHub",async token=>releases=await Library.Releases(token));
         var stable=releases.FirstOrDefault(r=>!r.prerelease && r.assets.Any(a=>a.Platform=="Windows-"+platformFilter));
         var asset=stable?.assets.First(a=>a.Platform=="Windows-"+platformFilter);
-        var install=Btn(T("Install"),()=> { if (asset != null) Install(stable!,asset,false); else Fetch(); },!current);
+        var install=Btn(T("Install"),()=> { if (asset != null) Install(stable!,asset,false); else Go("Versions"); },!current);
         install.IsEnabled=p.Folder=="";
         var actions=Row();
         if (current) actions.Children.Add(QuickAction());
@@ -109,14 +109,26 @@ public partial class MainWindow
         actions.Children.Add(ConsoleChoice(true)); actions.Children.Add(ConsoleChoice(false));
         var links=Row(Btn(T("Check releases"),Fetch),Btn(T("Versions"),()=>Go("Versions")));
         var details=Stack(status,Heading("LarpCity   ·   "+platformFilter,28),Txt(current ? Runner : T("Choose a Windows build to get started."),13,"Soft"),
-            actions,links,Row(ActionLink("GitHub  ↗",()=>Open("https://github.com/larpcity/larp/releases")),ActionLink(T("Locate"),Locate)));
+            Txt(T("Select the Windows build that matches your graphics card."),13,"Soft"),actions,links,Row(ActionLink("GitHub  ↗",()=>Open("https://github.com/larpcity/larp/releases")),ActionLink(T("Locate"),Locate)));
         details.Margin=new(20,25,0,25); details.VerticalAlignment=VerticalAlignment.Center;
         var art=new Grid();
-        art.Children.Add(new Border { CornerRadius=new(14), Background=Scene(platformFilter=="AMD" ? 5 : platformFilter=="ARC" ? 7 : 0) });
+        var picture = new Grid { Margin = new(0,8,7,8) };
+        picture.RowDefinitions.Add(new RowDefinition());
+        picture.RowDefinitions.Add(new RowDefinition());
+        foreach (int i in new[]{0,1,2}) picture.ColumnDefinitions.Add(new ColumnDefinition { Width=new(i==0 ? 1.4 : 1,GridUnitType.Star) });
+        int coverScene = platformFilter switch { "AMD"=>5, "ARC"=>7, _=>0 };
+        foreach (var (index,col,row,span) in new[]{(2,0,0,2),(coverScene,1,0,1),(4,1,1,1),(10,2,0,1),(11,2,1,1)})
+        {
+            var tile = new Border { Background=Scene(index), Margin=new(3), CornerRadius=new(6) };
+            Grid.SetColumn(tile,col);Grid.SetRow(tile,row);Grid.SetRowSpan(tile,span);
+            picture.Children.Add(tile);
+        }
+        art.Background=B("Ground");
+        art.Children.Add(Columns(new Border(),picture,.58,1,0));
         art.Children.Add(new Border { CornerRadius=new(14), Background=new LinearGradientBrush(new GradientStopCollection{
             new(ColorBrush("#17151F").Color,0),new(ColorBrush("#17151F").Color,.36),new(Colors.Transparent,.72)},0) });
         var layer=Columns(details,new Border(),1.2,1,0); art.Children.Add(layer);
-        art.MinHeight=360;
+        art.MinHeight=392;
         var gear=IconButton("\uE713",T("Game settings"),()=>Go("Game"));
         gear.Margin=new(16); gear.HorizontalAlignment=HorizontalAlignment.Right;gear.VerticalAlignment=VerticalAlignment.Top;
         art.Children.Add(gear);

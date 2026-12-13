@@ -11,7 +11,7 @@ public partial class MainWindow
     {
         var classic = p.Classic;
         foreach (var (name, hex) in new[] {
-            ("Ground","#101014"),("Panel","#1D1D23"),("Card","#16161B"),("Lift","#2A2A32"),("Edge","#292930"),
+            ("ScrollThumb","#42424A"),("Ground","#101014"),("Panel","#1D1D23"),("Card","#16161B"),("Lift","#2A2A32"),("Edge","#292930"),
             ("Mint","#24B9FB"),("Soft","#ABB7CB"),("Mute","#919DB1"),("Good","#47D985"),("Warn","#FFCD44") })
         {
             if (classic) Resources[name] = ColorBrush(hex);
@@ -54,6 +54,14 @@ public partial class MainWindow
     Border Rule(UIElement child, double padding = 10) => new() { BorderBrush = B("Edge"), BorderThickness = new(0,0,0,1), Padding = new(0,padding,0,padding), Child = child };
     Border Square(string icon) => new() { Child = Glyph(icon), CornerRadius = new(9), Background = B("Lift"), Width = 36, Height = 36,
         VerticalAlignment = VerticalAlignment.Center, Margin = new(0,0,14,0) };
+    sealed class MenuSize : System.Windows.Data.IValueConverter
+    {
+        public object Convert(object value, Type type, object parameter, System.Globalization.CultureInfo culture)
+            => Math.Floor((double)parameter * Math.Clamp(((double)value - 229) / 607, .74, 1));
+        public object ConvertBack(object value, Type type, object parameter, System.Globalization.CultureInfo culture)
+            => throw new NotSupportedException();
+    }
+
     bool launchOpen = true;
     void ClassicShell(string route)
     {
@@ -70,19 +78,27 @@ public partial class MainWindow
         var brand = Heading("MelonLauncher",14); brand.Margin = new(0);
         var line = Row(logo,Stack(brand,version));
         Identity.Children.Add(Rule(p.Compact ? menu : Split(line,menu),13));
+        void SizeToWindow(FrameworkElement element)
+        {
+            element.SetBinding(HeightProperty, new System.Windows.Data.Binding("ActualHeight")
+            {
+                Source = Shell, Converter = new MenuSize(), ConverterParameter = element.Height
+            });
+        }
         void Group(Panel parent,string title)
         {
             if (p.Compact) return;
-            var text = Txt(title,11,"Soft"); text.Margin = new(6,15,12,5);
+            var text = Txt(title,11,"Soft"); text.Margin = new(6,3,12,0);
             var pair = new DockPanel();
             pair.Children.Add(text); pair.Children.Add(new Border { Background = B("Edge"), Height = 1, Margin = new(0,10,5,0), VerticalAlignment = VerticalAlignment.Center });
-            parent.Children.Add(pair);
+            pair.Height=35; SizeToWindow(pair); parent.Children.Add(pair);
         }
         void Link(Panel parent,string id,string text,string icon,bool nested=false,Action? click=null)
         {
             bool current = route == id || (id == "Mods" && route == "Catalog");
             var btn = Btn("",click ?? (() => Go(id)));
             btn.ToolTip = text; btn.Height = nested ? 32 : 34;
+            SizeToWindow(btn);
             btn.Background = current ? B("Lift") : Brushes.Transparent;
             btn.Padding = new(0); btn.Margin = new(nested && !p.Compact ? 20 : 0,2,0,2);
             btn.HorizontalContentAlignment = HorizontalAlignment.Stretch;
@@ -93,7 +109,7 @@ public partial class MainWindow
             if (!p.Compact)
             {
                 var label = Txt(text,13,current ? "Ink" : "Soft",true);
-                label.Margin = new(nested ? 10 : 4,0,4,0);
+                label.Margin = new(nested ? 10 : 6,0,4,0);
                 if (click != null)
                 {
                     var arrow = Glyph(launchOpen ? "\uE70E" : "\uE70D",11);
@@ -133,6 +149,6 @@ public partial class MainWindow
         language.Tag="pill"; language.Padding=new(12,4,12,4);
         Footer.Children.Add(new Border { Child = p.Compact ? quit : Split(Row(github,language),quit), BorderBrush=B("Edge"),
             BorderThickness=new(0,1,0,0), Padding=new(0,9,0,4), Margin=new(0,9,0,0) });
-        if (route is "Game" or "Keys" or "Tools" or "Downloads" or "Changelog" or "Versions" or "Welcome") Add(Heading(name));
+        if (route is "Keys" or "Tools" or "Downloads" or "Changelog" or "Versions" or "Welcome") Add(Heading(name));
     }
 }

@@ -44,7 +44,8 @@ public partial class MainWindow
     void AccountPage()
     {
         bool welcome = page == "Welcome";
-        if (welcome) Add(Hero("MELON", T("Welcome  /  Set up your local library")));
+        if (welcome && !p.Classic) Add(Hero("MELON", T("Welcome  /  Set up your local library")));
+        if (welcome && p.Classic) Add(Txt(T("Choose a runner and your game folder to start playing."),14,"Soft"));
         var name = new TextBox { Text = p.Name, Width = 210, MaxLength = 24 };
         void Apply(bool done)
         {
@@ -62,7 +63,7 @@ public partial class MainWindow
         Add(Btn(T("Find games automatically"), () => TaskRun("Game Finder", async token =>
             found = await Task.Run(() => GameFinder.Search(InstallFinder.DefaultRoots(), token).ToArray(), token))));
         foreach (var game in found) Add(Btn(game, () => GamePath(Path.GetDirectoryName(game))));
-        if (welcome) { Add(Btn(T("Continue to Home"), () => Apply(true), true)); return; }
+        if (welcome) { Add(Row(Btn(T("Continue to Home"), () => Apply(true), true))); return; }
         LaunchEditor();
         Updates();
         var intervals = Row(Label(T("Automatic backup interval")));

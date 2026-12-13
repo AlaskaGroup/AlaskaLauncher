@@ -35,7 +35,13 @@ try
     }
     var config = Path.Combine(temp, "config.json");
     File.WriteAllText(config, """{"Hungarian":true}""");
-    Check(Preferences.Load(config) is { Language:"hu", Hungarian:null }, "migrate Hungarian profile");
+    Check(Preferences.Load(config) is { Language:"hu", Hungarian:null, Classic:true, Compact:false }, "migrate Hungarian profile");
+    File.WriteAllText(config, """{"Language":"de","Classic":false,"Compact":true}""");
+    var migrated = Preferences.Load(config);
+    Check(migrated is { Language:"de", Classic:true, Compact:false }, "start 0.1.2 in classic layout");
+    migrated.Classic = false; migrated.Compact = true;
+    Preferences.Write(config,migrated);
+    Check(Preferences.Load(config) is { Language:"de", Classic:false, Compact:true }, "remember modern layout");
     File.WriteAllText(config, """{"Language":"fr"}""");
     Check(Preferences.Load(config).Language == "en", "unsupported language fallback");
     var languages = new LanguageCatalog();

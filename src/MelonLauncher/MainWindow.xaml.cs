@@ -216,7 +216,8 @@ public partial class MainWindow : Window
                 case "Downloads": Downloads(); break;
                 case "Multiplayer": Add(Hero(T("MULTIPLAYER"), T("Coming soon"))); break;
                 case "Changelog":
-                    Add(Card(Label(ReleaseLine.Current + "   /   Windows x64"), Txt(T("New layout, formatted release notes and three languages."), 19, "Ink", true)), Card(Label("0.1.0   /   Windows x64"), Txt(T("First development build"), 26, "Ink", true),
+                    Add(Card(Label(ReleaseLine.Current + "   /   Windows x64"), Txt(T("Classic layout with Quick Play, folder management and a new settings page."), 19, "Ink", true)),
+                    Card(Label("0.1.1   /   Windows x64"), Txt(T("New layout, formatted release notes and three languages."), 19, "Ink", true)), Card(Label("0.1.0   /   Windows x64"), Txt(T("First development build"), 26, "Ink", true),
                     Txt(T("LarpCity library, game settings, controls, local mods and rotating save backups.")))); break;
                 default: AccountPage(); break;
             }

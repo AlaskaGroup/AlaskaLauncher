@@ -20,7 +20,7 @@ public partial class MainWindow
         if(!string.IsNullOrEmpty(hint))lines.Children.Add(Txt(hint,12,"Soft"));
         row.Children.Add(lines);
         var right=new Border { VerticalAlignment=VerticalAlignment.Center, Child=control };
-        var pair=Split(row,right); pair.MinHeight=52;
+        var pair=Split(row,right); pair.MinHeight=58;
         return pair;
     }
     void ClassicSettings()
@@ -31,8 +31,8 @@ public partial class MainWindow
         {
             var heading=Heading(title,13); heading.Margin=new(3,18,0,4);
             var button=Pill(title,()=>heading.BringIntoView(),false);
-            button.Background=Brushes.Transparent; button.BorderBrush=B("Edge");
-            button.Foreground=B("Ink"); button.FontWeight=FontWeights.SemiBold;
+            button.Background=tabs.Children.Count==0 ? ColorBrush("#103349") : Brushes.Transparent; button.BorderBrush=B("Edge");
+            button.Foreground=tabs.Children.Count==0 ? Accent : B("Ink"); button.FontWeight=FontWeights.SemiBold;
             tabs.Children.Add(button);
             button.Click+=(_,_)=>{
                 foreach(Button item in tabs.Children)
@@ -107,7 +107,7 @@ public partial class MainWindow
         {
             bool exists=Directory.Exists(path);
             var controls=Row();
-            if(path==Runner) controls.Children.Add(ActionLink(T("Add local folder"),Locate));
+            if(name=="LarpCity") controls.Children.Add(ActionLink(T("Add local folder"),Locate));
             if(name==T("Game folder")) controls.Children.Add(ActionLink(T("Browse folder"),()=>GamePath(Folder())));
             var open=ActionLink(T("Open folder"),()=>Open(path));open.IsEnabled=exists;controls.Children.Add(open);
             controls.VerticalAlignment=VerticalAlignment.Center;

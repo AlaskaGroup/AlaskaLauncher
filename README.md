@@ -1,13 +1,13 @@
 # MelonLauncher
 
-Windows 10/11 x64 · 0.1.1 development build · C# / WPF / .NET 8
+Windows 10/11 x64 · 0.1.2 development build · C# / WPF / .NET 8
 
 This private evaluation build adapts AmericasLauncher by isaac-btw and contributors at 7236fbed9446901922f8b03e6028fd4d740ac0e7. See [source audit and limitations](docs/UPSTREAM_FEATURE_PARITY.md). Before redistribution resolve the upstream GPL-3.0-only project declaration versus GPL-2.0-only headers with the rights holders. Preserve notices, source and the matching license terms. The GeroMod6 banner comes from the owner's separate project. No game, driver, native mod or runner is bundled.
 
 ## Install on Windows
 
 1. Check the ZIP against its separately obtained SHA-256 using Get-FileHash. The build is unsigned. Extract the **whole directory** to a new writable local folder. Run MelonLauncher.exe as a standard user. The full archive includes .NET. Lite requires the Windows x64 .NET 8 Desktop Runtime.
-2. Select English, Deutsch or Magyar, enter and save a local name, then locate your own legitimate unpacked installation containing game_scarlett_master.exe. You can skip setup and return via Settings. No game files or keys are downloaded.
+2. From Quick Play choose Start setup. Select English, Deutsch or Magyar, enter and save a local name, then locate your own legitimate unpacked installation containing game_scarlett_master.exe. You can skip setup and return via Settings. No game files or keys are downloaded.
 3. In Versions choose Check releases, then a Windows FULL matching your hardware. Unsuffixed Windows FULL is the upstream NVIDIA release. UPDATE is offered for newer stable versions with a matching installed platform and eligible files. Otherwise use FULL. Only GitHub assets with SHA-256 metadata are accepted. You can also locate a trusted existing folder containing bin/larp.exe. External installations support play, configuration and mods but cannot be overwritten by the runner installer.
 4. Play starts bin/larp.exe directly with the game executable, console selection and runner-local paths. Close the game before edits. The runner generates settings.ini after first use. Some driver components require separate setup documented by [LarpCity](https://github.com/larpcity/larp). Never install packages you don't trust.
 5. The default root is %LOCALAPPDATA%/MelonLauncher. Create portable.flag beside the EXE before first start to use a MelonLauncher subfolder instead. Keep backups before changing versions. Archiving renames the managed installation and preserves its data. Do not remove the data root when replacing application binaries.
@@ -33,10 +33,10 @@ On Windows with the desktop SDK and an interactive desktop, close the launcher a
 
     dotnet run --project tests/Library -- --live
 
-The release ZIP contains the full self-contained directory. The source branch is development/melonlauncher-v0.1.1.
+The release ZIP contains the full self-contained directory. The source branch is development/melonlauncher-v0.1.2.
 
 ## Interface
 
-The thin sidebar expands with the chevron. Open the gear to change your language or return to setup. Edit the UTF-8 files in `lang` and restart to apply text changes. Keep the keys intact. Built-in strings cover missing files. External content such as release notes, mod descriptions and technical diagnostics may remain in the source language. Version checks allow only newer 0.1.x builds of the launcher. LarpCity uses independent version numbers.
+Classic opens by default on first launch and the first upgrade from 0.1.1. Use the menu beside the logo to collapse the sidebar. Settings → General includes the language and Appearance controls. Switch to Modern for the thin sidebar and full gallery. Both layouts share the same library. Click Browse Portwatch mods for the gallery in Classic. Edit the UTF-8 files in `lang` and restart to apply text changes. Keep the keys intact. Built-in strings cover missing files. External content such as release notes, mod descriptions and technical diagnostics may remain in the source language. Version checks allow only newer 0.1.x builds of the launcher. LarpCity uses independent version numbers.
 
 The additional AmericasLauncher reference for category placement was v3.2.0 (32cc91f372d90f0cdcfc77c76c955bc35cfb0d30). Barlow Condensed is distributed under the SIL OFL in OFL.txt. See Markdig-LICENSE.txt for the Markdown parser. The gallery artwork was generated for MelonLauncher.
