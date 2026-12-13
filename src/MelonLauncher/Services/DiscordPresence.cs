@@ -1,5 +1,4 @@
 using System.Buffers.Binary;
-using System.Globalization;
 using System.IO;
 using System.IO.Pipes;
 using System.Security.Principal;
@@ -17,16 +16,19 @@ internal sealed record DiscordActivity(string Details, string? State, long Start
                 : new(translate("In the launcher"), null, started);
 }
 
-// Discord's desktop IPC protocol. A single worker owns the pipe, including during app-ID changes.
+// Discord's desktop IPC protocol. A single worker owns the pipe, including across sharing changes.
 internal sealed class DiscordPresence : IDisposable
 {
+    internal const string ApplicationId = "1581713880776839221";
+    // Discord's interaction verification key. Desktop IPC only uses ApplicationId.
+    internal const string PublicKey = "5ca58ac766eca65ace20112e30bfe264cf23dcea9266f72ec2f71ee8212659fe";
+
     const int Handshake = 0, Frame = 1, Close = 2, Ping = 3, Pong = 4;
     readonly string pipePrefix;
     readonly TimeSpan retryDelay;
     Task worker = Task.CompletedTask;
     CancellationTokenSource? stop;
     Channel<DiscordActivity>? changes;
-    string? appId;
     DiscordActivity? last;
     volatile DiscordStatus status;
     public DiscordStatus Status => status;
@@ -37,29 +39,23 @@ internal sealed class DiscordPresence : IDisposable
         this.retryDelay = retryDelay ?? TimeSpan.FromSeconds(5);
     }
 
-    public static bool ValidId(string? id) =>
-        id is { Length: >= 17 and <= 20 } && id[0] != '0' && id.All(char.IsAsciiDigit)
-        && ulong.TryParse(id, NumberStyles.None, CultureInfo.InvariantCulture, out _);
-
     // Called only by the UI thread. Navigation and reconnects must not restart the session clock.
-    public void Update(string? id, DiscordActivity activity)
+    public void Update(bool enabled, DiscordActivity activity)
     {
-        if (!ValidId(id)) id = null;
-        if (appId == id)
+        if (enabled == (stop != null))
         {
-            if (id != null && activity != last) changes!.Writer.TryWrite(activity);
+            if (enabled && activity != last) changes!.Writer.TryWrite(activity);
             last = activity;
             return;
         }
 
-        appId = id;
         last = activity;
         var previous = worker;
         var old = stop;
         old?.Cancel();
         stop = null;
         changes = null;
-        if (id == null)
+        if (!enabled)
         {
             status = DiscordStatus.Off;
             worker = FinishAsync(previous, old);
@@ -77,7 +73,7 @@ internal sealed class DiscordPresence : IDisposable
         worker = Task.Run(async () =>
         {
             await FinishAsync(previous, old);
-            try { await RunAsync(id, activity, reader, token); }
+            try { await RunAsync(activity, reader, token); }
             catch (OperationCanceledException) when (token.IsCancellationRequested) { }
         });
     }
@@ -88,7 +84,7 @@ internal sealed class DiscordPresence : IDisposable
         finally { source?.Dispose(); }
     }
 
-    async Task RunAsync(string id, DiscordActivity activity, ChannelReader<DiscordActivity> reader, CancellationToken token)
+    async Task RunAsync(DiscordActivity activity, ChannelReader<DiscordActivity> reader, CancellationToken token)
     {
         while (!token.IsCancellationRequested)
         {
@@ -101,7 +97,7 @@ internal sealed class DiscordPresence : IDisposable
                 try
                 {
                     session.CancelAfter(TimeSpan.FromSeconds(10));
-                    await WriteAsync(pipe, Handshake, JsonSerializer.SerializeToUtf8Bytes(new { v = 1, client_id = id }), ct);
+                    await WriteAsync(pipe, Handshake, JsonSerializer.SerializeToUtf8Bytes(new { v = 1, client_id = ApplicationId }), ct);
                     // Keep the same read across state changes. Cancelling a half-read frame
                     // when the game starts would corrupt the next Discord reply.
                     Task<bool>? changed = null;

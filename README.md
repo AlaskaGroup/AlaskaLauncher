@@ -1,12 +1,12 @@
 # MelonLauncher
 
-Windows 10/11 x64 · 0.1.3 development build · C# / WPF / .NET 8
+Windows 10/11 x64 · 0.1.4 development build · C# / WPF / .NET 8
 
 This private evaluation build adapts AmericasLauncher by isaac-btw and contributors at 7236fbed9446901922f8b03e6028fd4d740ac0e7. See [source audit and limitations](docs/UPSTREAM_FEATURE_PARITY.md). Before redistribution resolve the upstream GPL-3.0-only project declaration versus GPL-2.0-only headers with the rights holders. Preserve notices, source and the matching license terms. The GeroMod6 banner comes from the owner's separate project. No game, driver, native mod or runner is bundled.
 
 ## Install on Windows
 
-1. Check the ZIP against its separately obtained SHA-256 using Get-FileHash. The build is unsigned. Extract the **whole directory** to a new writable local folder. Run MelonLauncher.exe as a standard user. The full archive includes .NET. Lite requires the Windows x64 .NET 8 Desktop Runtime.
+1. Check the ZIP against its separately obtained SHA-256 using Get-FileHash. The build is unsigned. Extract the **whole directory** to a new writable local folder. Run MelonLauncher.exe as a standard user. The Windows x64 archive includes the .NET Desktop Runtime.
 2. From Quick Play choose Start setup. Select English, Deutsch or Magyar, enter and save a local name, then locate your own legitimate unpacked installation containing game_scarlett_master.exe. You can skip setup and return via Settings. No game files or keys are downloaded.
 3. In Versions choose Check releases, then a Windows FULL matching your hardware. Unsuffixed Windows FULL is the upstream NVIDIA release. UPDATE is offered for newer stable versions with a matching installed platform and eligible files. Otherwise use FULL. Only GitHub assets with SHA-256 metadata are accepted. You can also locate a trusted existing folder containing bin/larp.exe. External installations support play, configuration and mods but cannot be overwritten by the runner installer.
 4. Play starts bin/larp.exe directly with the game executable, console selection and runner-local paths. Close the game before edits. The runner generates settings.ini after first use. Some driver components require separate setup documented by [LarpCity](https://github.com/larpcity/larp). Never install packages you don't trust.
@@ -14,9 +14,9 @@ This private evaluation build adapts AmericasLauncher by isaac-btw and contribut
 
 ## Discord Rich Presence
 
-This optional integration starts disabled. Open **Settings → Discord** in either layout. Create an application named MelonLauncher at the [Discord Developer Portal](https://discord.com/developers/applications), copy the public Application ID from General Information and select **Save and enable**. No bot or secret is required. Use the Discord desktop app with activity sharing enabled. The Discord application controls the displayed title and icon.
+MelonLauncher connects automatically to the desktop Discord app with its built-in application ID. Enable activity sharing in Discord to display it on your profile. Use **Settings → Discord → Discord Rich Presence** in either layout to stop or resume sharing. Previously configured profiles retain their sharing choice. New profiles and 0.1.3 profiles with an empty ID start with sharing enabled.
 
-The launcher sends the public ID, its process ID, the localized launcher or game details, the active runner name during play and the session start time over local Discord IPC. When the runner launched by MelonLauncher exits, the activity returns to the launcher. Externally started games are not tracked. Reconnecting to Discord preserves the current timer. Disable the switch to stop sharing or use Clear to remove the ID from the active profile. A confirmed connection means Discord accepted the activity. Profile visibility also depends on Discord privacy settings.
+The launcher sends the public ID, its process ID, the localized launcher or game details, the active runner name during play and the session start time over local Discord IPC. When the runner launched by MelonLauncher exits, the activity returns to the launcher. Externally started games are not tracked. Reconnecting to Discord preserves the current timer. Closing the launcher or disabling sharing clears the activity. A confirmed connection means Discord accepted the activity. Profile visibility also depends on Discord privacy settings.
 
 ## Files and trust
 
@@ -39,7 +39,7 @@ On Windows with the desktop SDK and an interactive desktop, close the launcher a
 
     dotnet run --project tests/Library -- --live
 
-The release ZIP contains the full self-contained directory. The source branch is development/melonlauncher-v0.1.3.
+The release ZIP contains the full self-contained directory. The source branch is development/melonlauncher-v0.1.4.
 
 ## Interface
 

@@ -25,27 +25,20 @@ public partial class MainWindow
 
     async Task VerifyDiscordPanel()
     {
-        var input = Descendants<TextBox>(Body).Single(t =>
-            System.Windows.Automation.AutomationProperties.GetName(t) == "Discord Application ID");
+        if (Descendants<TextBox>(Body).Any(t =>
+            System.Windows.Automation.AutomationProperties.GetName(t) == "Discord Application ID"))
+            throw new InvalidOperationException("Discord identity must not be editable");
         var toggle = Descendants<Button>(Body).Single(b =>
             System.Windows.Automation.AutomationProperties.GetName(b) == "Discord Rich Presence");
-        if (toggle.IsEnabled || discord.Status != DiscordStatus.Off)
-            throw new InvalidOperationException("Discord must start disabled without a configured ID");
-        input.Text = "invalid";
-        var enable = Descendants<Button>(Body).Single(b => b.Content is string title && title == T("Save and enable"));
-        enable.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-        if (p.DiscordEnabled || p.DiscordApplicationId.Length != 0 || !Descendants<TextBlock>(Body).Any(t =>
-            t.Text == T("Use the numeric Application ID, not a token or secret.")))
-            throw new InvalidOperationException("Invalid Discord ID accepted");
-        input.Text = "";
-        input.BringIntoView();
+        if (!toggle.IsEnabled || discord.Status != DiscordStatus.Off || p.DiscordEnabled)
+            throw new InvalidOperationException("Discord privacy switch unavailable or ignored");
+        Viewport.ScrollToVerticalOffset(toggle.TranslatePoint(new Point(), Body).Y - 60);
         await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
     }
 
     partial void InstallFixture()
     {
         Dispatcher.UnhandledException += (_, e) => TestFailure(e.Exception);
-        p.DiscordApplicationId = "";
         p.DiscordEnabled = false;
         p.Folder = Output("fixture");
         Directory.CreateDirectory(Path.GetDirectoryName(Exe)!);

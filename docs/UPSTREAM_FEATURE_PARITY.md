@@ -270,6 +270,10 @@ The Windows UI check renders isolated test data with no game or mod execution. I
 
 ## 0.1.3 Discord Rich Presence
 
-Reviewed [Ignition](https://github.com/zro-zro-zro-zro/Ignition/blob/main/DiscordPresence.cs), [LeonidaCord](https://github.com/itzdaimy/LeonidaCord/blob/main/documentation/how-it-works.md) and [VI-AIO](https://github.com/elaaabozak/VI-AIO/blob/main/src/launcher/launcher.cpp). The launcher implements its own local Discord desktop IPC client with a configurable public application ID. No third-party IDs or SDKs are bundled. Process lifetime comes from the existing managed LarpCity launch. There is no game memory access, gameplay plugin or Discord account login.
+Reviewed [Ignition](https://github.com/zro-zro-zro-zro/Ignition/blob/main/DiscordPresence.cs), [LeonidaCord](https://github.com/itzdaimy/LeonidaCord/blob/main/documentation/how-it-works.md) and [VI-AIO](https://github.com/elaaabozak/VI-AIO/blob/main/src/launcher/launcher.cpp). Version 0.1.3 introduced a local Discord desktop IPC client with a configurable public application ID. No third-party IDs or SDKs are bundled. Process lifetime comes from the existing managed LarpCity launch. There is no game memory access, gameplay plugin or Discord account login.
 
-The Library suite uses an isolated pipe name and a simulated Discord client to exercise the protocol. Live profile visibility requires a configured ID and a desktop Discord user with activity sharing enabled.
+The Library suite uses an isolated pipe name and a simulated Discord client to exercise the protocol. Live profile visibility depends on the desktop Discord app and its activity sharing settings.
+
+## 0.1.4 Built-in Discord identity
+
+The IPC handshake always uses the MelonLauncher application ID. The public verification key is embedded for reference. It is intended for signed HTTP interactions and is never sent over desktop IPC. Only the sharing preference is stored in the profile. The release workflow produces a single self-contained Windows x64 ZIP and its checksum.

@@ -16,8 +16,7 @@ internal sealed class Preferences
     public string Folder { get; set; } = "";
     public bool Classic { get; set; } = true;
     public int LayoutRevision { get; set; }
-    public bool DiscordEnabled { get; set; }
-    public string DiscordApplicationId { get; set; } = "";
+    public bool DiscordEnabled { get; set; } = true;
     public bool Maximized { get; set; }
     public bool Compact { get; set; }
     public string Language { get; set; } = "en";
@@ -36,6 +35,11 @@ internal sealed class Preferences
     public DateTime? Last { get; set; }
     [JsonExtensionData] public Dictionary<string, JsonElement>? Extra { get; set; }
 
+    static bool IsDiscordIdentity(string key) =>
+        key.Equals("DiscordApplicationId", StringComparison.OrdinalIgnoreCase) ||
+        key.Equals("DiscordClientId", StringComparison.OrdinalIgnoreCase) ||
+        key.Equals("DiscordPublicKey", StringComparison.OrdinalIgnoreCase);
+
     public static Preferences Load(string path)
     {
         foreach (var file in new[] { path, path + ".bak" })
@@ -50,10 +54,14 @@ internal sealed class Preferences
                 if (p.LayoutRevision == 0) { p.Classic = true; p.Compact = false; p.LayoutRevision = 1; }
                 if (p.Hungarian == true) p.Language = "hu";
                 p.Hungarian = null;
-                if (!DiscordPresence.ValidId(p.DiscordApplicationId))
+                // 0.1.3 disabled sharing until an ID was supplied. Keep deliberate opt-outs.
+                if (p.Extra != null)
                 {
-                    p.DiscordEnabled = false;
-                    p.DiscordApplicationId = "";
+                    if (p.Extra.TryGetValue("DiscordApplicationId", out var oldId) &&
+                        oldId.ValueKind == JsonValueKind.String && string.IsNullOrWhiteSpace(oldId.GetString()))
+                        p.DiscordEnabled = true;
+                    foreach (var key in p.Extra.Keys.Where(IsDiscordIdentity).ToArray())
+                        p.Extra.Remove(key);
                 }
                 if (p.Language is not ("de" or "hu" or "en")) p.Language = "en";
                 p.Scale = Math.Clamp(p.Scale, .5, 1);

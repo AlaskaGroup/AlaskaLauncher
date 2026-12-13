@@ -34,35 +34,31 @@ jobs:
         run: |
           $v = (dotnet msbuild src/MelonLauncher/MelonLauncher.csproj -getProperty:Version).Trim()
           if ("development/melonlauncher-v$v" -ne $env:GITHUB_REF_NAME) { throw 'Version mismatch' }
-          foreach ($edition in @('Full','Lite')) {
-            $out = "artifacts/$edition"
-            $suffix = if ($edition -eq 'Lite') { '-Lite' } else { '' }
-            $self = if ($edition -eq 'Lite') { 'false' } else { 'true' }
-            dotnet publish src/MelonLauncher -r win-x64 --self-contained $self -c Release -o $out
-            if ($LASTEXITCODE) {throw 'Publish failed'}
-            Copy-Item LICENSE,README.md,docs/UPSTREAM_FEATURE_PARITY.md $out
-            foreach ($file in 'MelonLauncher.exe','lang/en.json','lang/de.json','lang/hu.json','Markdig.dll','Markdig-LICENSE.txt','OFL.txt') {
-              if (!(Test-Path "$out/$file")) {throw "Missing $file"}
-            }
-            $package = "artifacts/MelonLauncher-$v$suffix-win-x64.zip"
-            Get-ChildItem $out -Exclude '*.pdb' | Compress-Archive -DestinationPath $package
-            $archive = [IO.Compression.ZipFile]::OpenRead((Resolve-Path $package))
-            try {
-              foreach ($entry in 'MelonLauncher.exe','lang/en.json','lang/de.json','lang/hu.json','Markdig.dll') {
-                if (!$archive.GetEntry($entry)) {throw "Missing entry $entry"}
-              }
-            } finally { $archive.Dispose() }
-            $hash = (Get-FileHash $package -Algorithm SHA256).Hash.ToLowerInvariant()
-            Write-Output "::notice::$hash $(Split-Path $package -Leaf)"
-            "$hash  $(Split-Path $package -Leaf)" | Add-Content artifacts/SHA256SUMS.txt -Encoding ascii
+          $out = "artifacts/Full"
+          dotnet publish src/MelonLauncher -r win-x64 --self-contained true -c Release -o $out
+          if ($LASTEXITCODE) {throw 'Publish failed'}
+          Copy-Item LICENSE,README.md,docs/UPSTREAM_FEATURE_PARITY.md $out
+          foreach ($file in 'MelonLauncher.exe','coreclr.dll','PresentationFramework.dll','lang/en.json','lang/de.json','lang/hu.json','Markdig.dll','Markdig-LICENSE.txt','OFL.txt') {
+            if (!(Test-Path "$out/$file")) {throw "Missing $file"}
           }
+          $package = "artifacts/MelonLauncher-$v-win-x64.zip"
+          Get-ChildItem $out -Exclude '*.pdb' | Compress-Archive -DestinationPath $package
+          $archive = [IO.Compression.ZipFile]::OpenRead((Resolve-Path $package))
+          try {
+            foreach ($entry in 'MelonLauncher.exe','coreclr.dll','PresentationFramework.dll','lang/en.json','lang/de.json','lang/hu.json','Markdig.dll') {
+              if (!$archive.GetEntry($entry)) {throw "Missing entry $entry"}
+            }
+          } finally { $archive.Dispose() }
+          $hash = (Get-FileHash $package -Algorithm SHA256).Hash.ToLowerInvariant()
+          Write-Output "::notice::$hash $(Split-Path $package -Leaf)"
+          "$hash  $(Split-Path $package -Leaf)" | Set-Content artifacts/SHA256SUMS.txt -Encoding ascii
           "version=$v" | Add-Content $env:GITHUB_OUTPUT -Encoding utf8
-      - name: Save Windows packages for download
+      - name: Save Windows package for download
         uses: actions/upload-artifact@v4
         with:
           name: MelonLauncher-${{ steps.package.outputs.version }}-win-x64
           path: |
-            artifacts/*.zip
+            artifacts/MelonLauncher-${{ steps.package.outputs.version }}-win-x64.zip
             artifacts/SHA256SUMS.txt
           if-no-files-found: error
           retention-days: 30
@@ -71,12 +67,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          $files = (Get-ChildItem artifacts/*.zip).FullName
+          $package = "artifacts/MelonLauncher-${{ steps.package.outputs.version }}-win-x64.zip"
           $tag = $env:GITHUB_REF_NAME.Split('-')[-1]
           $draft = gh api "repos/$env:GITHUB_REPOSITORY/releases" --jq ".[] | select(.tag_name == `"$tag`" and .draft == true) | .target_commitish"
           if ($draft -and $draft -eq $env:GITHUB_SHA) {
-            $result = gh release upload $tag $files artifacts/SHA256SUMS.txt 2>&1
+            $result = gh release upload $tag $package artifacts/SHA256SUMS.txt 2>&1
           } else {
-            $result = gh release create $tag --target $env:GITHUB_SHA --draft --prerelease --title "MelonLauncher $tag – Windows x64" --notes-file docs/RELEASE.md $files artifacts/SHA256SUMS.txt 2>&1
+            $result = gh release create $tag --target $env:GITHUB_SHA --draft --prerelease --title "MelonLauncher $tag – Windows x64" --notes-file docs/RELEASE.md $package artifacts/SHA256SUMS.txt 2>&1
           }
           if ($LASTEXITCODE) { Write-Output "::error::$result"; throw 'Could not stage release' }
