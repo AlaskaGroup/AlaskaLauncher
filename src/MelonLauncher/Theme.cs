@@ -5,18 +5,8 @@ namespace MelonLauncher;
 
 public partial class MainWindow
 {
-    sealed class NavHeight : System.Windows.Data.IValueConverter
-    {
-        public object Convert(object value, Type type, object parameter, System.Globalization.CultureInfo culture)
-            => Math.Clamp(Math.Floor(((double)value - 245) / 10) - 10, 34, 48);
-        public object ConvertBack(object value, Type type, object parameter, System.Globalization.CultureInfo culture)
-            => throw new NotSupportedException();
-    }
-
-    Brush Accent => p.Classic ? B("Mint") : Pink;
-    static readonly Brush Pink = new SolidColorBrush(Color.FromRgb(255, 37, 105));
-    static readonly Brush Wine = new SolidColorBrush(Color.FromRgb(51, 13, 31));
-    static readonly Brush Tile = new SolidColorBrush(Color.FromRgb(23, 19, 28));
+    Brush Accent => B("Mint");
+    static readonly Brush Tile = new SolidColorBrush(Color.FromRgb(15, 30, 50));
     FontFamily Face => (FontFamily)FindResource("DisplayFace");
     TextBlock TitleText(string name, double size)
     {

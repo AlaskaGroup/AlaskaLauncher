@@ -56,29 +56,28 @@ public partial class MainWindow
         scale.KeyUp+=(_,_)=>ApplyScale();
         var profile=new TextBox { Text=p.Name,Width=175,MaxLength=24 };
         Section(T("General"),
-            Option("\uE774",T("Launcher language"),ChoiceButton(langs.Single(x=>x.Item1==p.Language).Item2,langs,v=>Change(()=>p.Language=v))),
-            Option("\uE9A6",T("Interface size"),Row(pct,scale)),
-            Option("\uE740",T("Start maximized"),Switch(p.Maximized,T("Start maximized"),()=>Change(()=>p.Maximized=!p.Maximized))),
-            Option("\uE771",T("Local profile"),Row(profile,Btn(T("Save"),()=>{
+            Option("\uf1ab",T("Launcher language"),ChoiceButton(langs.Single(x=>x.Item1==p.Language).Item2,langs,v=>Change(()=>p.Language=v))),
+            Option("\uf31e",T("Interface size"),Row(pct,scale)),
+            Option("\uf2d0",T("Start maximized"),Switch(p.Maximized,T("Start maximized"),()=>Change(()=>p.Maximized=!p.Maximized))),
+            Option("\uf007",T("Local profile"),Row(profile,Btn(T("Save"),()=>{
                 if(!System.Text.RegularExpressions.Regex.IsMatch(profile.Text.Trim(),@"^[\p{L}\p{N} _.-]{1,24}$")) throw new ArgumentException(T("Enter a valid player name."));
                 Change(()=>p.Name=profile.Text.Trim());
-            }))),
-            Option("\uE790",T("Appearance"),ChoiceButton(T("Classic"),[("classic",T("Classic")),("modern",T("modern"))],v=>SwitchLayout(v=="classic"))));
+            }))));
         Section("Discord", DiscordSettings());
         Section(T("Game"),
-            Option("\uE8B7",T("Game folder"),Btn(T("Browse folder"),()=>GamePath(Folder())),GameOk?p.Game:T("Select your own unpacked game.")),
-            Option("\uE756",T("Game executable"),Btn(T("Select game EXE"),()=>GamePath(Path.GetDirectoryName(Pick("Game|game_scarlett_master.exe")))),GameOk?GameExe:"game_scarlett_master.exe"),
-            Option("\uE721",T("Find games automatically"),Btn(T("Setup"),()=>Go("Welcome"))),
-            Option("\uE7F4","HDR",Switch(p.Hdr,"HDR",()=>Change(()=>p.Hdr=!p.Hdr)),T("HDR10 output requires Windows HDR.")));
+            Option("\uf07b",T("Game folder"),Btn(T("Browse folder"),()=>GamePath(Folder())),GameOk?p.Game:T("Select your own unpacked game.")),
+            Option("\uf120",T("Game executable"),Btn(T("Select game EXE"),()=>GamePath(Path.GetDirectoryName(Pick("Game|game_scarlett_master.exe")))),GameOk?GameExe:"game_scarlett_master.exe"),
+            Option("\uf002",T("Find games automatically"),Btn(T("Setup"),()=>Go("Welcome"))),
+            Option("\uf11b","HDR",Switch(p.Hdr,"HDR",()=>Change(()=>p.Hdr=!p.Hdr)),T("HDR10 output requires Windows HDR.")));
         Section(T("Runners & storage"),
-            Option("\uE774","LarpCity",Row(Btn(T("Locate"),Locate),Btn(T("Manage"),()=>Go("Launch"))),Installed?Runner:T("Not installed")),
-            Option("\uE8B7",T("Data folder"),Btn(T("Open"),()=>{Directory.CreateDirectory(Root);Open(Root);}),Root),
-            Option("\uE81C",T("Automatic backups"),Switch(p.AutoSave,T("Automatic backups"),()=>Change(()=>p.AutoSave=!p.AutoSave))),
-            Option("\uE823",T("Automatic backup interval"),ChoiceButton(p.Minutes+" min",new[]{5,10,15,30,60}.Select(i=>(i.ToString(),i+" min")),v=>Change(()=>p.Minutes=int.Parse(v)))),
-            Option("\uE74C",T("Disable all mods"),Switch(p.Safe,T("Disable all mods"),()=>Change(()=>p.Safe=!p.Safe))));
-        Section(T("Launcher updates"),Option("\uE895","MelonLauncher   v"+ReleaseLine.Current,Btn(T("Release notes"),()=>Go("Changelog"))));
+            Option("\uf1ab","LarpCity",Row(Btn(T("Locate"),Locate),Btn(T("Manage"),()=>Go("Launch"))),Installed?Runner:T("Not installed")),
+            Option("\uf07b",T("Data folder"),Btn(T("Open"),()=>{Directory.CreateDirectory(Root);Open(Root);}),Root),
+            Option("\uf1da",T("Automatic backups"),Switch(p.AutoSave,T("Automatic backups"),()=>Change(()=>p.AutoSave=!p.AutoSave))),
+            Option("\uf017",T("Automatic backup interval"),ChoiceButton(p.Minutes+" min",new[]{5,10,15,30,60}.Select(i=>(i.ToString(),i+" min")),v=>Change(()=>p.Minutes=int.Parse(v)))),
+            Option("\uf12e",T("Disable all mods"),Switch(p.Safe,T("Disable all mods"),()=>Change(()=>p.Safe=!p.Safe))));
+        Section(T("Launcher updates"),Option("\uf2f1","MelonLauncher   v"+ReleaseLine.Current,Btn(T("Release notes"),()=>Go("Changelog"))));
         Updates();
-        Section(T("Launch options"),Option("\uE90F",T("Hardware"),Btn(T("Tools"),()=>Go("Tools")),Hardware()));
+        Section(T("Launch options"),Option("\uf7d9",T("Hardware"),Btn(T("Tools"),()=>Go("Tools")),Hardware()));
         LaunchEditor();
         Add(Txt("AmericasLauncher · isaac-btw & contributors · 7236fbed",12,"Mute"));
     }
@@ -89,7 +88,7 @@ public partial class MainWindow
         foreach(var (name,path) in items)
         {
             bool exists=Directory.Exists(path);
-            var open=IconButton("\uE8B7",T("Open folder"),()=>Open(path));open.IsEnabled=exists;open.Background=Brushes.Transparent;
+            var open=IconButton("\uf07b",T("Open folder"),()=>Open(path));open.IsEnabled=exists;open.Background=Brushes.Transparent;
             var dot=Txt("●",10,exists?"Good":"Mute"); var title=Heading(name,13);
             var label=Txt(path,12,"Soft");label.FontFamily=new("Consolas");
             var lines=Stack(Split(Row(dot,title),open),label);
@@ -99,79 +98,35 @@ public partial class MainWindow
         var box=Card(list);box.VerticalAlignment=VerticalAlignment.Top;
         return box;
     }
-    void FoldersPage()
-    {
-        Add(Split(Heading(T("Folders")),IconButton("\uE72C",T("Refresh"),()=>Go(page))));
-        var list=Stack();
-        foreach(var (name,path) in new[]{("LarpCity",Runner),(T("Game folder"),p.Game),(T("Saves"),Saves),(T("Mods"),Path.Combine(Runner,"mods")),
-            (T("Save Backup"),Path.Combine(Root,"backups","saves")),(T("Downloads"),Path.Combine(Root,"downloads")),(T("Data folder"),Root)})
-        {
-            bool exists=Directory.Exists(path);
-            var controls=Row();
-            if(name=="LarpCity") controls.Children.Add(ActionLink(T("Add local folder"),Locate));
-            if(name==T("Game folder")) controls.Children.Add(ActionLink(T("Browse folder"),()=>GamePath(Folder())));
-            var open=ActionLink(T("Open folder"),()=>Open(path));open.IsEnabled=exists;controls.Children.Add(open);
-            controls.VerticalAlignment=VerticalAlignment.Center;
-            var info=Stack(Row(Txt("●",11,exists?"Good":"Warn"),Heading(name,13)),
-                Txt(exists?path:T("Folder not found"),12,exists?"Soft":"Warn"));
-            list.Children.Add(Rule(Split(info,controls),10));
-        }
-        Add(Card(list));
-    }
     void SavesList()
     {
         Add(Heading(T("Saves")),Txt(T("Local saves and backups for LarpCity."),13));
-        var bar=Row(Btn(T("Refresh"),()=>Go(page)),Btn(T("Import"),()=>{if(Pick("ZIP|*.zip") is { } path)Restore(path);}),Btn(T("Save Backup"),()=>Go("Backup")));
+        var bar=Row(Btn(T("Refresh"),()=>Go(page)),Btn(T("Import"),()=>{if(Pick("ZIP|*.zip") is { } path)Restore(path);}));
         var entries=Stack();
-        if(Directory.Exists(Saves))
+        var scan = Directory.Exists(Saves) ? SaveScanner.Scan(Saves) : null;
+        if (scan?.HasSaves == true)
+            bar.Children.Add(Btn(T("Back up"),()=>TaskRun("ZIP",token=>Task.Run(()=>Backup(true),token)),true));
+        var slots = (scan?.Slots ?? []).ToLookup(slot => slot.Container, StringComparer.OrdinalIgnoreCase);
+        var names = Enumerable.Range(0,16).Select(i => $"SARC{i:D4}")
+            .Union(slots.Select(group => group.Key),StringComparer.OrdinalIgnoreCase);
+        foreach (var id in names)
         {
-            var scan=SaveScanner.Scan(Saves);
-            if(scan.HasSaves)bar.Children.Add(Btn(T("Back up"),()=>TaskRun("ZIP",token=>Task.Run(()=>Backup(true),token)),true));
-            foreach(var s in scan.Slots)
-                entries.Children.Add(Option("\uE74E",s.Title,Txt(SaveScanner.FormatProgress(s.Progress)),s.Container+"    "+s.SavedAtUtc.ToLocalTime().ToString("g")));
+            string label = id == "SARC0015" ? T("Autosave") : id;
+            foreach (var slot in slots[id].DefaultIfEmpty())
+            {
+                var title = slot == null ? label : slot.Title;
+                var detail = slot == null ? T("Empty slot") : SaveScanner.FormatProgress(slot.Progress);
+                var row = new DockPanel { MinHeight = 48 };
+                row.Children.Add(Square("\uf0c7"));
+                var info = Stack(Heading(title,13));
+                if (slot != null) info.Children.Add(Txt(label+"    "+slot.SavedAtUtc.ToLocalTime().ToString("g"),12,"Soft"));
+                info.VerticalAlignment = VerticalAlignment.Center;
+                row.Children.Add(Split(info,Txt(detail,13,slot == null ? "Mute" : "Mint")));
+                entries.Children.Add(Rule(row,2));
+            }
         }
-        if(entries.Children.Count==0) entries.Children.Add(Txt(T("No saves found."),14,"Soft"));
         var pane=Card(Heading("LarpCity",20),bar,new Border { Child=entries,Background=B("Card"),Padding=new(16),Margin=new(0,14,0,0),CornerRadius=new(10) });
-        Add(Columns(pane,FolderCard((T("Saves"),Saves),(T("Save Backup"),Path.Combine(Root,"backups","saves"))),2.2,1));
-    }
-    void ModList()
-    {
-        Add(Split(Heading(T("Mods")),Btn(T("Browse Portwatch mods"),()=>Go("Catalog"),true)));
-        var mods=Installed?ModsStore.List():[];
-        var rows=Stack(Heading(T("Mod manager"),20),
-            new Border { Background=ColorBrush("#40282F"),Padding=new(13),Margin=new(0,10,0,10),CornerRadius=new(10),
-                Child=Txt("⚠    "+T("Native mods can run code. Only install packages you trust."),13,"Error",true) },
-            Row(Btn(T("Import mod"),()=>{if(Installed)Import();else Go("Versions");}),Btn(T("No mods"),()=>Change(()=>p.Safe=!p.Safe),p.Safe)));
-        var builtin=mods.FirstOrDefault(x=>x.BuiltIn);
-        if(builtin==null)
-        {
-            var install=Btn(T("Install"),()=>TaskRun("GeroMod6",token=>Task.Run(()=>TryBundle(true),token)),true);
-            install.IsEnabled=Compatible(Trusted());
-            rows.Children.Add(Rule(Option("\uE74C","GeroMod6   ·   F12",install,install.IsEnabled ? T("Not installed") : T("No verified compatible GeroMod6 bundle available."))));
-        }
-        foreach(var mod in mods.OrderByDescending(m=>m.BuiltIn))
-        {
-            var actions=Row(Switch(mod.Enabled,mod.Id,()=>{
-                Edit();
-                if(mod.BuiltIn && !mod.Enabled && !Compatible(Trusted())) throw new IOException(T("No compatible bundle."));
-                ModsStore.Toggle(mod,Build);Go(page);
-            }));
-            if(!mod.BuiltIn)
-            {
-                actions.Children.Add(Btn(T("Update from file"),()=>Import(mod.Id)));
-                actions.Children.Add(Btn(T("Uninstall"),()=>{Edit();if(Ask(T("Remove ")+mod.Id+"?")){ModsStore.Remove(mod);Go(page);}}));
-            }
-            rows.Children.Add(Rule(Option("\uE74C",mod.Id,actions,mod.Version+"   ·   "+string.Join(", ",mod.Files.Keys))));
-        }
-        if(feed==null && !catalogFailed && !fetching) RefreshCatalog();
-        if(feed!=null)
-            foreach(var item in feed.Mods.Where(x=>x.CanCheckRelease && mods.All(m=>m.Id!=x.Repo)).Take(6))
-            {
-                var links=Row(ActionLink("Portwatch ↗",()=>Open(item.ProjectUrl)),Btn(T("Check releases"),()=>{if(Installed)FetchMod(item);else Go("Versions");},true));
-                rows.Children.Add(Rule(Stack(Heading(item.Name,16),Txt(item.Description,13,"Soft"),links),14));
-            }
-        else rows.Children.Add(Txt(fetching ? "Portwatch …" : T("Catalog unavailable. Try refreshing."),13,"Soft"));
-        Add(Columns(Card(rows),FolderCard((T("Mods"),Path.Combine(Runner,"mods")),(T("Mod profiles"),Path.Combine(Runner,".melon-mods"))),2.2,1));
-        if(Installed)Profiles(mods);
+        Add(Columns(pane,FolderCard((T("Saves"),Saves),(T("Backup history"),Path.Combine(Root,"backups","saves"))),2.2,1));
+        BackupPage();
     }
 }

@@ -51,7 +51,8 @@ internal sealed class Preferences
                 if (p is null || p.Name is null || p.Game is null || p.Folder is null) continue;
                 if (p.Schema > 1) throw new InvalidDataException("This profile requires a newer launcher.");
                 p.Schema = 1;
-                if (p.LayoutRevision == 0) { p.Classic = true; p.Compact = false; p.LayoutRevision = 1; }
+                p.Classic = true;
+                if (p.LayoutRevision == 0) { p.Compact = false; p.LayoutRevision = 1; }
                 if (p.Hungarian == true) p.Language = "hu";
                 p.Hungarian = null;
                 // 0.1.3 disabled sharing until an ID was supplied. Keep deliberate opt-outs.

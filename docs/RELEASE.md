@@ -1,15 +1,10 @@
-Windows 10/11 x64 fejlesztői előzetes, digitális aláírás nélkül.
+### MelonLauncher 0.1.5
 
-### Letöltés
+A teljes Windows x64 csomag a **MelonLauncher-0.1.5-win-x64.zip**. Csomagold ki egy új mappába, majd indítsd el a MelonLauncher.exe fájlt. A .NET futtatókörnyezet a csomag része. A fejlesztői előzetes nincs digitálisan aláírva.
 
-A **MelonLauncher-0.1.4-win-x64.zip** tartalmazza a .NET futtatókörnyezetet. Az ellenőrzőösszeget a `SHA256SUMS.txt` fájlban találod. Hordozható módban frissítés előtt mentsd el az adataidat. Csomagold ki a teljes ZIP-et egy új mappába, majd indítsd el a `MelonLauncher.exe` fájlt.
+- Kék Classic felület, összecsukható oldalsáv, Font Awesome ikonok és animált betöltőképernyő.
+- Az Indítás oldalon választhatsz grafikus kártyát, telepíthetsz és frissíthetsz.
+- A Mentések megmutatja a 15 kézi helyet, az automatikus mentést és a biztonsági másolatokat.
+- A képes modkártyákon külön kapcsoló, telepítés vagy frissítés és törlés található. A beépített GeroMod6 védett. Kizárólag megbízható modot telepíts.
 
-### Discord Rich Presence
-
-A MelonLauncher saját Discord-azonosítója be van építve. Elég, ha fut az asztali Discord, és ott engedélyezed az aktivitás megosztását.
-
-- A launcher megnyitásakor „A launcherben” jelenik meg.
-- A MelonLauncherrel indított LarpCity futása alatt „Játékban · Grand Theft Auto VI” és „LarpCity” látható.
-- A játék bezárásakor visszaáll a launcher állapota. A launcher bezárásakor az aktivitás törlődik.
-
-A megosztást mindkét nézetben a **Beállítások → Discord → Discord Rich Presence** kapcsolóval vezérelheted. Új profilnál és a 0.1.3-as verzióban üresen hagyott azonosító esetén a megosztás alapból aktív. Ha korábban megadtál azonosítót, és kikapcsoltad a megosztást, az kikapcsolva marad.
+A MelonLauncher.jpg a magyar kezdőlapot mutatja tesztprofillal. A MelonLauncher-Discord.png a négyzetes alkalmazásikon.

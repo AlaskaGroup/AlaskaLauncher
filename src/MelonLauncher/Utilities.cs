@@ -59,7 +59,7 @@ public partial class MainWindow
         try { feed = await catalog.FetchAsync(default); catalogFailed = false; }
         catch (Exception ex) when (ex is IOException or InvalidDataException or System.Net.Http.HttpRequestException or JsonException or OperationCanceledException)
         { catalogFailed = true; }
-        finally { fetching = false; if (page is "Mods" or "Catalog" && IsLoaded) Go(page); }
+        finally { fetching = false; if (page == "Mods" && IsLoaded) Go(page); }
     }
 
     void Mods()
@@ -80,8 +80,8 @@ public partial class MainWindow
             var plus = Pill("+", () => { profilesOpen = !profilesOpen; Go(page); },profilesOpen);
             plus.ToolTip = T("Mod profiles"); filters.Children.Add(plus);
         }
-        var import = ActionLink("↥  " + T("Import mod"), () => { if (Installed) Import(); else Go("Versions"); });
-        var runner = Btn("LarpCity               ⌄", () => Go("Versions"));
+        var import = ActionLink("↥  " + T("Import mod"), () => { if (Installed) Import(); else Go("Launch"); });
+        var runner = Btn("LarpCity   ›", () => Go("Launch"));
         runner.Background = B("Ground"); runner.BorderBrush = B("Mute"); runner.Padding = new(12,7,12,7);
         var tools = Row(runner, import); tools.VerticalAlignment = VerticalAlignment.Center;
         filters.VerticalAlignment = VerticalAlignment.Center;
@@ -125,27 +125,37 @@ public partial class MainWindow
                 bool on = mod?.Enabled == true;
                 var state = on ? T("On") : mod != null ? T("Off") : T("Not installed");
                 void BundleInstall() => TaskRun("GeroMod6", token => Task.Run(() => TryBundle(true),token));
-                void Toggle()
+                void InstallMod()
                 {
-                    if (mod == null)
-                    {
-                        if (official) BundleInstall();
-                        else if (!Installed) Go("Versions");
-                        else if (listing?.CanCheckRelease == true) FetchMod(listing);
-                        return;
-                    }
+                    if (!Installed) { Go("Launch"); return; }
+                    if (official) BundleInstall();
+                    else if (listing?.CanCheckRelease == true) FetchMod(listing);
+                    else if (mod != null) Import(mod.Id);
+                }
+                var toggle = Switch(on,name,() =>
+                {
+                    if (mod == null) return;
                     Edit();
                     if (official && !on && !Compatible(Trusted())) throw new IOException("GeroMod6 / 1.0.2.1");
                     store.Toggle(mod,Build); Go(page);
+                });
+                toggle.IsEnabled = mod != null && (!official || on || available);
+                toggle.ToolTip = on ? T("Disable") : T("Enable");
+                var install = Btn(T(mod == null ? "Install" : "Update"), InstallMod,mod == null);
+                install.IsEnabled = official ? available : mod != null || listing?.CanCheckRelease == true;
+                var delete = Btn(T("Delete"),() =>
+                {
+                    if (mod == null || official) return;
+                    Edit();
+                    if (Ask(T("Remove ") + mod.Id + "?")) { store.Remove(mod); Go(page); }
+                });
+                delete.IsEnabled = mod != null && !official;
+                if (delete.IsEnabled) delete.Foreground = B("Error");
+                foreach (var button in new[]{install,delete})
+                {
+                    button.Padding = new(10,5,10,5);
+                    button.FontSize = 12;
                 }
-                var toggle = Btn("", Toggle);
-                toggle.IsEnabled = mod != null ? !official || on || available : official ? available : listing?.CanCheckRelease == true;
-                toggle.ToolTip = mod != null ? on ? T("Disable") : T("Enable") : T("Install");
-                toggle.Tag = "pill"; toggle.Background = on ? Accent : Brushes.Transparent;
-                toggle.BorderBrush = on ? Accent : B("Soft"); toggle.Width = 48; toggle.Height = 24;
-                toggle.Padding = new(5,0,5,0); toggle.Margin = new(0);
-                toggle.HorizontalContentAlignment = on ? HorizontalAlignment.Right : HorizontalAlignment.Left;
-                toggle.Content = new System.Windows.Shapes.Ellipse { Width = 13, Height = 13, Fill = Brushes.White };
                 var badge = Txt(state,12,on ? "Good" : "Ink",true); badge.Margin = new(10,2,10,2);
                 var actions = Row(new Border { CornerRadius = new(14), Background = on ? new SolidColorBrush(Color.FromRgb(16,44,40)) : B("Lift"), Child = badge });
                 if (listing != null)
@@ -153,20 +163,8 @@ public partial class MainWindow
                     var web = ActionLink("↗", () => Open(listing.ProjectUrl));
                     web.ToolTip = "Portwatch   " + string.Join("  ",listing.Reports.Select(r=>r.Label)); actions.Children.Add(web);
                 }
-                if (mod != null)
-                {
-                    void Icon(string icon, string tip, Action run)
-                    {
-                        var button = ActionLink(icon,run); button.ToolTip = tip; actions.Children.Add(button);
-                    }
-                    if (!official)
-                    {
-                        Icon("↥",T("Update from file"),() => Import(mod.Id));
-                        Icon("×",T("Uninstall"),() => { Edit(); if (Ask(T("Remove ") + mod.Id + "?")) { store.Remove(mod); Go(page); } });
-                        if (listing?.CanCheckRelease == true) Icon("↻",T("Check releases"),() => FetchMod(listing));
-                    }
-                    else if (available) Icon("↻",T("Repair / update"),BundleInstall);
-                }
+                if (mod != null && !official && listing?.CanCheckRelease == true)
+                    actions.Children.Add(IconButton("\uf093",T("Update from file"),()=>Import(mod.Id)));
                 foreach (FrameworkElement action in actions.Children)
                 {
                     action.Margin = new(0,0,5,0); action.VerticalAlignment = VerticalAlignment.Center;
@@ -175,11 +173,23 @@ public partial class MainWindow
                 var label = TitleText(name,31); label.HorizontalAlignment = HorizontalAlignment.Center;
                 label.TextWrapping = TextWrapping.NoWrap; label.TextTrimming = TextTrimming.CharacterEllipsis;
                 label.Effect = new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 7, ShadowDepth = 2 };
-                var banner = Banner(grid.Children.Count,92,new Viewbox { StretchDirection = System.Windows.Controls.StretchDirection.DownOnly, Child = label });
+                var glyph = listing?.Category switch
+                {
+                    "graphics" => "\uf03e", "fun" => "\uf11b", "hooks" => "\uf121",
+                    "fixes" => "\uf7d9", "menus" => "\uf0c9", "multiplayer" => "\uf500",
+                    _ => "\uf12e"
+                };
+                UIElement emblem = official
+                    ? new Image { Source = new System.Windows.Media.Imaging.BitmapImage(new Uri("pack://application:,,,/Assets/gero.png")), Width=29, Height=29 }
+                    : Glyph(glyph,21);
+                int scene = name.Aggregate(0,(value,c)=>(value*31+c)%12);
+                var heading = Stack(emblem,new Viewbox { StretchDirection = System.Windows.Controls.StretchDirection.DownOnly, Child = label });
+                heading.VerticalAlignment = VerticalAlignment.Center;
+                var banner = Banner(scene,98,heading);
                 var detail = Txt(description,14,"Ink",true); var by = Txt(meta,13,"Soft");
                 foreach (var t in new[] {detail,by}) { t.TextWrapping = TextWrapping.NoWrap; t.TextTrimming = TextTrimming.CharacterEllipsis; t.Margin = new(0); }
-                var bottom = Split(actions,toggle); bottom.Margin = new(0,15,12,0);
-                var copy = new Border { Padding = new(13,9,13,12), Child = Stack(detail,by,bottom) };
+                var bottom = Split(actions,toggle); bottom.Margin = new(0,12,0,6);
+                var copy = new Border { Padding = new(13,9,13,12), Child = Stack(detail,by,bottom,Row(install,delete)) };
                 grid.Children.Add(new Border { BorderBrush = on ? B("Good") : B("Edge"), BorderThickness = new(1),
                     CornerRadius = new(16), Background = B("Panel"), Margin = new(6), Child = Stack(banner,copy),
                     ToolTip = $"{name}\n{description}\n{meta}\n" + (mod != null ? string.Join(", ",mod.Files.Keys) : listing == null ? "" : string.Join("  ",listing.Reports.Select(r=>r.Label))) });
@@ -220,26 +230,8 @@ public partial class MainWindow
         if (Ask(T("Replace saves? Previous folder will be kept.")))
             TaskRun("ZIP", token => Task.Run(() => Library.Restore(file, Saves), token));
     }
-    void SavePage()
-    {
-        var bar = Row(Btn(T("Refresh"), () => Go(page)), Btn(T("Import"), () => { if (Pick("ZIP|*.zip") is { } path) Restore(path); }));
-        if (Directory.Exists(Saves))
-        {
-            bar.Children.Add(Btn(T("Back up"), () => TaskRun("ZIP", token => Task.Run(() => Backup(true), token)), true));
-            bar.Children.Add(Btn(T("Open folder"), () => Open(Saves)));
-            var scan = SaveScanner.Scan(Saves);
-            Add(Card(Label("LarpCity     /     " + (scan.Bytes / 1048576d).ToString("N1") + " MB"), Txt(Saves),
-                Stack(scan.Slots.Select(s => Txt($"{s.Container}    {SaveScanner.FormatProgress(s.Progress)}    {s.Title}    {s.SavedAtUtc.ToLocalTime():g}")).ToArray())));
-        }
-        else Add(Txt(T("No saves found.")));
-        Add(bar);
-        BackupPage();
-    }
     void BackupPage()
     {
-        if (page == "Backup")
-            Add(Split(Heading(T("Save Backup")),Row(Btn(T("Import"), () => { if (Pick("ZIP|*.zip") is { } path) Restore(path); }),
-                Btn(T("Back up"), () => TaskRun("ZIP", token => Task.Run(() => Backup(true),token)),true))));
         Add(Label(T("Backup history   /   10 slots")));
         foreach (var b in backups.List())
         {

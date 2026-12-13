@@ -20,7 +20,7 @@ public partial class MainWindow
     {
         if (Installed) return false;
         Add(Card(Txt(T("Install or locate LarpCity to edit its files.")),
-            Btn(T("Versions"), () => Go("Versions")))); return true;
+            Btn(T("Launch"), () => Go("Launch")))); return true;
     }
     string section = "Display";
     string ControlsFile => new[] { Runner, Data, Path.Combine(Runner, "bin") }.Select(x => Path.Combine(x, "controls.ini")).FirstOrDefault(File.Exists) ?? Path.Combine(Runner, "controls.ini");
@@ -55,7 +55,7 @@ public partial class MainWindow
         var help = Card(Label(T("Applies on the next play")), Txt(T("Changes are saved to the selected runner. Press F10 in the game to open its menu. Hover over a setting to see its file and key."),16),
             Txt("LarpCity  /  F10", 13,"Soft"));
         help.Margin = new(0); help.Padding = new(16);
-        if (!Installed) ((StackPanel)help.Child).Children.Add(Stack(Txt(T("Install or locate LarpCity to edit its files."),14,"Warn"), Btn(T("Versions"), () => Go("Versions"), true)));
+        if (!Installed) ((StackPanel)help.Child).Children.Add(Stack(Txt(T("Install or locate LarpCity to edit its files."),14,"Warn"), Btn(T("Launch"), () => Go("Launch"), true)));
         var content = Stack();
         var center = Card(); center.Margin = new(14,0,14,0); center.Padding = new(18,12,18,8);
         var body = new DockPanel();

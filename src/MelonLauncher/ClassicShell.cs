@@ -6,35 +6,23 @@ public partial class MainWindow
 {
     static SolidColorBrush ColorBrush(string hex) => new((Color)ColorConverter.ConvertFromString(hex));
     static Brush Shade(string from, string to, double angle = 90) => new LinearGradientBrush(ColorBrush(from).Color, ColorBrush(to).Color, angle);
-    void SwitchLayout(bool classic) => Change(() => { p.Classic = classic; p.Compact = !classic; });
     void LayoutMode()
     {
-        var classic = p.Classic;
-        foreach (var (name, hex) in new[] {
-            ("ScrollThumb","#42424A"),("Ground","#101014"),("Panel","#1D1D23"),("Card","#16161B"),("Lift","#2A2A32"),("Edge","#292930"),
-            ("Mint","#24B9FB"),("Soft","#ABB7CB"),("Mute","#919DB1"),("Good","#47D985"),("Warn","#FFCD44") })
-        {
-            if (classic) Resources[name] = ColorBrush(hex);
-            else Resources.Remove(name);
-        }
-        TitleBar.Visibility = Identity.Visibility = classic ? Visibility.Visible : Visibility.Collapsed;
-        Glow.Visibility = ModernHeader.Visibility = LogoLine.Visibility = classic ? Visibility.Collapsed : Visibility.Visible;
         Identity.Children.Clear();
-        Pages.Margin = Rail.Margin = new(0,classic ? 38 : 0,0,0);
-        RailBody.Margin = classic && !p.Compact ? new(15,0,15,0) : new(7,0,7,0);
-        Rail.Background = classic ? new LinearGradientBrush(new GradientStopCollection {
-            new(ColorBrush("#121217").Color,0), new(ColorBrush("#191724").Color,0.42),
-            new(ColorBrush("#121217").Color,0.66), new(ColorBrush("#231824").Color,0.87), new(ColorBrush("#121217").Color,1)
-        }, 62) : B("Rail");
+        Pages.Margin = Rail.Margin = new(0,38,0,0);
+        RailBody.Margin = p.Compact ? new(7,0,7,0) : new(15,0,15,0);
+        Rail.Background = Shade("#101F37","#081225",70);
         Rail.BorderBrush = B("Edge");
         Shell.Background = B("Ground");
-        Viewport.Padding = classic ? new(24,22,18,22) : new(20,5,20,18);
+        Viewport.Padding = new(24,22,18,22);
     }
 
-    TextBlock Heading(string name, double size = 24) => Txt(name,size,"Ink",true);
+    TextBlock Heading(string name, double size = 24) => size >= 20 ? TitleText(name,size + 7) : Txt(name,size,"Ink",true);
     TextBlock Glyph(string glyph,double size = 16)
     {
-        var icon = Txt(glyph,size); icon.Margin = new(0); icon.FontFamily = new("Segoe MDL2 Assets");
+        var icon = Txt(glyph,size,"Mint"); icon.Margin = new(0);
+        icon.FontFamily = (FontFamily)FindResource("Icons");
+        icon.FontWeight = FontWeights.Black;
         icon.HorizontalAlignment = HorizontalAlignment.Center; return icon;
     }
     Button IconButton(string glyph,string label,Action action)
@@ -62,16 +50,16 @@ public partial class MainWindow
             => throw new NotSupportedException();
     }
 
-    bool launchOpen = true;
+
     void ClassicShell(string route)
     {
         RailWidth.Width = new(p.Compact ? 68 : 256);
         string name = route switch {
-            "Launch" => T("Larp Based"), "Backup" => T("Save Backup"), "Game" => T("Game settings"),
-            "Catalog" => "Portwatch", _ => T(route)
+            "Game" => T("Game settings"),
+            _ => T(route)
         };
         SectionTitle.Text = "  -  " + name;
-        var menu = IconButton("\uE700",p.Compact ? T("Expand") : T("Collapse"), () => Change(() => p.Compact = !p.Compact));
+        var menu = IconButton("\uf0c9",p.Compact ? T("Expand") : T("Collapse"), () => Change(() => p.Compact = !p.Compact));
         menu.Background = Brushes.Transparent;
         var logo = new Image { Source = new BitmapImage(new Uri("pack://application:,,,/Assets/logo.png")), Width = 30, Margin = new(4,0,9,0) };
         var version = Txt("v" + ReleaseLine.Current,10,"Soft"); version.Margin = new(0);
@@ -93,29 +81,23 @@ public partial class MainWindow
             pair.Children.Add(text); pair.Children.Add(new Border { Background = B("Edge"), Height = 1, Margin = new(0,10,5,0), VerticalAlignment = VerticalAlignment.Center });
             pair.Height=35; SizeToWindow(pair); parent.Children.Add(pair);
         }
-        void Link(Panel parent,string id,string text,string icon,bool nested=false,Action? click=null)
+        void Link(Panel parent,string id,string text,string icon)
         {
-            bool current = route == id || (id == "Mods" && route == "Catalog");
-            var btn = Btn("",click ?? (() => Go(id)));
-            btn.ToolTip = text; btn.Height = nested ? 32 : 34;
+            bool current = route == id || (id == "Launch" && route is "Keys" or "Game" or "Welcome");
+            var btn = Btn("",() => Go(id));
+            btn.ToolTip = text; btn.Height = 44;
             SizeToWindow(btn);
             btn.Background = current ? B("Lift") : Brushes.Transparent;
-            btn.Padding = new(0); btn.Margin = new(nested && !p.Compact ? 20 : 0,2,0,2);
+            btn.Padding = new(0); btn.Margin = new(0,2,0,2);
             btn.HorizontalContentAlignment = HorizontalAlignment.Stretch;
             var content = new DockPanel();
             content.Children.Add(new Border { Width=3, Height=16, CornerRadius=new(2), Background=current ? Accent : Brushes.Transparent, VerticalAlignment=VerticalAlignment.Center });
             var symbol = Glyph(icon,15); symbol.Width = p.Compact ? 42 : 32;
-            if (!nested || p.Compact) content.Children.Add(symbol);
+            content.Children.Add(symbol);
             if (!p.Compact)
             {
-                var label = Txt(text,13,current ? "Ink" : "Soft",true);
-                label.Margin = new(nested ? 10 : 6,0,4,0);
-                if (click != null)
-                {
-                    var arrow = Glyph(launchOpen ? "\uE70E" : "\uE70D",11);
-                    arrow.Margin = new(0,0,14,0);
-                    DockPanel.SetDock(arrow,Dock.Right); content.Children.Add(arrow);
-                }
+                var label = Txt(text,14,current ? "Ink" : "Soft",true);
+                label.Margin = new(8,0,4,0);
                 content.Children.Add(label);
             }
             btn.Content = content;
@@ -123,32 +105,23 @@ public partial class MainWindow
             parent.Children.Add(btn);
         }
         Group(Nav,T("General"));
-        Link(Nav,"Home",T("Home"),"\uE80F");
-        Link(Nav,"Changelog",T("Release notes"),"\uE8A5");
-        Group(Nav,T("Play"));
-        if (!p.Compact) Link(Nav,"",T("Launch"),"\uE768",click:()=>{launchOpen=!launchOpen;Go(page);});
-        if (launchOpen || p.Compact)
-        {
-            Link(Nav,"Launch",T("Larp Based"),"\uE768",true);
-            Link(Nav,"Versions",T("Versions"),"\uE896",true);
-        }
+        Link(Nav,"Home",T("Home"),"\uf015");
+        Link(Nav,"Launch",T("Launch"),"\uf04b");
         Group(Nav,T("Library"));
-        Link(Nav,"Saves",T("Saves"),"\uE74E");
-        Link(Nav,"Backup",T("Save Backup"),"\uE81C");
-        Link(Nav,"Mods",T("Mods"),"\uE74C");
-        Link(Nav,"Folders",T("Folders"),"\uE8B7");
-        Link(Nav,"Tools",T("Tools"),"\uE90F");
-        Link(Nav,"Game",T("Game settings"),"\uE7F4");
-        Link(Nav,"Keys",T("Keys & mouse"),"\uE765");
-        Group(Footer,T("More"));
-        Link(Footer,"Downloads",T("Downloads"),"\uE896");
-        Link(Footer,"Settings",T("Settings"),"\uE713");
-        var quit = IconButton("\uE7E8",T("Exit"),Close); quit.Background = Brushes.Transparent;
+        Link(Nav,"Mods",T("Mods"),"\uf12e");
+        Link(Nav,"Saves",T("Saves"),"\uf0c7");
+        Link(Nav,"Multiplayer",T("Multiplayer"),"\uf500");
+        Group(Nav,T("More"));
+        Link(Nav,"Downloads",T("Downloads"),"\uf019");
+        Link(Nav,"Changelog",T("Changelog"),"\uf15c");
+        Link(Nav,"Tools",T("Tools"),"\uf7d9");
+        Link(Footer,"Settings",T("Settings"),"\uf013");
+        var quit = IconButton("\uf011",T("Exit"),Close); quit.Background = Brushes.Transparent;
         var github = ActionLink("GitHub  ↗", () => Open("https://github.com/samudinnye/MelonLauncher"));
         var language = Btn("◎   "+p.Language.ToUpperInvariant(),()=>Go("Settings"));
         language.Tag="pill"; language.Padding=new(12,4,12,4);
         Footer.Children.Add(new Border { Child = p.Compact ? quit : Split(Row(github,language),quit), BorderBrush=B("Edge"),
             BorderThickness=new(0,1,0,0), Padding=new(0,9,0,4), Margin=new(0,9,0,0) });
-        if (route is "Keys" or "Tools" or "Downloads" or "Changelog" or "Versions" or "Welcome") Add(Heading(name));
+        if (route is "Keys" or "Tools" or "Downloads" or "Changelog" or "Welcome") Add(Heading(name));
     }
 }

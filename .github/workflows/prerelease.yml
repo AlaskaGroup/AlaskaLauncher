@@ -62,6 +62,16 @@ jobs:
             artifacts/SHA256SUMS.txt
           if-no-files-found: error
           retention-days: 30
+      - name: Capture the launcher with a test profile
+        shell: pwsh
+        env:
+          MELON_CAPTURE_HOME: '1'
+        run: |
+          dotnet build src/MelonLauncher -c Release -p:VisualCheck=true -o artifacts/visual
+          if ($LASTEXITCODE) { throw 'Visual build failed' }
+          $app = Start-Process artifacts/visual/MelonLauncher.exe -PassThru -Wait
+          if ($app.ExitCode -or !(Test-Path artifacts/Home-hu.jpg)) { throw 'Capture failed' }
+          Copy-Item artifacts/Home-hu.jpg artifacts/MelonLauncher.jpg
       - name: Stage private prerelease for review
         shell: pwsh
         env:
@@ -71,8 +81,8 @@ jobs:
           $tag = $env:GITHUB_REF_NAME.Split('-')[-1]
           $draft = gh api "repos/$env:GITHUB_REPOSITORY/releases" --jq ".[] | select(.tag_name == `"$tag`" and .draft == true) | .target_commitish"
           if ($draft -and $draft -eq $env:GITHUB_SHA) {
-            $result = gh release upload $tag $package artifacts/SHA256SUMS.txt 2>&1
+            $result = gh release upload $tag $package artifacts/SHA256SUMS.txt artifacts/MelonLauncher.jpg src/MelonLauncher/Assets/MelonLauncher-Discord.png 2>&1
           } else {
-            $result = gh release create $tag --target $env:GITHUB_SHA --draft --prerelease --title "MelonLauncher $tag – Windows x64" --notes-file docs/RELEASE.md $package artifacts/SHA256SUMS.txt 2>&1
+            $result = gh release create $tag --target $env:GITHUB_SHA --draft --prerelease --title "MelonLauncher $tag – Windows x64" --notes-file docs/RELEASE.md $package artifacts/SHA256SUMS.txt artifacts/MelonLauncher.jpg src/MelonLauncher/Assets/MelonLauncher-Discord.png 2>&1
           }
           if ($LASTEXITCODE) { Write-Output "::error::$result"; throw 'Could not stage release' }

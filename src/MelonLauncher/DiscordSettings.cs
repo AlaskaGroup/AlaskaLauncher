@@ -54,7 +54,7 @@ public partial class MainWindow
         }
         Render();
         var panel = Stack(
-            Option("\uE8F2", "Discord Rich Presence", indicator,
+            Option("\uf4ad", "Discord Rich Presence", indicator,
                 T("Share launcher or game activity and elapsed time with Discord.")),
             status,
             Txt(T("Enable activity sharing in the Discord desktop app."), 12, "Soft"));

@@ -16,7 +16,7 @@
   <ItemGroup><EmbeddedResource Include="runtimes.json" LogicalName="Data/runtimes.json" /></ItemGroup>
   <ItemGroup>
     <PackageReference Include="Markdig" Version="1.6.0" />
-    <Content Include="lang/*.json;OFL.txt;Markdig-LICENSE.txt" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="lang/*.json;OFL.txt;FontAwesome-LICENSE.txt;Markdig-LICENSE.txt" CopyToOutputDirectory="PreserveNewest" />
     <EmbeddedResource Include="lang/*.json" LogicalName="lang/%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>

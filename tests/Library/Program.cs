@@ -42,7 +42,7 @@ try
     Check(migrated is { Language:"de", Classic:true, Compact:false }, "start 0.1.2 in classic layout");
     migrated.Classic = false; migrated.Compact = true;
     Preferences.Write(config,migrated);
-    Check(Preferences.Load(config) is { Language:"de", Classic:false, Compact:true }, "remember modern layout");
+    Check(Preferences.Load(config) is { Language:"de", Classic:true, Compact:true }, "migrate modern layout and preserve collapsed sidebar");
     File.WriteAllText(config, """{"Language":"fr"}""");
     Check(Preferences.Load(config).Language == "en", "unsupported language fallback");
     var languages = new LanguageCatalog();

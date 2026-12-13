@@ -47,8 +47,12 @@ public partial class MainWindow
         Directory.CreateDirectory(Data);
         File.WriteAllText(Path.Combine(Data,"settings.ini"),
             "[picture]\nresolution=1920x1080\nupscaler_mode=balanced\nmotion_blur=off\ntexture_detail=full\ngamma=15\nsync_interval=1\nexposure=default");
-        using var doc = JsonDocument.Parse(File.ReadAllText(Output("catalog.json")));
-        feed = PortwatchCatalog.Parse(doc.RootElement,default);
+        bool capture = Environment.GetEnvironmentVariable("MELON_CAPTURE_HOME") == "1";
+        if (!capture)
+        {
+            using var doc = JsonDocument.Parse(File.ReadAllText(Output("catalog.json")));
+            feed = PortwatchCatalog.Parse(doc.RootElement,default);
+        }
         Loaded += (_,_) => Dispatcher.InvokeAsync(async () =>
         {
             try
@@ -57,15 +61,21 @@ public partial class MainWindow
                 Content = null;
                 Content = new Viewbox { Child = Shell, Stretch = Stretch.Uniform };
                 var seen = new HashSet<string>();
-                foreach (var language in new[]{"en","de","hu"})
+                foreach (var language in capture ? new[]{"hu"} : new[]{"en","de","hu"})
                 {
                     p.Language = language;
                     Shell.Width = language == "de" ? 1100 : 1600; Shell.Height = language == "de" ? 700 : 900;
-                    foreach (var route in new[]{"Game","Mods","Notes","Home","Settings","Folders","Saves","Launch","Catalog","Discord","ModernDiscord"})
+                    foreach (var route in capture ? new[]{"Home"} : new[]{"Game","Mods","Notes","Home","Settings","Saves","Launch","Tools","Discord","Compact"})
                     {
-                        p.Classic = route != "ModernDiscord";
-                        p.Compact = !p.Classic;
-                        Go(route switch { "Notes" => "Versions", "Discord" or "ModernDiscord" => "Settings", _ => route });
+                        Splash.Visibility = Visibility.Collapsed;
+                        p.Compact = route == "Compact";
+                        Go(route switch { "Notes" => "Changelog", "Discord" => "Settings", "Compact" => "Home", _ => route });
+                        if (Nav.Children.OfType<Button>().Count() != 8)
+                            throw new InvalidOperationException("Unexpected sidebar count");
+                        if (route == "Mods" && !Descendants<Button>(Body).Any(b => Equals(b.Content,T("Delete"))))
+                            throw new InvalidOperationException("Missing mod actions");
+                        if (route == "Saves" && Descendants<TextBlock>(Body).Count(t=>t.Text==T("Empty slot")) != 16)
+                            throw new InvalidOperationException("Missing empty save slots");
                         if (route == "Notes")
                         {
                             var notes = Notes("## LarpCity v1.3.1\n\n> - **Windows** with `FULL.zip`\n> - *Linux*\n\n### Shader cache impact\n\n- **From 1.3.0** update [here](https://github.com/larpcity/larp).");
@@ -78,7 +88,7 @@ public partial class MainWindow
                         if (Shell.ActualWidth != Shell.Width || Shell.ActualHeight != Shell.Height ||
                             Nav.Children.Count == 0 || Body.Children.Count == 0 || Body.ActualHeight == 0)
                             throw new InvalidOperationException($"Unexpected layout {route} {language} {Shell.RenderSize}");
-                        if (route is "Discord" or "ModernDiscord") await VerifyDiscordPanel();
+                        if (route == "Discord") await VerifyDiscordPanel();
                         var bmp = new RenderTargetBitmap((int)Shell.ActualWidth,(int)Shell.ActualHeight,96,96,PixelFormats.Pbgra32);
                         bmp.Render(Shell);
                         var jpg = new JpegBitmapEncoder { QualityLevel = 91 };

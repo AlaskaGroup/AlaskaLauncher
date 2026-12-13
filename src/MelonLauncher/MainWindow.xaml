@@ -4,35 +4,14 @@
     <WindowChrome.WindowChrome><WindowChrome CaptionHeight="34" ResizeBorderThickness="6" GlassFrameThickness="0" CornerRadius="0" UseAeroCaptionButtons="False"/></WindowChrome.WindowChrome>
     <Grid x:Name="Shell">
         <Grid.ColumnDefinitions><ColumnDefinition x:Name="RailWidth" Width="72"/><ColumnDefinition/></Grid.ColumnDefinitions>
-        <Rectangle x:Name="Glow" Grid.Column="1" IsHitTestVisible="False">
-            <Rectangle.Fill><RadialGradientBrush Center="0.74,0.19" GradientOrigin="0.74,0.19" RadiusX=".65" RadiusY=".8">
-                <GradientStop Color="#35352C" Offset="0"/><GradientStop Color="#221019" Offset=".44"/><GradientStop Color="#090710" Offset="1"/>
-            </RadialGradientBrush></Rectangle.Fill>
-        </Rectangle>
         <Border x:Name="Rail" Background="{StaticResource Rail}" BorderBrush="{StaticResource Edge}" BorderThickness="0,0,1,0">
             <DockPanel x:Name="RailBody" Margin="7,0">
-                <StackPanel x:Name="LogoLine" DockPanel.Dock="Top" Orientation="Horizontal" Height="67" Margin="8,0,0,0">
-                    <Image Source="Assets/logo.png" Width="40"/>
-                    <TextBlock x:Name="Brand" FontWeight="Bold" FontSize="18" Margin="7,0" VerticalAlignment="Center">Melon<Run Foreground="{StaticResource Mint}">Launcher</Run></TextBlock>
-                </StackPanel>
                 <StackPanel x:Name="Identity" DockPanel.Dock="Top"/>
                 <StackPanel DockPanel.Dock="Bottom" x:Name="Footer" Margin="0,8"/>
                 <ScrollViewer VerticalScrollBarVisibility="Hidden"><StackPanel x:Name="Nav"/></ScrollViewer>
             </DockPanel>
         </Border>
         <DockPanel Grid.Column="1" x:Name="Pages">
-            <DockPanel x:Name="ModernHeader" DockPanel.Dock="Top" Height="62" Margin="24,0,8,0">
-                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" WindowChrome.IsHitTestVisibleInChrome="True">
-                    <TextBlock x:Name="Activity" MaxWidth="110" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Foreground="{StaticResource Mint}" Margin="0,0,20,0"/>
-                    <Button x:Name="Profile" Tag="pill" Padding="14,5" Click="Account" Background="{StaticResource Panel}"/>
-                    <Button Content="&#xE921;" Click="Minimize" Padding="9" Margin="0" Background="Transparent" FontFamily="Segoe MDL2 Assets"/>
-                    <Button Content="&#xE922;" Click="Maximize" Padding="9" Margin="0" Background="Transparent" FontFamily="Segoe MDL2 Assets"/>
-                    <Button Content="&#xE8BB;" Click="Quit" Padding="9" Margin="0" Background="Transparent" FontFamily="Segoe MDL2 Assets"/>
-                </StackPanel>
-                <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left" VerticalAlignment="Center" WindowChrome.IsHitTestVisibleInChrome="True">
-                    <StackPanel Orientation="Horizontal" x:Name="Tabs"/>
-                </Viewbox>
-            </DockPanel>
             <Border x:Name="StatusBar" Visibility="Collapsed" DockPanel.Dock="Bottom" Background="{StaticResource Panel}" Padding="26,8">
                 <TextBlock x:Name="Status" TextTrimming="CharacterEllipsis" Foreground="{StaticResource Soft}"/>
             </Border>
@@ -40,9 +19,9 @@
                 <StackPanel x:Name="Body"/>
             </ScrollViewer>
         </DockPanel>
-        <Border x:Name="TitleBar" Grid.ColumnSpan="2" VerticalAlignment="Top" Height="38" Background="#121217" BorderBrush="#2A2A30" BorderThickness="0,0,0,1">
+        <Border x:Name="TitleBar" Grid.ColumnSpan="2" VerticalAlignment="Top" Height="38" Background="#091428" BorderBrush="#1F3550" BorderThickness="0,0,0,1">
             <Grid>
-                <TextBlock x:Name="ClassicActivity" Text="{Binding Text,ElementName=Activity}" Foreground="#2BB9FF" FontSize="12" Margin="16,0" VerticalAlignment="Center" HorizontalAlignment="Left" MaxWidth="240" TextTrimming="CharacterEllipsis"/>
+                <TextBlock x:Name="Activity" Foreground="#2BB9FF" FontSize="12" Margin="16,0" VerticalAlignment="Center" HorizontalAlignment="Left" MaxWidth="240" TextTrimming="CharacterEllipsis"/>
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
                     <Image Source="Assets/logo.png" Width="18" Margin="0,0,8,0"/>
                     <TextBlock Text="MelonLauncher" FontWeight="SemiBold" FontSize="12"/>
@@ -53,15 +32,34 @@
                         <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
                             <Setter Property="Width" Value="46"/><Setter Property="FontSize" Value="11"/>
                             <Setter Property="Margin" Value="0"/><Setter Property="Padding" Value="0"/>
-                            <Setter Property="FontFamily" Value="Segoe MDL2 Assets"/>
+                            <Setter Property="FontFamily" Value="{StaticResource Icons}"/>
                             <Setter Property="Background" Value="Transparent"/>
                         </Style>
                     </StackPanel.Resources>
-                    <Button Content="&#xE921;" Click="Minimize"/>
-                    <Button Content="&#xE922;" Click="Maximize"/>
-                    <Button Content="&#xE8BB;" Click="Quit"/>
+                    <Button Content="&#xF068;" Click="Minimize"/>
+                    <Button Content="&#xF2D0;" Click="Maximize"/>
+                    <Button Content="&#xF00D;" Click="Quit"/>
                 </StackPanel>
             </Grid>
         </Border>
+        <Grid x:Name="Splash" Grid.ColumnSpan="2" Margin="0,38,0,0" Background="#071327">
+            <Image Source="Assets/skyline.jpg" Stretch="UniformToFill" Opacity=".45"/>
+            <Border>
+                <Border.Background>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint=".28,1">
+                        <GradientStop Color="#63104091" Offset="0"/>
+                        <GradientStop Color="#FA040F23" Offset="1"/>
+                    </LinearGradientBrush>
+                </Border.Background>
+            </Border>
+            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                <Ellipse Width="140" Height="140" Stroke="#348CFF" StrokeThickness="2">
+                    <Ellipse.Fill><ImageBrush ImageSource="Assets/MelonLauncher-Discord.png"/></Ellipse.Fill>
+                </Ellipse>
+                <TextBlock FontFamily="{StaticResource DisplayFace}" FontSize="64" FontWeight="Bold">MELON<Run Foreground="{StaticResource Mint}">LAUNCHER</Run></TextBlock>
+                <ProgressBar Height="4" Margin="0,26,0,14" IsIndeterminate="True" Foreground="{StaticResource Mint}" Background="#19395C"/>
+                <TextBlock x:Name="LoadingLabel" HorizontalAlignment="Center"/>
+            </StackPanel>
+        </Grid>
     </Grid>
 </Window>
