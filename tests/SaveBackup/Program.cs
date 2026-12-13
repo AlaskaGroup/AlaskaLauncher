@@ -10,15 +10,26 @@ static void Check(bool ok, string description)
     Console.WriteLine("ok   " + description);
 }
 
-var repo = AppContext.BaseDirectory;
-while (!Directory.Exists(Path.Combine(repo, "saves")) || !File.Exists(Path.Combine(repo, "saves", "index.json")))
-    repo = Path.GetDirectoryName(repo) ?? throw new DirectoryNotFoundException("saves/ of the repository");
-var samples = Path.Combine(repo, "saves");
 var work = Path.Combine(Path.GetTempPath(), "SaveBackupTest-" + Guid.NewGuid().ToString("N")[..8]);
 Directory.CreateDirectory(work);
 
 try
 {
+    var samples = Directory.CreateDirectory(Path.Combine(work, "fixtures")).FullName;
+    foreach (var percent in new[]{ 1,20,50,70,100 })
+    {
+        var name = percent == 1 ? "Chapter 1 - Jason House.zip" : $"%{percent} Story.zip";
+        using var archive = ZipFile.Open(Path.Combine(samples, name), ZipArchiveMode.Create);
+        for (int i=10;i<=15;i++)
+        {
+            var bytes = new byte[296];
+            BitConverter.GetBytes(new DateTimeOffset(2026,12,1,0,37,i+1,TimeSpan.Zero).ToUnixTimeSeconds()).CopyTo(bytes,16);
+            BitConverter.GetBytes((uint)(uint.MaxValue * (percent/100d))).CopyTo(bytes,24);
+            System.Text.Encoding.Unicode.GetBytes(i==15 ? "(Autosave) The End of the Road" : "Earlier").CopyTo(bytes,36);
+            using var output = archive.CreateEntry($"saves/user/profile/SARC{i:D4}/v1/1").Open();
+            output.Write(bytes);
+        }
+    }
     // Unpack a sample zip's saves/ folder the way a runner has it.
     string Unpack(string name)
     {

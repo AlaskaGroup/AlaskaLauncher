@@ -117,7 +117,7 @@ try
         "scripts/stream:bad.luau", "C:/out.luau", "/out.luau", "scripts/NUL.luau", "mods/link.asi", "mods/fake.dll",
         "install.cmd", "scripts/test.luau", "mods/test.exe", "plugins/mod.asi" }) Bad(path, script);
     File.WriteAllText(Path.Combine(bin, "vise.ini"), "");
-    Bad("test.asi", File.ReadAllBytes(Path.Combine(Environment.SystemDirectory, "version.dll")));
+    Bad("test.asi", File.ReadAllBytes(OperatingSystem.IsWindows() ? Path.Combine(Environment.SystemDirectory, "version.dll") : typeof(PortwatchClient).Assembly.Location));
     File.WriteAllText(Path.Combine(bin, "vise_core.dll"), "fixture");
     var plugins = Directory.CreateDirectory(Path.Combine(bin, "plugins")).FullName;
     File.WriteAllText(Path.Combine(plugins, "vise-luau.asi"), "");
@@ -148,7 +148,9 @@ try
     Check(File.ReadAllText(target) == "player copy", "Existing file was changed.");
 
     // A local Windows library is a valid x64 PE fixture. It is copied as data and never loaded.
-    var library = File.ReadAllBytes(Path.Combine(Environment.SystemDirectory, "version.dll"));
+    var library = File.ReadAllBytes(OperatingSystem.IsWindows() ? Path.Combine(Environment.SystemDirectory, "version.dll") : typeof(PortwatchClient).Assembly.Location);
+    // Build a PE DLL fixture in memory from the x64 test executable on non-Windows hosts.
+    if (!OperatingSystem.IsWindows()) library[BitConverter.ToInt32(library,60)+23] |= 0x20;
     foreach (var path in new[] { "src/build.dll", "unrelated/tool.dll", "bin/proxy.dll", "hid.dll", "scripts/misplaced.dll",
         "plugins/misplaced.dll", "mods/inner/dependency.dll", "mods/xinput1_4.dll" }) Bad(path, library);
     Bad("mods/script.luau", script);
