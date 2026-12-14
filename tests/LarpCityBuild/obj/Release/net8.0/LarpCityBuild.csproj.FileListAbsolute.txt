@@ -1,0 +1,14 @@
+C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\tests\LarpCityBuild\bin\Release\net8.0\LarpCityBuild.exe
+C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\tests\LarpCityBuild\bin\Release\net8.0\LarpCityBuild.deps.json
+C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\tests\LarpCityBuild\bin\Release\net8.0\LarpCityBuild.runtimeconfig.json
+C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\tests\LarpCityBuild\bin\Release\net8.0\LarpCityBuild.dll
+C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\tests\LarpCityBuild\bin\Release\net8.0\LarpCityBuild.pdb
+C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\tests\LarpCityBuild\obj\Release\net8.0\LarpCityBuild.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\tests\LarpCityBuild\obj\Release\net8.0\LarpCityBuild.AssemblyInfoInputs.cache
+C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\tests\LarpCityBuild\obj\Release\net8.0\LarpCityBuild.AssemblyInfo.cs
+C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\tests\LarpCityBuild\obj\Release\net8.0\LarpCityBuild.csproj.CoreCompileInputs.cache
+C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\tests\LarpCityBuild\obj\Release\net8.0\LarpCityBuild.dll
+C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\tests\LarpCityBuild\obj\Release\net8.0\refint\LarpCityBuild.dll
+C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\tests\LarpCityBuild\obj\Release\net8.0\LarpCityBuild.pdb
+C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\tests\LarpCityBuild\obj\Release\net8.0\LarpCityBuild.genruntimeconfig.cache
+C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\tests\LarpCityBuild\obj\Release\net8.0\ref\LarpCityBuild.dll

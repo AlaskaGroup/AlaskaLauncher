@@ -1,0 +1,14 @@
+C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\tests\LarpAchievements\bin\Release\net8.0\LarpAchievements.exe
+C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\tests\LarpAchievements\bin\Release\net8.0\LarpAchievements.deps.json
+C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\tests\LarpAchievements\bin\Release\net8.0\LarpAchievements.runtimeconfig.json
+C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\tests\LarpAchievements\bin\Release\net8.0\LarpAchievements.dll
+C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\tests\LarpAchievements\bin\Release\net8.0\LarpAchievements.pdb
+C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\tests\LarpAchievements\obj\Release\net8.0\LarpAchievements.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\tests\LarpAchievements\obj\Release\net8.0\LarpAchievements.AssemblyInfoInputs.cache
+C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\tests\LarpAchievements\obj\Release\net8.0\LarpAchievements.AssemblyInfo.cs
+C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\tests\LarpAchievements\obj\Release\net8.0\LarpAchievements.csproj.CoreCompileInputs.cache
+C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\tests\LarpAchievements\obj\Release\net8.0\LarpAchievements.dll
+C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\tests\LarpAchievements\obj\Release\net8.0\refint\LarpAchievements.dll
+C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\tests\LarpAchievements\obj\Release\net8.0\LarpAchievements.pdb
+C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\tests\LarpAchievements\obj\Release\net8.0\LarpAchievements.genruntimeconfig.cache
+C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\tests\LarpAchievements\obj\Release\net8.0\ref\LarpAchievements.dll

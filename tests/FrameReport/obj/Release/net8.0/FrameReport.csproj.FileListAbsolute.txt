@@ -1,0 +1,14 @@
+C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\tests\FrameReport\bin\Release\net8.0\PresentMon.TestCapture.exe
+C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\tests\FrameReport\bin\Release\net8.0\PresentMon.TestCapture.deps.json
+C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\tests\FrameReport\bin\Release\net8.0\PresentMon.TestCapture.runtimeconfig.json
+C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\tests\FrameReport\bin\Release\net8.0\PresentMon.TestCapture.dll
+C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\tests\FrameReport\bin\Release\net8.0\PresentMon.TestCapture.pdb
+C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\tests\FrameReport\obj\Release\net8.0\FrameReport.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\tests\FrameReport\obj\Release\net8.0\FrameReport.AssemblyInfoInputs.cache
+C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\tests\FrameReport\obj\Release\net8.0\FrameReport.AssemblyInfo.cs
+C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\tests\FrameReport\obj\Release\net8.0\FrameReport.csproj.CoreCompileInputs.cache
+C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\tests\FrameReport\obj\Release\net8.0\PresentMon.TestCapture.dll
+C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\tests\FrameReport\obj\Release\net8.0\refint\PresentMon.TestCapture.dll
+C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\tests\FrameReport\obj\Release\net8.0\PresentMon.TestCapture.pdb
+C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\tests\FrameReport\obj\Release\net8.0\FrameReport.genruntimeconfig.cache
+C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\tests\FrameReport\obj\Release\net8.0\ref\PresentMon.TestCapture.dll

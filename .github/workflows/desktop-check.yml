@@ -1,0 +1,35 @@
+name: Desktop check
+on:
+  push:
+    branches: ['development/alaskalauncher-v0.1.*']
+permissions:
+  contents: read
+jobs:
+  desktop:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Render isolated WPF fixtures
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory artifacts | Out-Null
+          Invoke-WebRequest https://raw.githubusercontent.com/4lwayz/portwatch-vi/main/data/mods.json -OutFile artifacts/catalog.json
+          dotnet build src/AlaskaLauncher -c Release -p:VisualCheck=true -o artifacts/visual
+          if ($LASTEXITCODE) { throw 'Build failed' }
+          $app = Start-Process artifacts/visual/AlaskaLauncher.exe -PassThru -Wait
+          if (Test-Path artifacts/failure.txt) { Write-Output "::error::$(Get-Content artifacts/failure.txt -First 1)" }
+          if ($app.ExitCode -or !(Test-Path artifacts/Home-en.jpg)) { throw "Rendering failed $($app.ExitCode)" }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: desktop
+          path: |
+            artifacts/*.jpg
+            artifacts/*.txt
+          retention-days: 3

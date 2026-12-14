@@ -1,0 +1,14 @@
+C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\tests\VerifiedZip\bin\Release\net8.0\VerifiedZip.exe
+C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\tests\VerifiedZip\bin\Release\net8.0\VerifiedZip.deps.json
+C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\tests\VerifiedZip\bin\Release\net8.0\VerifiedZip.runtimeconfig.json
+C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\tests\VerifiedZip\bin\Release\net8.0\VerifiedZip.dll
+C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\tests\VerifiedZip\bin\Release\net8.0\VerifiedZip.pdb
+C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\tests\VerifiedZip\obj\Release\net8.0\VerifiedZip.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\tests\VerifiedZip\obj\Release\net8.0\VerifiedZip.AssemblyInfoInputs.cache
+C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\tests\VerifiedZip\obj\Release\net8.0\VerifiedZip.AssemblyInfo.cs
+C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\tests\VerifiedZip\obj\Release\net8.0\VerifiedZip.csproj.CoreCompileInputs.cache
+C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\tests\VerifiedZip\obj\Release\net8.0\VerifiedZip.dll
+C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\tests\VerifiedZip\obj\Release\net8.0\refint\VerifiedZip.dll
+C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\tests\VerifiedZip\obj\Release\net8.0\VerifiedZip.pdb
+C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\tests\VerifiedZip\obj\Release\net8.0\VerifiedZip.genruntimeconfig.cache
+C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\tests\VerifiedZip\obj\Release\net8.0\ref\VerifiedZip.dll

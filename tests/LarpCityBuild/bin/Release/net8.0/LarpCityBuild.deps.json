@@ -1,0 +1,23 @@
+{
+  "runtimeTarget": {
+    "name": ".NETCoreApp,Version=v8.0",
+    "signature": ""
+  },
+  "compilationOptions": {},
+  "targets": {
+    ".NETCoreApp,Version=v8.0": {
+      "LarpCityBuild/0.1.12": {
+        "runtime": {
+          "LarpCityBuild.dll": {}
+        }
+      }
+    }
+  },
+  "libraries": {
+    "LarpCityBuild/0.1.12": {
+      "type": "project",
+      "serviceable": false,
+      "sha512": ""
+    }
+  }
+}

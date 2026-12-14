@@ -1,0 +1,14 @@
+C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\tests\SaveBackup\bin\Release\net8.0\SaveBackup.exe
+C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\tests\SaveBackup\bin\Release\net8.0\SaveBackup.deps.json
+C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\tests\SaveBackup\bin\Release\net8.0\SaveBackup.runtimeconfig.json
+C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\tests\SaveBackup\bin\Release\net8.0\SaveBackup.dll
+C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\tests\SaveBackup\bin\Release\net8.0\SaveBackup.pdb
+C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\tests\SaveBackup\obj\Release\net8.0\SaveBackup.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\tests\SaveBackup\obj\Release\net8.0\SaveBackup.AssemblyInfoInputs.cache
+C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\tests\SaveBackup\obj\Release\net8.0\SaveBackup.AssemblyInfo.cs
+C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\tests\SaveBackup\obj\Release\net8.0\SaveBackup.csproj.CoreCompileInputs.cache
+C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\tests\SaveBackup\obj\Release\net8.0\SaveBackup.dll
+C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\tests\SaveBackup\obj\Release\net8.0\refint\SaveBackup.dll
+C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\tests\SaveBackup\obj\Release\net8.0\SaveBackup.pdb
+C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\tests\SaveBackup\obj\Release\net8.0\SaveBackup.genruntimeconfig.cache
+C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\tests\SaveBackup\obj\Release\net8.0\ref\SaveBackup.dll

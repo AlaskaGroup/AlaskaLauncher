@@ -1,0 +1,23 @@
+{
+  "runtimeTarget": {
+    "name": ".NETCoreApp,Version=v8.0",
+    "signature": ""
+  },
+  "compilationOptions": {},
+  "targets": {
+    ".NETCoreApp,Version=v8.0": {
+      "GameFinder/0.1.12": {
+        "runtime": {
+          "GameFinder.dll": {}
+        }
+      }
+    }
+  },
+  "libraries": {
+    "GameFinder/0.1.12": {
+      "type": "project",
+      "serviceable": false,
+      "sha512": ""
+    }
+  }
+}

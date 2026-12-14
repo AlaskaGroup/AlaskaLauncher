@@ -1,0 +1,93 @@
+<Application x:Class="AlaskaLauncher.App" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+<Application.Resources>
+<ResourceDictionary>
+    <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="Icons.xaml"/>
+    </ResourceDictionary.MergedDictionaries>
+    <SolidColorBrush x:Key="Ground" Color="#10141B"/>
+    <SolidColorBrush x:Key="Primary" Color="#4058FA"/>
+    <SolidColorBrush x:Key="Rail" Color="#0A1528"/>
+    <SolidColorBrush x:Key="Panel" Color="#191F28"/>
+    <SolidColorBrush x:Key="Card" Color="#151B24"/>
+    <SolidColorBrush x:Key="Lift" Color="#262D39"/>
+    <SolidColorBrush x:Key="Edge" Color="#303845"/>
+    <SolidColorBrush x:Key="Mint" Color="#94AAFF"/>
+    <SolidColorBrush x:Key="Hover" Color="#738AFF"/>
+    <SolidColorBrush x:Key="Down" Color="#167EE6"/>
+    <SolidColorBrush x:Key="Ink" Color="#F1F3FF"/>
+    <SolidColorBrush x:Key="Soft" Color="#B7BFD2"/>
+    <SolidColorBrush x:Key="Mute" Color="#939CB2"/>
+    <SolidColorBrush x:Key="Good" Color="#32DDA6"/>
+    <SolidColorBrush x:Key="Warn" Color="#FFD059"/>
+    <SolidColorBrush x:Key="Error" Color="#FF6978"/>
+    <SolidColorBrush x:Key="Info" Color="#80B5FF"/>
+    <FontFamily x:Key="DisplayFace">./Assets/#Barlow Condensed</FontFamily>
+    <LinearGradientBrush x:Key="PlayBrush" StartPoint="0,0" EndPoint="1,0">
+        <GradientStop Color="#26CEFF" Offset="0"/><GradientStop Color="#397CFF" Offset="1"/>
+    </LinearGradientBrush>
+    <Style TargetType="Button">
+        <Setter Property="Background" Value="{StaticResource Lift}"/>
+        <Setter Property="BorderBrush" Value="Transparent"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="Foreground" Value="{StaticResource Ink}"/>
+        <Setter Property="Padding" Value="16,10"/>
+        <Setter Property="Margin" Value="0,3,7,3"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="Template">
+            <Setter.Value><ControlTemplate TargetType="Button">
+                <Border x:Name="Tile" CornerRadius="9" Padding="{TemplateBinding Padding}" Background="{TemplateBinding Background}" BorderThickness="{TemplateBinding BorderThickness}" BorderBrush="{TemplateBinding BorderBrush}">
+                    <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"/>
+                </Border>
+                <ControlTemplate.Triggers>
+                    <Trigger Property="Tag" Value="pill"><Setter TargetName="Tile" Property="CornerRadius" Value="20"/></Trigger>
+                    <Trigger Property="Tag" Value="tile"><Setter TargetName="Tile" Property="CornerRadius" Value="14"/></Trigger>
+                    <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Tile" Property="BorderBrush" Value="{StaticResource Hover}"/></Trigger>
+                    <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Tile" Property="BorderBrush" Value="{StaticResource Info}"/></Trigger>
+                    <Trigger Property="IsPressed" Value="True"><Setter TargetName="Tile" Property="Opacity" Value=".68"/></Trigger>
+                    <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Tile" Property="Opacity" Value=".45"/></Trigger>
+                </ControlTemplate.Triggers>
+            </ControlTemplate></Setter.Value></Setter>
+    </Style>
+    <SolidColorBrush x:Key="ScrollThumb" Color="#50586B"/>
+    <Style x:Key="TrackPage" TargetType="RepeatButton">
+        <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="RepeatButton">
+            <Border Background="Transparent"/>
+        </ControlTemplate></Setter.Value></Setter>
+    </Style>
+    <Style TargetType="ScrollBar">
+        <Style.Triggers>
+            <Trigger Property="Orientation" Value="Vertical">
+                <Setter Property="Width" Value="8"/>
+                <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ScrollBar">
+                    <Track x:Name="PART_Track" IsDirectionReversed="True" Orientation="Vertical">
+                        <Track.DecreaseRepeatButton><RepeatButton Command="ScrollBar.PageUpCommand" Style="{StaticResource TrackPage}"/></Track.DecreaseRepeatButton>
+                        <Track.Thumb><Thumb><Thumb.Template><ControlTemplate TargetType="Thumb">
+                            <Border Background="{DynamicResource ScrollThumb}" CornerRadius="2" Width="4" HorizontalAlignment="Right" Margin="0,0,3,0"/>
+                        </ControlTemplate></Thumb.Template></Thumb></Track.Thumb>
+                        <Track.IncreaseRepeatButton><RepeatButton Command="ScrollBar.PageDownCommand" Style="{StaticResource TrackPage}"/></Track.IncreaseRepeatButton>
+                    </Track>
+                </ControlTemplate></Setter.Value></Setter>
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+    <Style TargetType="TextBox">
+        <Setter Property="Foreground" Value="{StaticResource Ink}"/>
+        <Setter Property="Background" Value="{StaticResource Ground}"/>
+        <Setter Property="BorderBrush" Value="{StaticResource Edge}"/>
+        <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="TextBox">
+            <Border x:Name="Box" Background="{TemplateBinding Background}" CornerRadius="10" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1">
+                <ScrollViewer x:Name="PART_ContentHost"/>
+            </Border>
+            <ControlTemplate.Triggers>
+                <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Box" Property="BorderBrush" Value="{StaticResource Mint}"/></Trigger>
+            </ControlTemplate.Triggers>
+        </ControlTemplate></Setter.Value></Setter>
+        <Setter Property="CaretBrush" Value="{StaticResource Mint}"/>
+        <Setter Property="Padding" Value="10,8"/>
+        <Setter Property="Margin" Value="0,4,8,4"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+</ResourceDictionary>
+</Application.Resources>
+</Application>

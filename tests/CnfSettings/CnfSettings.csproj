@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../src/AlaskaLauncher/Services/CnfIni.cs" />
+    <Compile Include="../../src/AlaskaLauncher/Models/CnfSettings.cs" />
+    <Compile Include="../../src/AlaskaLauncher/Models/LarpCityHdr.cs" />
+    <Compile Include="../../src/AlaskaLauncher/Models/LarpCitySettings.cs" />
+    <Compile Include="../../src/AlaskaLauncher/Models/LarpCityBindings.cs" />
+    <Compile Include="../../src/AlaskaLauncher/Models/LarpCityShaderHeap.cs" />
+  </ItemGroup>
+</Project>

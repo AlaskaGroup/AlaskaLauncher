@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>LibraryChecks</AssemblyName>
+    <TargetFramework>net8.0</TargetFramework>
+    <PlatformTarget>x64</PlatformTarget>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="../../src/AlaskaLauncher/lang/*.json" LogicalName="lang/%(Filename)%(Extension)" />
+    <Compile Include="../../src/AlaskaLauncher/Services/*.cs" Exclude="../../src/AlaskaLauncher/Services/CnfIni.cs;../../src/AlaskaLauncher/Services/LarpPhotos.cs" />
+    <Compile Include="../../src/AlaskaLauncher/Models/RunnerLaunchOptions.cs" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,14 @@
+C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\tests\PortwatchMods\bin\Release\net8.0\PortwatchModsChecks.exe
+C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\tests\PortwatchMods\bin\Release\net8.0\PortwatchModsChecks.deps.json
+C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\tests\PortwatchMods\bin\Release\net8.0\PortwatchModsChecks.runtimeconfig.json
+C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\tests\PortwatchMods\bin\Release\net8.0\PortwatchModsChecks.dll
+C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\tests\PortwatchMods\bin\Release\net8.0\PortwatchModsChecks.pdb
+C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\tests\PortwatchMods\obj\Release\net8.0\PortwatchMods.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\tests\PortwatchMods\obj\Release\net8.0\PortwatchMods.AssemblyInfoInputs.cache
+C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\tests\PortwatchMods\obj\Release\net8.0\PortwatchMods.AssemblyInfo.cs
+C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\tests\PortwatchMods\obj\Release\net8.0\PortwatchMods.csproj.CoreCompileInputs.cache
+C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\tests\PortwatchMods\obj\Release\net8.0\PortwatchModsChecks.dll
+C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\tests\PortwatchMods\obj\Release\net8.0\refint\PortwatchModsChecks.dll
+C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\tests\PortwatchMods\obj\Release\net8.0\PortwatchModsChecks.pdb
+C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\tests\PortwatchMods\obj\Release\net8.0\PortwatchMods.genruntimeconfig.cache
+C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\tests\PortwatchMods\obj\Release\net8.0\ref\PortwatchModsChecks.dll

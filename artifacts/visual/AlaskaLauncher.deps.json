@@ -1,0 +1,42 @@
+{
+  "runtimeTarget": {
+    "name": ".NETCoreApp,Version=v8.0/win-x64",
+    "signature": ""
+  },
+  "compilationOptions": {},
+  "targets": {
+    ".NETCoreApp,Version=v8.0": {},
+    ".NETCoreApp,Version=v8.0/win-x64": {
+      "AlaskaLauncher/0.1.10": {
+        "dependencies": {
+          "Markdig": "1.6.0"
+        },
+        "runtime": {
+          "AlaskaLauncher.dll": {}
+        }
+      },
+      "Markdig/1.6.0": {
+        "runtime": {
+          "lib/net8.0/Markdig.dll": {
+            "assemblyVersion": "1.6.0.0",
+            "fileVersion": "1.6.0.0"
+          }
+        }
+      }
+    }
+  },
+  "libraries": {
+    "AlaskaLauncher/0.1.10": {
+      "type": "project",
+      "serviceable": false,
+      "sha512": ""
+    },
+    "Markdig/1.6.0": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-rJEpDfPM8wrfXUgkNejjg2bJN9bciy44uVyRwKUI+92CnSmbaLeJTLPYcCdvgM4RFsKrhs8d2H2hO78yZpMl3g==",
+      "path": "markdig/1.6.0",
+      "hashPath": "markdig.1.6.0.nupkg.sha512"
+    }
+  }
+}
