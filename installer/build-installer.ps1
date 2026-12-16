@@ -84,7 +84,7 @@ try {
         }
     )
     Set-Content -LiteralPath $manifest -Encoding UTF8 -Value $commands
-    & $compiler /V2 "/DVersion=$version" "/DSourceDir=$appDir" "/DOutput=$setup" "/DUninstallFiles=$manifest" (Join-Path $root 'installer\AlaskaLauncher.nsi')
+    & $compiler /V2 /INPUTCHARSET UTF8 "/DVersion=$version" "/DSourceDir=$appDir" "/DOutput=$setup" "/DUninstallFiles=$manifest" (Join-Path $root 'installer\AlaskaLauncher.nsi')
     if ($LASTEXITCODE -or !(Test-Path -LiteralPath $setup)) { throw 'NSIS build failed' }
 
     $outputs = @($setup)
