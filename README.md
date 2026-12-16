@@ -39,7 +39,7 @@ A Windows launcher for GTA VI ports. Install and update **LarpCity**, **Vodka** 
 
 ## Quick start
 
-1. Download the latest **Setup** from [Releases](https://github.com/AlaskaGroup/AlaskaLauncher/releases/latest) and run it. Windows asks for administrator permission. A portable ZIP is available on the same release page: extract it to a writable folder and run `Launcher.exe`.
+1. Download the latest **Setup** from [Releases](https://github.com/AlaskaGroup/AlaskaLauncher/releases/latest) and run it. Windows asks for administrator permission.
 2. Choose your **game folder** and `game_scarlett_master.exe` in the launcher.
 3. Open **Versions**, select a port and install a build, then press **Play**.
 
@@ -97,11 +97,11 @@ AlaskaLauncher checks GitHub Releases after startup. When a newer version is ava
 - **Restart and update** installs it immediately and restarts the launcher.
 - By default the downloaded update is installed automatically when the launcher closes.
 
-Windows asks for administrator permission during installation. Portable copies open the download page instead of replacing themselves. Release publishing is described in the [update guide](updates/README.md).
+Windows asks for administrator permission during installation. Release publishing is described in the [update guide](updates/README.md).
 
-## Data and portable mode
+## Data
 
-At runtime the launcher keeps its data in `%LOCALAPPDATA%\AlaskaLauncher`: configuration, logs, downloads and managed runners. Dropping an empty `portable.flag` next to `AlaskaLauncher.exe` switches it to portable mode, where the data stays beside the executable. The shortcuts start `Launcher.exe`, which locates and starts `AlaskaLauncher.exe`.
+At runtime the launcher keeps its data in `%LOCALAPPDATA%\AlaskaLauncher`: configuration, logs, downloads and managed runners. The shortcuts start `Launcher.exe`, which locates and starts `AlaskaLauncher.exe`.
 
 ---
 

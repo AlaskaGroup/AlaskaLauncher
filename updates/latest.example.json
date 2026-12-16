@@ -8,10 +8,5 @@
     "url": "https://github.com/AlaskaGroup/AlaskaLauncher/releases/download/v0.2.8/AlaskaLauncher-0.2.8-win-x64-Setup.exe",
     "size": 1,
     "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
-  },
-  "portable": {
-    "url": "https://github.com/AlaskaGroup/AlaskaLauncher/releases/download/v0.2.8/AlaskaLauncher-0.2.8-win-x64-Portable.zip",
-    "size": 1,
-    "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
   }
 }

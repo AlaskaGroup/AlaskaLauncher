@@ -13,12 +13,11 @@ A launcher a `latest` release `latest.json` assetjét tölti le.
 2. Futtasd:
 
    ```powershell
-   powershell -NoProfile -ExecutionPolicy Bypass -File installer\build-installer.ps1 -Portable
+   powershell -NoProfile -ExecutionPolicy Bypass -File installer\build-installer.ps1
    ```
 
 3. Az `artifacts` mappában elkészül:
    - `AlaskaLauncher-<verzió>-win-x64-Setup.exe`
-   - `AlaskaLauncher-<verzió>-win-x64-Portable.zip`
    - `latest.json`
 
    A `latest.json` alapból a `v<verzió>` tagre és a
@@ -26,7 +25,7 @@ A launcher a `latest` release `latest.json` assetjét tölti le.
    a `-ReleaseTag` paramétert.
 
 4. A `AlaskaGroup/AlaskaLauncher` repóban hozz létre egy release-t a `v<verzió>` taggel.
-   Töltsd fel a Setupot, a Portable ZIP-et és a `latest.json` fájlt, majd tedd közzé a release-t.
+   Töltsd fel a Setupot és a `latest.json` fájlt, majd tedd közzé a release-t.
    A `latest.json` csak akkor válik elérhetővé a fenti címen, ha a release közzé van téve és
    tartalmazza ezt az assetet.
 
