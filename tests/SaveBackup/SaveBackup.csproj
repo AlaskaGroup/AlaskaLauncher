@@ -8,5 +8,7 @@
   <ItemGroup>
     <Compile Include="../../src/AlaskaLauncher/Services/SaveScanner.cs" />
     <Compile Include="../../src/AlaskaLauncher/Services/SaveBackupStore.cs" />
+    <Compile Include="../../src/AlaskaLauncher/Services/PortPaths.cs" />
+    <Compile Include="../../src/AlaskaLauncher/Services/SaveMigration.cs" />
   </ItemGroup>
 </Project>

@@ -34,6 +34,18 @@ public partial class MainWindow
             Txt(package.name, 16, "Ink", true),
             Txt($"{package.size / 1048576d:N1} MB    ·    {source}", 14, "Soft"),
             destination, path);
+        if (vodka)
+        {
+            var detailList = (StackPanel)details.Child;
+            detailList.Children.Add(Label(T("Vodka requirements")));
+            detailList.Children.Add(Txt(T("Vodka requires the Direct3D 12 Agility SDK. The required and recommended runtimes are installed with it:"), 13, "Soft"));
+            foreach (var component in VodkaRuntimes.Components)
+            {
+                var line = Txt("•   " + component.Label + "   ·   " + T(component.Required ? "Required" : "Recommended"), 13, "Soft");
+                line.Margin = new(0, 1, 0, 1);
+                detailList.Children.Add(line);
+            }
+        }
         var cancel = Btn(T("Cancel"), () => dialog.DialogResult = false);
         cancel.IsCancel = true;
         dialog.Loaded += (_, _) => cancel.Focus();

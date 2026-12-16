@@ -72,7 +72,8 @@ select a ZIP or locate an extracted installation.
 
 Select [Vodka](https://github.com/skuza-oss/vodka/releases) from the port menu for its
 Windows x64 build. The launcher verifies the GitHub SHA-256 digest of `vodka-win64.zip`
-and installs it under `runners/Vodka`. Use the Vodka settings menu for its runtimes.
+and installs it under `runners/Vodka`. The installer also verifies and downloads the
+required and recommended Vodka runtimes beside it.
 The mod manager and automatic save backups are specific to LarpCity.
 
 Select `game_scarlett_master.exe` once. The launcher synchronizes the directory to
@@ -90,6 +91,17 @@ launch the logo stays visible for at least 1.2 seconds unless the runner exits, 
 when the game caption appears or after 15 seconds. The blue arc takes 900 ms to draw
 and holds for 1.5 seconds before repeating. The caption watcher only targets visible
 windows of the launched runner and preserves text following the original name.
+
+The Saves page has a port selector and remembers the chosen port. Refresh, Import and
+Back up use that port's save tree, and the backup history shows each backup's source.
+Migrate copies the whole selected save tree to another installed port after saving a
+backup of the destination's previous saves; the source stays in place. Vodka saves are
+read from its data folder beside the runner when present, otherwise from
+`%LOCALAPPDATA%\larp\data`.
+
+Game settings and Controls share one page through two tabs and a port selector for the
+installed ports. LarpCity files are edited as before; Vodka uses its `settings.ini` and
+its `bindings.ini` controls file.
 
 ## `Launcher.exe`
 
@@ -125,7 +137,7 @@ executable instead.
 
 ## Launcher updates
 
-See [the self-hosting guide](updates/README.md) for the optional HTTPS feed and local JSON check.
+See [the update publishing guide](updates/README.md) for the GitHub Releases feed.
 
 ## Assets
 

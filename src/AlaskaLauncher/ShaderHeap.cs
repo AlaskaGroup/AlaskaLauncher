@@ -10,6 +10,8 @@ public partial class MainWindow
         catch (Exception ex) { Error(ex); return; }
         busy = true;
         string message = NvidiaProfile.Cancelled;
+        var targetMiB = NvidiaProfile.RecommendedHeapMiB(GraphicsMemory.NvidiaMiB());
+        Log("Starting NVIDIA profile check", ConsoleLevel.Start);
         try
         {
             var folder = ManagedRunners.Folder(Root, key);
@@ -26,10 +28,13 @@ public partial class MainWindow
                 if ((File.GetAttributes(exe) & FileAttributes.ReparsePoint) != 0) throw new IOException(exe);
                 return NvidiaProfile.Run(start);
             }
-            message = await NvidiaProfile.Apply(exe, Run,
-                profile => Ask(exe + "\n\n" + T("NVIDIA uses a shared profile for larp.exe. This can affect other installations and all applications using these profiles. Set the shader heap to 2048 MiB?") +
-                    "\n\n" + string.Join(", ", new[] { profile.Profile, "Larp (shader heap)" }.OfType<string>().Distinct())),
-                () => Ask(T("The NVIDIA driver requires administrator rights. Retry the profile change as administrator?") + "\n\n" + exe), T);
+            message = await NvidiaProfile.Apply(exe, targetMiB, Run,
+                profile => Ask(exe + "\n\n" + T("NVIDIA uses a shared profile for larp.exe. This can affect other installations and all applications using these profiles. Set the shader heap to {0} MiB?").Replace("{0}", targetMiB.ToString()) +
+                    "\n\n" + string.Join(", ", new[] { profile.Profile, "Larp (shader heap)" }.OfType<string>().Distinct()), T("NVIDIA shader heap")),
+                () => {
+                    Log("Warning: administrator rights are required for the NVIDIA profile change.", ConsoleLevel.Warn);
+                    return Ask(T("The NVIDIA driver requires administrator rights. Retry the profile change as administrator?") + "\n\n" + exe, T("Administrator rights"));
+                }, T);
         }
         catch (Win32Exception ex) when (ex.NativeErrorCode == 1223) { message = NvidiaProfile.Cancelled; }
         catch (Exception ex) { busy = false; Error(ex); return; }
@@ -39,7 +44,9 @@ public partial class MainWindow
             if (page == "Launch") Go(page);
         }
         Notice(T(message));
+        Log(message == NvidiaProfile.Cancelled ? "Warning: " + T(message) : T(message),
+            message == NvidiaProfile.Cancelled ? ConsoleLevel.Warn : ConsoleLevel.Info);
         if (message != NvidiaProfile.Cancelled)
-            MessageBox.Show(this, T(message), "NVIDIA Shader Heap Fix", MessageBoxButton.OK, MessageBoxImage.Information);
+            Inform(T("NVIDIA Shader Heap Fix"), T(message));
     }
 }

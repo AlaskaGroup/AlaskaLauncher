@@ -1,3 +1,5 @@
+using System.Net.Http;
+
 namespace AlaskaLauncher;
 public partial class MainWindow
 {
@@ -6,13 +8,67 @@ public partial class MainWindow
     LauncherUpdate? available;
     string? updateStatus;
     static string SourceFile => Path.Combine(AppContext.BaseDirectory, "update-source.txt");
-    bool checking;
+    static string UpdateHelperFile => Path.Combine(AppContext.BaseDirectory, "AlaskaLauncher.Updater.exe");
+    bool checking, downloadingUpdate;
+    int updatePercent;
+    string? updateReadyPath, updateReadyVersion;
+    bool updateHandoffStarted;
+
+    static bool IsPortableInstall => File.Exists(Path.Combine(AppContext.BaseDirectory, "portable.flag"));
+
+    static bool IsInstalledCopy
+    {
+        get
+        {
+            try
+            {
+                using var key = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(@"SOFTWARE\AlaskaLauncher");
+                if (key?.GetValue("InstallDir") is not string dir || string.IsNullOrWhiteSpace(dir)) return false;
+                static string Normalize(string path) => Path.GetFullPath(path)
+                    .TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+                return Normalize(dir).Equals(Normalize(AppContext.BaseDirectory), StringComparison.OrdinalIgnoreCase);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException or ArgumentException)
+            {
+                return false;
+            }
+        }
+    }
+
+    bool CanInstallLauncherUpdate => !IsPortableInstall && IsInstalledCopy && File.Exists(UpdateHelperFile);
+
+    static string UpdateSource
+    {
+        get
+        {
+            try
+            {
+                if (File.Exists(SourceFile))
+                {
+                    var source = File.ReadAllText(SourceFile).Trim();
+                    if (source.Length > 0) return source;
+                }
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+            return LauncherUpdate.DefaultFeedUrl;
+        }
+    }
 
     void OnFirstRender(object? sender, EventArgs e)
     {
         ContentRendered -= OnFirstRender;
-        if (p.CheckLauncherUpdates && File.Exists(SourceFile)) CheckLauncher();
+#if !VISUAL_CHECK
+        if (p.CheckLauncherUpdates) _ = CheckLauncherLaterAsync();
+#endif
     }
+
+#if !VISUAL_CHECK
+    async Task CheckLauncherLaterAsync()
+    {
+        await Task.Delay(TimeSpan.FromSeconds(3));
+        if (p.CheckLauncherUpdates) CheckLauncher();
+    }
+#endif
 
     async void CheckLauncher(string? localFile = null)
     {
@@ -22,20 +78,104 @@ public partial class MainWindow
         RefreshUpdateControls();
         try
         {
-            available = localFile != null
-                ? LauncherUpdate.Parse(await File.ReadAllTextAsync(localFile))
-                : await LauncherUpdate.CheckAsync((await File.ReadAllTextAsync(SourceFile)).Trim());
-            updateStatus = available == null ? "No newer stable release found." : null;
+            var current = Version.Parse(ReleaseLine.Current);
+            LauncherUpdate? found;
+            if (localFile != null)
+            {
+                found = LauncherUpdate.Parse(await File.ReadAllTextAsync(localFile), current);
+            }
+            else
+            {
+                var source = UpdateSource;
+                if (LauncherUpdate.IsHttps(source))
+                    found = await LauncherUpdate.CheckAsync(source, current);
+                else if (File.Exists(source))
+                    found = LauncherUpdate.Parse(await File.ReadAllTextAsync(source), current);
+                else
+                    throw new InvalidDataException("Invalid update source.");
+            }
+            available = found;
+            if (found == null)
+            {
+                updateReadyPath = updateReadyVersion = null;
+                updateStatus = "No newer stable release found.";
+            }
+            else
+            {
+                updateStatus = null;
+                if (updateReadyVersion != found.Version)
+                {
+                    updateReadyPath = null;
+                    updateReadyVersion = null;
+                }
+            }
         }
-        catch (Exception ex) when (ex is System.Net.Http.HttpRequestException or OperationCanceledException or JsonException or IOException or InvalidDataException or UnauthorizedAccessException)
+        catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException or JsonException
+            or IOException or InvalidDataException or UnauthorizedAccessException)
         {
             updateStatus = "Update check failed. Check your connection and update source.";
+            Log("Launcher update check failed: " + ex.Message, ConsoleLevel.Warn);
         }
         finally
         {
             checking = false;
             RefreshUpdateControls();
         }
+        if (available is { } item && CanInstallLauncherUpdate && p.DownloadLauncherUpdates)
+            BeginDownload(item);
+    }
+
+    async void BeginDownload(LauncherUpdate item)
+    {
+        if (downloadingUpdate || !CanInstallLauncherUpdate) return;
+        if (available is null || available.Version != item.Version) return;
+        downloadingUpdate = true;
+        updatePercent = 0;
+        updateStatus = null;
+        RefreshUpdateControls();
+        try
+        {
+            var progress = new Progress<int>(value =>
+            {
+                updatePercent = value;
+                RefreshUpdateControls();
+            });
+            var path = await LauncherUpdateDownloader.DownloadAsync(item, Root, progress);
+            updateReadyPath = path;
+            updateReadyVersion = item.Version;
+            Log("Launcher update " + item.Version + " downloaded and verified.", ConsoleLevel.Info);
+        }
+        catch (Exception ex)
+        {
+            updateStatus = "Update download failed.";
+            Log("Launcher update download failed: " + ex.Message, ConsoleLevel.Warn);
+        }
+        finally
+        {
+            downloadingUpdate = false;
+            RefreshUpdateControls();
+        }
+    }
+
+    void AddUpdateActions(WrapPanel target, LauncherUpdate item)
+    {
+        if (CanInstallLauncherUpdate)
+        {
+            if (UpdateIsReady(item))
+                target.Children.Add(Btn(T("Restart and update") + "   ·   v" + item.Version, () => InstallUpdate(item), true));
+            else if (downloadingUpdate)
+                target.Children.Add(Txt(string.Format(T("Downloading update… {0}%"), updatePercent), 13, "Soft"));
+            else
+                target.Children.Add(Btn(T("Update available") + "   ·   v" + item.Version, () => BeginDownload(item), true));
+        }
+        else
+        {
+            var url = IsPortableInstall ? item.Portable?.Url ?? item.Installer?.Url : item.Installer?.Url;
+            if (!string.IsNullOrWhiteSpace(url))
+                target.Children.Add(Btn(T("Update available") + "   ·   v" + item.Version, () => Open(url), true));
+        }
+        if (!string.IsNullOrWhiteSpace(item.NotesUrl))
+            target.Children.Add(Btn(T("Release notes"), () => Open(item.NotesUrl)));
     }
 
     void RefreshUpdateControls()
@@ -44,28 +184,81 @@ public partial class MainWindow
         updateControls?.Children.Clear();
         if (updateControls != null)
         {
-            bool online = File.Exists(SourceFile);
-            if (!online && updateStatus == null && available == null)
-                updateControls.Children.Add(Txt(T("No update source configured."),13,"Soft"));
-            var check = Btn(T(online ? "Check for updates" : "Check local JSON"), () =>
-            {
-                if (online) CheckLauncher();
-                else if (Pick("JSON|*.json") is { } path) CheckLauncher(path);
-            });
-            check.IsEnabled = !checking;
+            var check = Btn(T("Check for updates"), () => CheckLauncher());
+            check.IsEnabled = !checking && !downloadingUpdate;
             updateControls.Children.Add(check);
-            if (updateStatus != null) updateControls.Children.Add(Txt(T(updateStatus),13,"Soft"));
+            if (updateStatus != null) updateControls.Children.Add(Txt(T(updateStatus), 13, "Soft"));
         }
         if (available is not { } item) return;
-        var target = homeUpdate ?? updateControls;
-        target?.Children.Add(Btn(T("Update available") + "   ·   AlaskaLauncher v" + item.Version + "   ↗",
-            () => Open(new Uri(item.Url).AbsoluteUri), true));
+        if (homeUpdate != null) AddUpdateActions(homeUpdate, item);
+        if (updateControls != null) AddUpdateActions(updateControls, item);
     }
+
+    bool UpdateIsReady(LauncherUpdate item) =>
+        updateReadyVersion == item.Version && updateReadyPath != null && File.Exists(updateReadyPath);
+
+    void InstallUpdate(LauncherUpdate item)
+    {
+        try
+        {
+            Edit();
+            if (!CanInstallLauncherUpdate) throw new IOException(T("Automatic update is not available for this copy."));
+            if (!UpdateIsReady(item)) throw new IOException(T("Update is not downloaded yet."));
+            StartUpdateHelper(item, relaunch: true);
+            Close();
+        }
+        catch (Exception ex) { Error(ex); }
+    }
+
+    void StartUpdateHelper(LauncherUpdate item, bool relaunch)
+    {
+        var helperDirectory = Path.Combine(Root, "updates", item.Number.ToString());
+        Directory.CreateDirectory(helperDirectory);
+        var helper = Path.Combine(helperDirectory, "AlaskaLauncher.Updater.exe");
+        File.Copy(UpdateHelperFile, helper, true);
+        var installDir = Path.GetFullPath(AppContext.BaseDirectory)
+            .TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        var launcher = Path.Combine(installDir, "Launcher.exe");
+        if (!File.Exists(launcher)) launcher = Path.Combine(installDir, "AlaskaLauncher.exe");
+        var log = Path.Combine(Root, "logs", "updater.log");
+        var args = string.Join(" ",
+            "--pid " + Environment.ProcessId,
+            "--setup " + Quote(updateReadyPath!),
+            "--install-dir " + Quote(installDir),
+            "--launcher " + Quote(launcher),
+            "--version " + Quote(item.Version),
+            "--sha256 " + Quote(item.InstallerFile.Sha256),
+            "--log " + Quote(log));
+        if (!relaunch) args += " --no-launch";
+        var start = new ProcessStartInfo(helper) { UseShellExecute = true, Arguments = args, WorkingDirectory = helperDirectory };
+        var helperProcess = Process.Start(start) ?? throw new IOException("Could not start the updater.");
+        updateHandoffStarted = true;
+        Log("Launcher update " + item.Version + " handed to the updater. PID " + helperProcess.Id +
+            (relaunch ? "" : " (install on exit)"), ConsoleLevel.Info);
+    }
+
+    bool TryInstallUpdateOnExit()
+    {
+        if (updateHandoffStarted || !p.InstallLauncherUpdates) return false;
+        if (available is not { } item || !CanInstallLauncherUpdate || !UpdateIsReady(item)) return false;
+        try
+        {
+            StartUpdateHelper(item, relaunch: false);
+            return true;
+        }
+        catch (Exception ex)
+        {
+            Log("Could not start launcher update on exit: " + ex.Message, ConsoleLevel.Warn);
+            return false;
+        }
+    }
+
+    static string Quote(string value) => "\"" + value.Replace("\"", "\\\"") + "\"";
 
     void Updates()
     {
         var file = Path.Combine(AppContext.BaseDirectory, "trusted-release.json");
-        if (!File.Exists(file) || File.Exists(Path.Combine(AppContext.BaseDirectory, "portable.flag")))
+        if (!File.Exists(file) || IsPortableInstall)
         {
             return;
         }
@@ -93,6 +286,7 @@ public partial class MainWindow
             Edit(); Save();
             if (!Ask(staged + " ?")) return;
             Process.Start(new ProcessStartInfo(staged) { UseShellExecute = false, WorkingDirectory = Path.GetDirectoryName(staged)!, ArgumentList = { "--after", Environment.ProcessId.ToString() } });
+            updateHandoffStarted = true;
             Close();
         }));
     }

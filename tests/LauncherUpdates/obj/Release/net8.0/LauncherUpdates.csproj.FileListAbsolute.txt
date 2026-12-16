@@ -1,0 +1,15 @@
+C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\tests\LauncherUpdates\bin\Release\net8.0\LauncherUpdates.exe
+C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\tests\LauncherUpdates\bin\Release\net8.0\LauncherUpdates.deps.json
+C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\tests\LauncherUpdates\bin\Release\net8.0\LauncherUpdates.runtimeconfig.json
+C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\tests\LauncherUpdates\bin\Release\net8.0\LauncherUpdates.dll
+C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\tests\LauncherUpdates\bin\Release\net8.0\LauncherUpdates.pdb
+C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\tests\LauncherUpdates\obj\Release\net8.0\LauncherUpdates.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\tests\LauncherUpdates\obj\Release\net8.0\LauncherUpdates.AssemblyInfoInputs.cache
+C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\tests\LauncherUpdates\obj\Release\net8.0\LauncherUpdates.AssemblyInfo.cs
+C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\tests\LauncherUpdates\obj\Release\net8.0\LauncherUpdates.csproj.CoreCompileInputs.cache
+C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\tests\LauncherUpdates\obj\Release\net8.0\LauncherUpdates.sourcelink.json
+C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\tests\LauncherUpdates\obj\Release\net8.0\LauncherUpdates.dll
+C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\tests\LauncherUpdates\obj\Release\net8.0\refint\LauncherUpdates.dll
+C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\tests\LauncherUpdates\obj\Release\net8.0\LauncherUpdates.pdb
+C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\tests\LauncherUpdates\obj\Release\net8.0\LauncherUpdates.genruntimeconfig.cache
+C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\tests\LauncherUpdates\obj\Release\net8.0\ref\LauncherUpdates.dll

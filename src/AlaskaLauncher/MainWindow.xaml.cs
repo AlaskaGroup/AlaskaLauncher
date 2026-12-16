@@ -39,6 +39,7 @@ public partial class MainWindow : Window
         InstallFixture();
 
         // Publish the launcher activity as soon as the process starts, before any navigation.
+        Log("Starting AlaskaLauncher " + ReleaseLine.Current, ConsoleLevel.Start);
         SyncDiscord();
         Width = Math.Clamp(p.Width, MinWidth, Math.Max(MinWidth, SystemParameters.WorkArea.Width));
         Height = Math.Clamp(p.Height, MinHeight, Math.Max(MinHeight, SystemParameters.WorkArea.Height));
@@ -48,6 +49,7 @@ public partial class MainWindow : Window
             if (busy || playing) { e.Cancel = true; Notice(T("Finish the operation or game first.")); return; }
             if (WindowState == WindowState.Normal) { p.Width = Width; p.Height = Height; }
             try { Save(); } catch (Exception ex) { Notice(ex.Message); }
+            TryInstallUpdateOnExit();
         };
         Closed += (_, _) => discord.Dispose();
         Loaded += (_, _) => Go("Home");
@@ -67,11 +69,12 @@ public partial class MainWindow : Window
     void Error(Exception ex)
     {
         TestFailure(ex);
-        Notice(ex is MissingModFileException ? T("Missing mod file") : ex.Message);
+        var message = ex is MissingModFileException ? T("Missing mod file") : ex.Message;
+        Log("Error: " + message, ConsoleLevel.Error);
+        Notice(message);
         try { Directory.CreateDirectory(Root); File.AppendAllText(Path.Combine(Root, "launcher.log"), DateTime.Now + " " + ex + "\n"); } catch (IOException) { }
         ErrorWindow(ex).ShowDialog();
     }
-    bool Ask(string text) => MessageBox.Show(this, text, "AlaskaLauncher", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) == MessageBoxResult.Yes;
     Brush B(string key) => (Brush)FindResource(key);
     TextBlock Txt(string text, double size = 14, string color = "Ink", bool bold = false) => new()
     {
@@ -144,6 +147,8 @@ public partial class MainWindow : Window
             modRefresh = null;
             homeUpdate = updateControls = null;
             entranceTarget = null;
+            consoleLines = null;
+            consoleScroll = null;
             page = to;
             SyncDiscord();
             Nav.Children.Clear(); Footer.Children.Clear(); Body.Children.Clear(); Viewport.ScrollToTop();

@@ -131,14 +131,14 @@ public partial class MainWindow
         }
         var title = route switch
         {
-            "Launch" => "Versions", "AddMods" => "Add mods", "Game" => "Game settings",
-            "Keys" => "Controls", "Welcome" => "Setup", _ => route
+            "Launch" => "Versions", "AddMods" => "Add mods", "Game" or "Keys" => "Game settings",
+            "Welcome" => "Setup", _ => route
         };
         var picture = route switch
         {
-            "Launch" or "Multiplayer" or "Keys" => "wetlands",
+            "Launch" or "Multiplayer" => "wetlands",
             "Changelog" or "AddMods" or "Downloads" or "Settings" => "marina",
-            "Game" or "Tools" => "Vice_City_01.jpg",
+            "Game" or "Keys" or "Tools" => "Vice_City_01.jpg",
             "Saves" => "Leonida_Keys_01.jpg",
             _ => "sunset"
         };
@@ -186,9 +186,10 @@ public partial class MainWindow
         void Link(StackPanel parent,string id,string icon,string? text=null)
         {
             var label = T(text ?? id);
-            var active = route == id || (route=="AddMods" && id=="Mods");
+            var active = route == id || (route=="AddMods" && id=="Mods") || (route=="Keys" && id=="Game");
             var button = Btn("",()=>Go(id));
-            button.ToolTip = label;
+            button.Style = (Style)FindResource("NavButton");
+            if (p.Compact) button.ToolTip = label;
             System.Windows.Automation.AutomationProperties.SetName(button,label);
             button.Background = active ? B("Primary") : Brushes.Transparent;
             button.HorizontalContentAlignment = p.Compact ? HorizontalAlignment.Center : HorizontalAlignment.Stretch;
@@ -221,7 +222,6 @@ public partial class MainWindow
         Link(Nav,"Multiplayer","user-group");
         Divider();
         Link(Nav,"Game","gamepad","Game settings");
-        Link(Nav,"Keys","keyboard","Controls");
         Link(Nav,"Downloads","download");
         Link(Nav,"Tools","screwdriver-wrench");
         Link(Nav,"Changelog","file-lines");

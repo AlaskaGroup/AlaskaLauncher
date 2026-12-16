@@ -40,6 +40,16 @@ try
         Directory.Delete(tmp, true);
         return dir;
     }
+    void CopyDir(string from, string to)
+    {
+        Directory.CreateDirectory(to);
+        foreach (var file in Directory.EnumerateFiles(from, "*", SearchOption.AllDirectories))
+        {
+            var target = Path.Combine(to, Path.GetRelativePath(from, file));
+            Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+            File.Copy(file, target, true);
+        }
+    }
 
     // ---- Scanner ----
     var s20 = SaveScanner.Scan(Unpack("%20 Story.zip"));
@@ -101,6 +111,53 @@ try
     var recovered = store.List();
     Check(recovered.Count == 9 && recovered.All(e => e.Locked && e.Source == "Recovered"), "A lost index is rebuilt from the zips, locked");
     Check(recovered.Any(e => e.Progress == s100.Progress && e.Title == "The End of the Road"), "Recovered backups keep progress and title");
+
+    // ---- Port paths ----
+    var local = Path.Combine(work, "local");
+    Directory.CreateDirectory(local);
+    var vodkaRunner = Path.Combine(work, "VodkaNoData");
+    Directory.CreateDirectory(vodkaRunner);
+    Check(PortPaths.Data("Vodka", vodkaRunner, local) == Path.Combine(local, "larp", "data"),
+        "Vodka without a data folder beside the runner uses LOCALAPPDATA\\larp\\data");
+    var vodkaPortable = Path.Combine(work, "VodkaPortable");
+    Directory.CreateDirectory(Path.Combine(vodkaPortable, "data"));
+    Check(PortPaths.Data("Vodka", vodkaPortable, local) == Path.Combine(vodkaPortable, "data"),
+        "Vodka with a data folder beside the runner uses the portable folder");
+    Check(PortPaths.Data("LarpCity", vodkaRunner, local) == Path.Combine(vodkaRunner, "data"),
+        "LarpCity uses its runner data folder");
+    Check(PortPaths.Saves(Path.Combine(vodkaRunner, "data")) ==
+        Path.Combine(vodkaRunner, "data", PortPaths.TitleId, "saves"), "Saves live under the title id");
+
+    // ---- Save migration ----
+    var migrationSource = Path.Combine(work, "migration-source");
+    CopyDir(s100Dir, migrationSource);
+    var migrationTarget = Path.Combine(work, "migration-target");
+    CopyDir(Path.Combine(work, "src", "%70 Story"), migrationTarget);
+    var migrationStore = new SaveBackupStore(Path.Combine(work, "migration-backups"));
+    SaveMigration.Migrate(migrationSource, migrationTarget, migrationStore, "LarpCity", "Vodka");
+    var migrated = SaveScanner.Scan(migrationTarget);
+    Check(migrated.Slots.Count == s100.Slots.Count && Math.Abs(migrated.Progress - s100.Progress) < 0.000001,
+        "Migration copies all save slots");
+    Check(SaveScanner.Scan(migrationSource).Progress == s100.Progress, "Migration leaves the source saves in place");
+    var beforeMigration = migrationStore.List().Single();
+    Check(beforeMigration.Source == "Vodka" && Math.Abs(beforeMigration.Progress - 0.7) < 0.01,
+        "Migration backs up the target port's previous saves");
+    Check(beforeMigration.Note == "Before migration from LarpCity", "Migration names the source in the backup note");
+    Check(!Directory.EnumerateFileSystemEntries(work).Any(path =>
+            Path.GetFileName(path).StartsWith("migration-target.", StringComparison.Ordinal)),
+        "Migration leaves no temporary folders");
+    static bool Rejected(Action action)
+    {
+        try { action(); return false; }
+        catch (IOException) { return true; }
+    }
+    Check(Rejected(() => SaveMigration.Migrate(migrationTarget, migrationTarget, migrationStore, "Vodka", "LarpCity")),
+        "Migration rejects the same folder as source and target");
+    var emptySource = Path.Combine(work, "migration-empty");
+    Directory.CreateDirectory(emptySource);
+    Check(Rejected(() => SaveMigration.Migrate(emptySource, migrationTarget, migrationStore, "LarpCity", "Vodka")),
+        "Migration rejects a source with no saves");
+    Check(SaveScanner.Scan(migrationTarget).Progress == s100.Progress, "Rejected migrations leave the target untouched");
 
     Console.WriteLine("All save backup checks passed.");
 }

@@ -63,6 +63,17 @@ C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\.tmp-visual\visual\AlaskaLau
 C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\.tmp-visual\visual\AlaskaLauncher.runtimeconfig.json
 C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\.tmp-visual\visual\AlaskaLauncher.dll
 C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\.tmp-visual\visual\AlaskaLauncher.pdb
+C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\.tmp-visual\portable-run\lang\de.json
+C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\.tmp-visual\portable-run\lang\en.json
+C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\.tmp-visual\portable-run\lang\hu.json
+C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\.tmp-visual\portable-run\OFL.txt
+C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\.tmp-visual\portable-run\FontAwesome-LICENSE.txt
+C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\.tmp-visual\portable-run\Markdig-LICENSE.txt
+C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\.tmp-visual\portable-run\AlaskaLauncher.exe
+C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\.tmp-visual\portable-run\AlaskaLauncher.deps.json
+C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\.tmp-visual\portable-run\AlaskaLauncher.runtimeconfig.json
+C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\.tmp-visual\portable-run\AlaskaLauncher.dll
+C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\.tmp-visual\portable-run\AlaskaLauncher.pdb
 C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\src\AlaskaLauncher\bin\Release\net8.0-windows\win-x64\Microsoft.CSharp.dll
 C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\src\AlaskaLauncher\bin\Release\net8.0-windows\win-x64\Microsoft.VisualBasic.Core.dll
 C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\src\AlaskaLauncher\bin\Release\net8.0-windows\win-x64\Microsoft.Win32.Primitives.dll

@@ -85,8 +85,18 @@ public partial class MainWindow
                 ManagedRunners.Sync(folder,p.Game);
                 start = new ProcessStartInfo(Path.Combine(folder,"vodka.exe")) {
                     UseShellExecute=false, CreateNoWindow=true, WorkingDirectory=folder,
+                    RedirectStandardOutput=true, RedirectStandardError=true,
+                    StandardOutputEncoding=System.Text.Encoding.UTF8, StandardErrorEncoding=System.Text.Encoding.UTF8,
                     ArgumentList={"run",GameExe,"--execute","--console","series-s"}
                 };
+                foreach (var (name, path) in new (string Name, string Path)[] {
+                    ("LARP_DLSS_PATH", Path.Combine(folder,"dlss")),
+                    ("LARP_STREAMLINE_DIR", Path.Combine(folder,"streamline")),
+                    ("LARP_MFG_UNLOCKER", Path.Combine(folder,"mfg","MFGUnlocker.dll")),
+                    ("LARP_FSR_PATH", Path.Combine(folder,"fsr")),
+                    ("LARP_XESS_PATH", Path.Combine(folder,"xess")) })
+                    if (Directory.Exists(path) || File.Exists(path)) start.Environment[name]=path;
+                if (File.Exists(Path.Combine(folder,"SDL3.dll"))) start.Environment["LARP_SDL_PATH"]=folder;
                 if (p.Safe) start.Environment["LARP_NO_MODS"]="1";
             }
             else if (victory)
@@ -101,6 +111,8 @@ public partial class MainWindow
                 Directory.CreateDirectory(cacheDir);
                 start = new ProcessStartInfo(Path.Combine(folder,"victory-amd.exe")) {
                     UseShellExecute=false, CreateNoWindow=true, WorkingDirectory=folder,
+                    RedirectStandardOutput=true, RedirectStandardError=true,
+                    StandardOutputEncoding=System.Text.Encoding.UTF8, StandardErrorEncoding=System.Text.Encoding.UTF8,
                     ArgumentList={"run",GameExe,"--execute","--console","series-s"}
                 };
                 start.Environment["BOGDY_GAME_DIR"]=p.Game;
@@ -117,8 +129,41 @@ public partial class MainWindow
                 RequireRunner();
 
                 var menu = Path.Combine(Data, "menu_style.ini");
-                var console = LarpCitySettings.LaunchConsole(Read(menu).LastOrDefault(r => r.Key == "console")?.Value);
-                start = new ProcessStartInfo(Exe) { UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = Runner };
+                var originalMenu = Read(menu);
+                var chosenConsole = originalMenu.LastOrDefault(r => r.Key == "console" && (r.Value is "series-s" or "series-x"))?.Value;
+                var chosenMode = originalMenu.LastOrDefault(r => r.Key == "display_mode" && (r.Value is "windowed" or "borderless"))?.Value;
+                if (!File.Exists(Path.Combine(Data, "settings.ini")))
+                    ApplyFirstRunRecommendations();
+                var afterRecommendations = Read(menu);
+                // LarpCity's proposal may also name a console or window mode. An
+                // earlier launcher choice wins; a missing one follows the proposal.
+                if (chosenConsole != null && afterRecommendations.LastOrDefault(r => r.Key == "console")?.Value != chosenConsole)
+                {
+                    try { LarpCitySettings.SelectLaunchConsole(menu, chosenConsole == "series-s"); }
+                    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+                }
+                if (chosenMode != null && afterRecommendations.LastOrDefault(r => r.Key == "display_mode")?.Value != chosenMode)
+                {
+                    try { LarpCitySettings.SelectLaunchDisplayMode(menu, chosenMode == "borderless"); }
+                    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+                }
+                var savedConsole = chosenConsole ?? afterRecommendations.LastOrDefault(r => r.Key == "console")?.Value;
+                var console = LarpCitySettings.LaunchConsole(savedConsole, GraphicsMemory.DedicatedMiB());
+                if (savedConsole is not ("series-s" or "series-x"))
+                {
+                    try { LarpCitySettings.SelectLaunchConsole(menu, console == "series-s"); }
+                    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+                }
+                var savedMode = chosenMode ?? afterRecommendations.LastOrDefault(r => r.Key == "display_mode")?.Value;
+                var displayMode = LarpCitySettings.LaunchDisplayMode(savedMode);
+                if (savedMode is not ("windowed" or "borderless"))
+                {
+                    try { LarpCitySettings.SelectLaunchDisplayMode(menu, displayMode == "borderless"); }
+                    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+                }
+                start = new ProcessStartInfo(Exe) { UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = Runner,
+                    RedirectStandardOutput = true, RedirectStandardError = true,
+                    StandardOutputEncoding = System.Text.Encoding.UTF8, StandardErrorEncoding = System.Text.Encoding.UTF8 };
                 if (!p.Safe)
                 {
                     var store = ModsStore;
@@ -129,8 +174,12 @@ public partial class MainWindow
                 }
                 if (p.Folder == "" && p.RunnerKey != "") ManagedRunners.Sync(Runner, p.Game);
                 Configure(start, console);
+                start.Environment["LARP_DISPLAY_MODE"] = displayMode;
             }
+            Log("Starting " + PortTitle(port), ConsoleLevel.Start);
             using var process = Process.Start(start) ?? throw new IOException(Exe);
+            var stdout = PumpOutputAsync(process.StandardOutput);
+            var stderr = PumpOutputAsync(process.StandardError);
             playing = true;
             var timer = Stopwatch.StartNew();
             p.Last = DateTime.UtcNow;
@@ -147,9 +196,21 @@ public partial class MainWindow
                 if (logo.IsVisible) logo.Close();
                 SetGameActivity(false);
             }
+            await Task.WhenAny(Task.WhenAll(stdout, stderr), Task.Delay(TimeSpan.FromSeconds(2)));
             p.Seconds += (long)timer.Elapsed.TotalSeconds; Save();
             Notice(PortTitle(port)+"   /   "+process.ExitCode);
-            if (port == "LarpCity" && p.AutoSave && Directory.Exists(Saves)) await Task.Run(() => Backup(false));
+            if (process.ExitCode == 0) Log(PortTitle(port) + " exited with code 0", ConsoleLevel.Info);
+            else Log("Error: " + PortTitle(port) + " exited with code " + process.ExitCode, ConsoleLevel.Error);
+            if (p.AutoSave)
+            {
+                try
+                {
+                    var saves = PortSavesPath(port);
+                    if (Directory.Exists(saves) && SaveScanner.Scan(saves).HasSaves)
+                        await Task.Run(() => Backup(false, port));
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException) { Notice(ex.Message); }
+            }
         }
         catch (Exception ex) { Error(ex); }
         finally { playing = false; Go(page); }
@@ -163,8 +224,9 @@ public partial class MainWindow
         }
         catch (Exception ex) { Error(ex); return; }
         busy = true; transfer = new(); progress = title; Activity.Text = title; Notice(title);
-        try { await run(transfer.Token); progress = title + "   ✓"; }
-        catch (OperationCanceledException) { progress = title + "   ×"; }
+        Log("Starting " + title, ConsoleLevel.Start);
+        try { await run(transfer.Token); progress = title + "   ✓"; Log(title + " completed", ConsoleLevel.Info); }
+        catch (OperationCanceledException) { progress = title + "   ×"; Log("Warning: " + title + " cancelled", ConsoleLevel.Warn); }
         catch (Exception ex) { progress = title + "   /   " + ex.Message; Error(ex); }
         finally
         {

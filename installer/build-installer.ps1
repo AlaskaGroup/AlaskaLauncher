@@ -4,7 +4,9 @@ param(
     [string]$Configuration = 'Release',
     [string]$Runtime = 'win-x64',
     [switch]$Portable,
-    [switch]$NoRestore
+    [switch]$NoRestore,
+    [string]$UpdateBaseUrl = 'https://github.com/AlaskaGroup/AlaskaLauncher',
+    [string]$ReleaseTag = ''
 )
 
 $ErrorActionPreference = 'Stop'
@@ -29,17 +31,18 @@ $compiler = Find-MakeNSIS
 $version = (& dotnet msbuild 'src/AlaskaLauncher/AlaskaLauncher.csproj' -getProperty:Version).Trim()
 if ($LASTEXITCODE -or !$version) { throw 'Could not read the project version' }
 Write-Host "AlaskaLauncher $version"
-if ($version -notmatch '^0\.1\.[0-9]+$') { throw 'Unexpected release version' }
+if ($version -notmatch '^0\.[0-9]+\.[0-9]+$') { throw 'Unexpected release version' }
 
 $stage = Join-Path ([IO.Path]::GetTempPath()) ("alaska-build-" + [guid]::NewGuid().ToString('N'))
 $appDir = Join-Path $stage 'release'
 $bootDir = Join-Path $stage 'boot'
+$updaterDir = Join-Path $stage 'updater'
 $manifest = Join-Path $stage 'uninstall.nsh'
 $restoreArgs = @()
 if ($NoRestore) { $restoreArgs += '--no-restore' }
 
 try {
-    New-Item -ItemType Directory -Path $appDir, $bootDir -Force | Out-Null
+    New-Item -ItemType Directory -Path $appDir, $bootDir, $updaterDir -Force | Out-Null
 
     Write-Host 'Publishing AlaskaLauncher...'
     & dotnet publish 'src/AlaskaLauncher' @restoreArgs -c $Configuration -r $Runtime --self-contained true -o $appDir
@@ -53,7 +56,15 @@ try {
     if (!(Test-Path -LiteralPath $boot)) { throw "Missing $boot" }
     Copy-Item -LiteralPath $boot -Destination (Join-Path $appDir 'Launcher.exe') -Force
 
-    foreach ($file in 'AlaskaLauncher.exe', 'Launcher.exe') {
+    Write-Host 'Publishing AlaskaLauncher updater...'
+    & dotnet publish 'src/AlaskaLauncher.Updater' @restoreArgs -c $Configuration -r $Runtime -o $updaterDir
+    if ($LASTEXITCODE) { throw 'dotnet publish src/AlaskaLauncher.Updater failed' }
+
+    $updater = Join-Path $updaterDir 'AlaskaLauncher.Updater.exe'
+    if (!(Test-Path -LiteralPath $updater)) { throw "Missing $updater" }
+    Copy-Item -LiteralPath $updater -Destination (Join-Path $appDir 'AlaskaLauncher.Updater.exe') -Force
+
+    foreach ($file in 'AlaskaLauncher.exe', 'Launcher.exe', 'AlaskaLauncher.Updater.exe') {
         if (!(Test-Path -LiteralPath (Join-Path $appDir $file))) { throw "Missing $file in $appDir" }
     }
 
@@ -86,6 +97,34 @@ try {
         Move-Item -LiteralPath $archive -Destination $zip -Force
         $outputs += $zip
     }
+
+    $baseUrl = $UpdateBaseUrl.TrimEnd('/')
+    if (!$baseUrl.StartsWith('https://')) { throw 'UpdateBaseUrl must be an HTTPS URL' }
+    $tag = if ($ReleaseTag) { $ReleaseTag } else { "v$version" }
+    $releaseUrl = "$baseUrl/releases/download/$tag"
+    $feed = [ordered]@{
+        schema = 2
+        channel = 'stable'
+        version = $version
+        publishedAt = [DateTimeOffset]::UtcNow.ToString('o')
+        notesUrl = "$baseUrl/releases/tag/$tag"
+        installer = [ordered]@{
+            url = "$releaseUrl/$(Split-Path -Leaf $setup)"
+            size = (Get-Item -LiteralPath $setup).Length
+            sha256 = (Get-FileHash -Algorithm SHA256 -LiteralPath $setup).Hash.ToLowerInvariant()
+        }
+    }
+    if ($Portable) {
+        $feed.portable = [ordered]@{
+            url = "$releaseUrl/$(Split-Path -Leaf $zip)"
+            size = (Get-Item -LiteralPath $zip).Length
+            sha256 = (Get-FileHash -Algorithm SHA256 -LiteralPath $zip).Hash.ToLowerInvariant()
+        }
+    }
+    $feedPath = Join-Path $artifactsDir 'latest.json'
+    $feedJson = $feed | ConvertTo-Json -Depth 6
+    [IO.File]::WriteAllText($feedPath, $feedJson, (New-Object System.Text.UTF8Encoding($false)))
+    $outputs += $feedPath
     Get-Item $outputs | Select-Object Name, Length
 }
 finally {

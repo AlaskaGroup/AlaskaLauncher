@@ -55,6 +55,8 @@ public partial class MainWindow
     }
     async Task MonitorSession(Process process, Window logo)
     {
+        var port = ActivePort;
+        var saves = PortSavesPath(port);
         var exit = process.WaitForExitAsync();
         var ready = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var caption = GameCaption.Watch(process, exit, ready);
@@ -63,9 +65,13 @@ public partial class MainWindow
         while (!exit.IsCompleted)
         {
             await Task.WhenAny(exit, Task.Delay(TimeSpan.FromMinutes(Math.Clamp(p.Minutes, 1, 120))));
-            if (!exit.IsCompleted && !p.UseVodka && p.AutoSave && Directory.Exists(Saves))
+            if (!exit.IsCompleted && p.AutoSave)
             {
-                try { await Task.Run(() => Backup(false)); }
+                try
+                {
+                    if (Directory.Exists(saves) && SaveScanner.Scan(saves).HasSaves)
+                        await Task.Run(() => Backup(false, port));
+                }
                 catch (Exception ex) { Notice(ex.Message); }
             }
         }

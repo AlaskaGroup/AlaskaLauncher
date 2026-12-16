@@ -74,27 +74,54 @@ public partial class MainWindow
     });
 
     readonly SaveBackupStore backups = new(Path.Combine(Root, "backups", "saves"));
-    void Backup(bool manual)
+    void Backup(bool manual, string port)
     {
-        var scan = SaveScanner.Scan(Saves);
+        var saves = PortSavesPath(port);
+        var scan = SaveScanner.Scan(saves);
         if (!scan.HasSaves) throw new IOException(T("No recognized slots."));
-        if (backups.Create(Saves, "LarpCity", SaveScanner.ContentHash(Saves), scan, manual).Outcome == SaveBackupStore.Outcome.AllLocked)
+        if (backups.Create(saves, PortTitle(port), SaveScanner.ContentHash(saves), scan, manual).Outcome == SaveBackupStore.Outcome.AllLocked)
             throw new IOException(T("Unlock a backup first."));
     }
-    void Restore(string file)
+    void Restore(string file, string port)
     {
-        RequireRunner(); Edit();
+        Edit();
+        RequirePort(port);
+        var saves = PortSavesPath(port);
         if (Ask(T("Replace saves? Previous folder will be kept.")))
-            TaskRun("ZIP", token => Task.Run(() => Library.Restore(file, Saves), token));
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(saves)!);
+            TaskRun("ZIP", token => Task.Run(() => Library.Restore(file, saves), token));
+        }
     }
-    void BackupPage()
+    void MigrateSaves(string source, string target)
+    {
+        try
+        {
+            Edit();
+            if (source == target) return;
+            if (!InstalledPorts().Contains(target)) throw new IOException(T("Not installed"));
+            var from = PortSavesPath(source);
+            var to = PortSavesPath(target);
+            if (!Directory.Exists(from) || !SaveScanner.Scan(from).HasSaves) throw new IOException(T("No recognized slots."));
+            var message = string.Format(T("Migrate all saves from {0} to {1}?"), PortTitle(source), PortTitle(target)) +
+                "\n\n" + from + "\n→ " + to + "\n\n" +
+                T("This replaces every save in the target port. A backup of its previous saves is kept. The source saves stay in place.");
+            if (!Ask(message, T("Migrate saves"))) return;
+            p.SavesPort = target;
+            Save();
+            TaskRun(T("Migrate saves"), token => Task.Run(() =>
+                SaveMigration.Migrate(from, to, backups, PortTitle(source), PortTitle(target), token), token));
+        }
+        catch (Exception ex) { Error(ex); }
+    }
+    void BackupPage(string port)
     {
         Add(Label(T("Backup history   /   10 slots")));
         foreach (var b in backups.List())
         {
             var file = backups.PathOf(b);
-            Add(Card(Txt($"{b.Title}   {SaveScanner.FormatProgress(b.Progress)}", 17, "Ink", true), Txt($"{b.CreatedUtc.ToLocalTime():g}    {b.Bytes / 1048576d:F1} MB", 13, "Soft"),
-                Row(Btn(T("Restore"), () => Restore(file)), Btn(T("Lock"), () => { Edit(); backups.SetLocked(b, !b.Locked); Go(page); }, b.Locked),
+            Add(Card(Txt($"{b.Title}   {SaveScanner.FormatProgress(b.Progress)}", 17, "Ink", true), Txt($"{b.CreatedUtc.ToLocalTime():g}    {b.Bytes / 1048576d:F1} MB    {b.Source}", 13, "Soft"),
+                Row(Btn(T("Restore"), () => Restore(file, port)), Btn(T("Lock"), () => { Edit(); backups.SetLocked(b, !b.Locked); Go(page); }, b.Locked),
                 Btn(T("Export"), () => { var d = new SaveFileDialog { FileName = b.File, Filter = "ZIP|*.zip" }; if (d.ShowDialog() == true) File.Copy(file, d.FileName, true); }),
                 Btn(T("Delete"), () => { Edit(); if (!b.Locked && Ask(b.File + " ?")) { backups.Delete(b); Go(page); } else if (b.Locked) Notice(T("Locked")); }))));
         }

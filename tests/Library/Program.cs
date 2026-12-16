@@ -15,6 +15,24 @@ void Reject(Action action, string name)
 }
 try
 {
+    if (args.Contains("--vodka"))
+    {
+        var vodka = ManagedRunners.Folder(temp, "Vodka");
+        await VodkaRuntimes.InstallAsync(vodka, status => Console.WriteLine("Vodka runtime   " + status), default);
+        foreach (var component in VodkaRuntimes.Components)
+            foreach (var runtimeFile in component.Files)
+                Check(File.Exists(Path.Combine(vodka, component.Folder, runtimeFile.Path)), "vodka runtime " + component.Key + " / " + runtimeFile.Path);
+        await VodkaRuntimes.InstallAsync(vodka, _ => { }, default);
+        var vodkaRelease = await Library.VodkaRelease(default);
+        var vodkaPackage = vodkaRelease.assets.Single(a => a.name == "vodka-win64.zip");
+        await Library.Install(vodkaPackage, vodkaRelease.tag_name, vodka, temp, () => { }, new Progress<long>(), default, "Vodka", "");
+        Check(ManagedRunners.Installed(temp, "Vodka"), "vodka installed after runtimes");
+        foreach (var component in VodkaRuntimes.Components)
+            foreach (var runtimeFile in component.Files)
+                Check(File.Exists(Path.Combine(vodka, component.Folder, runtimeFile.Path)), "runtimes kept " + component.Key + " / " + runtimeFile.Path);
+        Console.WriteLine("Vodka runtimes and package installed: " + vodkaRelease.tag_name);
+        return;
+    }
     var folder = Path.Combine(temp, "Larp");
     if (args.Contains("--live"))
     {
@@ -242,16 +260,24 @@ try
     Check(mods.BundleRemoved && !mods.List().Any(m=>m.BuiltIn) && !File.Exists(conflict),"confirmed bundle removal");
     mods.Install(zip,"2",trust,"test");
     Check(!mods.BundleRemoved && Official().Enabled,"manual bundle reinstall");
-    var next = new Version(0,1,Version.Parse(ReleaseLine.Current).Build+1);
-    string Manifest(string version, string url = "https://example.org/download") =>
-        System.Text.Json.JsonSerializer.Serialize(new { Version = version, Url = url });
-    Check(LauncherUpdate.Parse(Manifest(next.ToString()))?.Version == next.ToString(), "new launcher update");
-    Check(LauncherUpdate.Parse(Manifest(ReleaseLine.Current)) == null, "no repeat update");
-    Reject(() => LauncherUpdate.Parse(Manifest("0.2.0")), "unsupported release line");
-    Reject(() => LauncherUpdate.Parse(Manifest(next.ToString(), "file:///C:/test.exe")), "reject local launch");
-    Reject(() => LauncherUpdate.Parse(Manifest(next.ToString(), "http://example.org")), "reject insecure URL");
-    Check(ReleaseLine.Accepts(next) && !ReleaseLine.Accepts(new Version(0,2,0)) &&
-        !ReleaseLine.Accepts(new Version(1,0,0)) && !ReleaseLine.Accepts(Version.Parse(ReleaseLine.Current)), "only newer 0.1.x");
+    var current = Version.Parse(ReleaseLine.Current);
+    var next = new Version(current.Major, current.Minor, current.Build + 1);
+    var otherLine = new Version(current.Major, current.Minor + 1, 0);
+    string Manifest(string version, string url = "https://example.org/download",
+        string sha = "0000000000000000000000000000000000000000000000000000000000000000") =>
+        System.Text.Json.JsonSerializer.Serialize(new
+        {
+            schema = 2, channel = "stable", version,
+            installer = new { url, size = 1L, sha256 = sha }
+        });
+    Check(LauncherUpdate.Parse(Manifest(next.ToString()), current)?.Version == next.ToString(), "new launcher update");
+    Check(LauncherUpdate.Parse(Manifest(ReleaseLine.Current), current) == null, "no repeat update");
+    Check(LauncherUpdate.Parse(Manifest(otherLine.ToString()), current)?.Version == otherLine.ToString(), "newer release line accepted");
+    Reject(() => LauncherUpdate.Parse(Manifest(next.ToString(), "file:///C:/test.exe"), current), "reject local launch");
+    Reject(() => LauncherUpdate.Parse(Manifest(next.ToString(), "http://example.org"), current), "reject insecure URL");
+    Reject(() => LauncherUpdate.Parse(Manifest(next.ToString(), sha: "bad"), current), "reject invalid update hash");
+    Check(ReleaseLine.Accepts(next) && !ReleaseLine.Accepts(otherLine) &&
+        !ReleaseLine.Accepts(new Version(1,0,0)) && !ReleaseLine.Accepts(current), "only newer same-line");
     var releasePin = new LocalRelease(next.ToString(), "bad", "");
     Reject(() => releasePin.Stage(zip, temp, default), "untrusted local update");
     var data = Directory.CreateDirectory(Path.Combine(folder, "saves", "user", "profile", "SARC0015", "v1")).FullName;

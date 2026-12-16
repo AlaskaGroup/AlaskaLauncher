@@ -16,21 +16,40 @@ public partial class MainWindow
             File.Copy(file, Path.Combine(dir, $"{DateTime.UtcNow.Ticks}-{Path.GetFileName(file)}"));
         }
     }
-    bool NeedRunner()
+    bool NeedPort(string port)
     {
-        if (Installed) return false;
-        Add(Card(Txt(T("Install or locate LarpCity to edit its files.")),
+        if (PortInstalled(port)) return false;
+        Add(Card(Txt(T("Install or locate this port to edit its files.")),
             Btn(T("Launch"), () => Go("Launch")))); return true;
+    }
+    void AddGameTabs(bool controls)
+    {
+        var tabs = Row(Pill(T("Settings"), () => Go("Game"), !controls),
+            Pill(T("Controls"), () => Go("Keys"), controls));
+        var ports = Row();
+        foreach (var port in InstalledPorts())
+        {
+            var pill = Pill(PortTitle(port), () => Change(() => p.SettingsPort = port), port == EditorPort);
+            pill.Margin = new(0,3,0,3);
+            ports.Children.Add(pill);
+        }
+        var header = Split(tabs, ports);
+        header.Margin = new(0,0,0,8);
+        Add(header);
     }
     string section = "Display";
     string ControlsFile => new[] { Runner, Data, Path.Combine(Runner, "bin") }.Select(x => Path.Combine(x, "controls.ini")).FirstOrDefault(File.Exists) ?? Path.Combine(Runner, "controls.ini");
     // Group related LarpCity F10 keys across files, preserving unknown keys in Advanced.
     static string Category(string key) => key switch
     {
-        "monitor" or "console" or "display_mode" or "resolution" or "stretch" or "gamma" or "exposure" or "sync_interval" or "hdr" => "Display",
-        "upscaler" or "scaling_mode" or "upscaler_mode" or "upscaler_sharpening" or "taa" or "texture_detail" or "motion_blur" or "motion_blur_limit" or "motion_blur_scale" => "Quality",
-        "frame_rate" or "stream_budget" or "card_budget" or "shader_heap" or "frame_generation" or "frame_generator" or "perf_overlay" => "Performance",
-        "first_person" or "controls" or "prompts" or "ds_triggers" or "ds_trigger_strength" or "ds_lightbar" or "ds_haptics" or "haptics_gain" => "Controls",
+        "monitor" or "console" or "display_mode" or "resolution" or "stretch" or "gamma" or "exposure" or "sync_interval" or "hdr" or
+            "hdr_peak_brightness" or "hdr_black_level" or "hdr_brightness" or "hdr_paper_white" => "Display",
+        "upscaler" or "scaling_mode" or "upscaler_mode" or "upscaler_sharpening" or "upscaler_sharpener" or "taa" or "texture_detail" or "motion_blur" or
+            "motion_blur_limit" or "motion_blur_scale" or "ray_reconstruction" or "neural_rendering" or "neural_rendering_scale" or "depth_of_field" or
+            "vignette" or "aim_vignette" or "dark_edges" or "heat_haze" or "draw_scale" or "crowd_density" or "traffic_density" or "rain_fix" => "Quality",
+        "frame_rate" or "stream_budget" or "card_budget" or "shader_heap" or "frame_generation" or "frame_generator" or "perf_overlay" or
+            "frame_warp" or "frame_warp_reach" or "perf_alerts" => "Performance",
+        "first_person" or "first_person_fov" or "controls" or "prompts" or "ds_triggers" or "ds_trigger_strength" or "ds_lightbar" or "ds_haptics" or "haptics_gain" => "Controls",
         "enabled" or "sensitivity" or "mouse_sensitivity" or "ads_sensitivity" or "invert_y" or "wheel_invert" or "lmb_melee" or "stick_drag_range" or "walk_scale" or "vehicle_auto_center" or "keyboard_driving" or "flight_mouse" => "Keys & mouse",
         "language" or "style" or "see" or "text" or "advisor" or "panel_corner" or "panel_scale" or "panel_opacity" or "panel_color" or "panel_small_detail" => "Game",
         "reflex" or "fg_backend" or "mfg_unlocker" or "nvapi_cvv" => "Driver",
@@ -39,7 +58,10 @@ public partial class MainWindow
     string query = "";
     void SettingsPage()
     {
-        var settings = Path.Combine(Data, "settings.ini");
+        var port = EditorPort;
+        var larp = port == "LarpCity";
+        AddGameTabs(false);
+        var settings = PortSettingsPath(port);
         var config = Read(settings);
         var search = SearchBox(144); search.Text = query;
         var nav = Stack(WithHint(search));
@@ -53,9 +75,9 @@ public partial class MainWindow
         }
         var side = Card(nav); side.Padding = new(12); side.Margin = new(0);
         var help = Card(Label(T("Applies on the next play")), Txt(T("Changes are saved to the selected runner. Press F10 in the game to open its menu. Hover over a setting to see its file and key."),16),
-            Txt("LarpCity  /  F10", 13,"Soft"));
+            Txt(larp ? "LarpCity  /  F10" : PortTitle(port)+"  /  settings.ini", 13,"Soft"));
         help.Margin = new(0); help.Padding = new(16);
-        if (!Installed) ((StackPanel)help.Child).Children.Add(Stack(Txt(T("Install or locate LarpCity to edit its files."),14,"Warn"), Btn(T("Launch"), () => Go("Launch"), true)));
+        if (!PortInstalled(port)) ((StackPanel)help.Child).Children.Add(Stack(Txt(T("Install or locate this port to edit its files."),14,"Warn"), Btn(T("Launch"), () => Go("Launch"), true)));
         var content = Stack();
         var center = Card(); center.Margin = new(14,0,14,0); center.Padding = new(18,12,18,8);
         var body = new DockPanel();
@@ -77,7 +99,7 @@ public partial class MainWindow
                 })).Where(x => Definition(x.row)?.Values.Any(v => v.Value == x.value) == true).ToArray();
         void Apply(string mode)
         {
-            RequireRunner();
+            RequirePort(port);
             var edits = Preset(mode);
             if (edits.Length == 0) throw new IOException(T("No supported settings yet. Run the game first."));
             if (!Ask(string.Join("\n", edits.Select(x => x.row.Key + " = " + x.value)))) return;
@@ -110,7 +132,7 @@ public partial class MainWindow
             presets.Children.Add(btn);
         }
         var intro = Stack(TitleText(T("Preset"),34), presets, Txt(T("Review the changes before saving. You can still adjust individual settings below."),14,"Soft"));
-        if (config.Count == 0) intro.Children.Add(Txt(T("Run LarpCity once to generate settings.ini."),14,"Warn"));
+        if (config.Count == 0) intro.Children.Add(Txt(string.Format(T("Run {0} once to generate settings.ini."), PortTitle(port)),14,"Warn"));
         intro.Margin = new(0,0,0,15);
         var heading = TitleText("",32);
         content.Children.Add(intro); content.Children.Add(heading);
@@ -125,9 +147,11 @@ public partial class MainWindow
                 BorderBrush = B("Edge"), BorderThickness = new(0,0,0,1) };
             entries.Add((key,$"{key} {title} {detail}",tile));
         }
-        AddRow("hdr","HDR",T("HDR10 output requires Windows HDR."),
-            ChoiceButton(p.Hdr ? T("On") : T("Off"), [("1",T("On")),("0",T("Off"))], v => Change(() => p.Hdr = v == "1")), "AlaskaLauncher / HDR");
-        foreach (var file in new[] { settings, Path.Combine(Data, "menu_style.ini"), Path.Combine(Runner, "options.ini"), ControlsFile })
+        if (larp)
+            AddRow("hdr","HDR",T("HDR10 output requires Windows HDR."),
+                ChoiceButton(p.Hdr ? T("On") : T("Off"), [("1",T("On")),("0",T("Off"))], v => Change(() => p.Hdr = v == "1")), "AlaskaLauncher / HDR");
+        string[] files = larp ? [settings, Path.Combine(Data, "menu_style.ini"), Path.Combine(Runner, "options.ini"), ControlsFile] : [settings];
+        foreach (var file in files)
         {
             var rows = Read(file);
             var missing = new List<CnfSetting>();
@@ -153,7 +177,7 @@ public partial class MainWindow
                 var def = filename == "settings.ini" ? Definition(r) : r.Setting ?? missing.FirstOrDefault(x => x.Key == r.Key);
                 void SaveValue(string v)
                 {
-                    RequireRunner();
+                    RequirePort(port);
                     if (v == "" || (LarpCitySettings.ControlNumbers(r.Key) is { } limits && (!float.TryParse(v, NumberStyles.Float, CultureInfo.InvariantCulture, out var num) || !float.IsFinite(num) || num < limits.Min || num > limits.Max)))
                         throw new ArgumentException(r.Key);
                     Snapshot(file);
@@ -168,12 +192,12 @@ public partial class MainWindow
                 }
                 else
                 {
-                    var selected = r.Key == "console" ? LarpCitySettings.LaunchConsole(r.Value) : r.Value;
+                    var selected = r.Key == "console" ? LarpCitySettings.LaunchConsole(r.Value, GraphicsMemory.DedicatedMiB()) : r.Value;
                     var current = def.Values.FirstOrDefault(x => x.Value == selected).Text;
                     string Display(string text) => text.StartsWith("default (", StringComparison.Ordinal) ? T("default") + text[7..] : T(text);
                     control = ChoiceButton(Display(current ?? (r.Value == "" ? "default" : r.Value)), def.Values.Select(x => (x.Value,Display(x.Text))), SaveValue);
                 }
-                control.IsEnabled = Installed && (file != settings || config.Count > 0);
+                control.IsEnabled = PortInstalled(port) && (file != settings || config.Count > 0);
                 var hint = r.Key switch
                 {
                     "console" => T("Series S uses less memory. Series X favors detail."),
@@ -208,7 +232,14 @@ public partial class MainWindow
     static CnfSetting? Definition(CnfIni.Row row) => row.Setting ?? CnfSettings.Picture.Concat(CnfSettings.Untested).FirstOrDefault(x => x.Key == row.Key);
     void Keys()
     {
-        if (NeedRunner()) return;
+        var port = EditorPort;
+        AddGameTabs(true);
+        if (port != "LarpCity")
+        {
+            PortControls(port);
+            return;
+        }
+        if (NeedPort(port)) return;
         var file = ControlsFile;
         var bindings = new LarpCityBindings(Read(file), LarpCityBindings.HasUpdatedFlightBindings(Runner));
         var actions = LarpCityBindings.Actions;
@@ -272,5 +303,56 @@ public partial class MainWindow
             board.Children.Add(row);
         }
         Add(Card(board), Row(Btn(T("All actions"), () => Show("")), summary), Card(list)); Show("");
+    }
+
+    static string PortControlLabel(string key) =>
+        System.Text.RegularExpressions.Regex.Replace(key, "(?<=[a-z0-9])(?=[A-Z])", " ");
+
+    void PortControls(string port)
+    {
+        if (NeedPort(port)) return;
+        var file = PortControlsFile(port);
+        var rows = Read(file);
+        var top = Row();
+        if (File.Exists(file))
+        {
+            top.Children.Add(Btn(T("Export"), () =>
+            {
+                var d = new SaveFileDialog { FileName = Path.GetFileName(file), Filter = "INI|*.ini" };
+                if (d.ShowDialog() == true) File.Copy(file, d.FileName, true);
+            }));
+            top.Children.Add(Btn(T("Import"), () =>
+            {
+                if (Pick("INI|*.ini") is not { } import) return;
+                var text = File.ReadAllText(import);
+                if (!CnfIni.Rows(text).Any(x => rows.Any(r => r.Key.Equals(x.Key, StringComparison.OrdinalIgnoreCase))))
+                    throw new InvalidDataException(import);
+                Snapshot(file); CnfIni.Update(file, _ => text); Go(page);
+            }));
+        }
+        Add(Card(top, Txt(string.Format(T("Key bindings for {0}."), PortTitle(port)), 16, "Ink", true),
+            Txt(T("Edit a value and press Save. Use commas for alternatives. The game reloads saved changes."), 14, "Soft"),
+            Txt(file, 12, "Soft")));
+        if (rows.Count == 0)
+        {
+            Add(Card(Txt(string.Format(T("Run {0} once to create its bindings file."), PortTitle(port)), 14, "Warn")));
+            return;
+        }
+        var list = new StackPanel();
+        foreach (var r in rows)
+        {
+            var field = new TextBox { Text = r.Value, Width = 230 };
+            var buttons = Row(field, Btn(T("Save"), () =>
+            {
+                RequirePort(port);
+                Snapshot(file);
+                CnfIni.Save(file, r.Section, r.Key, field.Text.Trim(), r.Value);
+                Go(page);
+            }, true));
+            var line = Split(Txt(PortControlLabel(r.Key), 15, "Ink", true), buttons);
+            line.Margin = new(0, 5, 0, 5);
+            list.Children.Add(line);
+        }
+        Add(Card(list));
     }
 }

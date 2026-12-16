@@ -1,14 +1,45 @@
-# Frissítések saját tárhelyről
+# AlaskaLauncher kiadás és frissítés
 
-A forráskód privát maradhat. A felhasználóknak a telepítőt és egy kis JSON-fájlt kell elérniük.
+A launcher ezt a beépített címet kérdezi le induláskor:
 
-1. Töltsd fel az `artifacts/AlaskaLauncher-0.1.18-win-x64-Setup.exe` telepítőt a saját HTTPS-tárhelyedre.
-2. Másold a `latest.example.json` mintát `latest.json` néven. Az `Url` értéke a telepítő vagy a letöltési oldal teljes HTTPS-címe legyen. A `Version` mezőbe az adott kiadás száma kerül, például `0.1.18`.
-3. Töltsd fel a `latest.json` fájlt állandó HTTPS-címre. A cím közvetlenül a JSON-t adja vissza, átirányítás és bejelentkezés nélkül.
-4. A már telepített példányban tedd a JSON teljes HTTPS-címét egyetlen sorban az `AlaskaLauncher.exe` melletti `update-source.txt` fájlba. Ne írj bele jelszót vagy tokent. Indítsd újra a launchert.
+`https://github.com/AlaskaGroup/AlaskaLauncher/releases/latest/download/latest.json`
 
-Ha a címet minden új telepítésbe be szeretnéd építeni, tedd ugyanezt a fájlt a `src/AlaskaLauncher` mappába, majd futtasd a projekt gyökeréből a `pwsh installer/build-installer.ps1` parancsot. A kész telepítőt töltsd fel. A mostani csomag még nem tartalmaz címet.
+A GitHub Release-nek nyilvánosnak és stabilnak kell lennie (nem piszkozat, nem előzetes).
+A launcher a `latest` release `latest.json` assetjét tölti le.
 
-Új kiadásnál előbb az új telepítőt töltsd fel, majd cseréld a JSON-ban a verziót és a linket. A launcher csak újabb 0.1.x verziót jelez. A gomb a böngészőben nyitja meg a linket. A telepítés kézi.
+## Kiadás közzététele
 
-Online cím nélkül a Beállítások frissítési részén a **Helyi JSON ellenőrzése** gombbal próbálhatod ki a mintát. Azonos verziónál nincs frissítés. Ha a másolatban 0.1.19-re írod át a verziót, megjelenik az értesítés. A mintában szereplő example.com cím csak helykitöltő.
+1. Növeld a verziót a `Directory.Build.props` fájlban (például `0.2.8`).
+2. Futtasd:
+
+   ```powershell
+   powershell -NoProfile -ExecutionPolicy Bypass -File installer\build-installer.ps1 -Portable
+   ```
+
+3. Az `artifacts` mappában elkészül:
+   - `AlaskaLauncher-<verzió>-win-x64-Setup.exe`
+   - `AlaskaLauncher-<verzió>-win-x64-Portable.zip`
+   - `latest.json`
+
+   A `latest.json` alapból a `v<verzió>` tagre és a
+   `https://github.com/AlaskaGroup/AlaskaLauncher` címre mutat. Más taghez add meg
+   a `-ReleaseTag` paramétert.
+
+4. A `AlaskaGroup/AlaskaLauncher` repóban hozz létre egy release-t a `v<verzió>` taggel.
+   Töltsd fel a Setupot, a Portable ZIP-et és a `latest.json` fájlt, majd tedd közzé a release-t.
+   A `latest.json` csak akkor válik elérhetővé a fenti címen, ha a release közzé van téve és
+   tartalmazza ezt az assetet.
+
+5. Ellenőrizd, hogy a fenti `latest.json` cím böngészőből elérhető.
+
+A launcher ezután magától ellenőriz, letölti a Setupot, és ellenőrzi a méretét és SHA-256
+hash-ét. Ha elkészült, az „Újraindítás és frissítés” gombbal azonnal telepíthető és a launcher
+újraindul. Alapértelmezés szerint a letöltött frissítés a launcher következő bezárásakor
+automatikusan települ, újraindítás nélkül; ez a Beállításokban kikapcsolható. A Setup admin
+jogosultságot kér, ezért a Windows UAC ablaka megjelenik.
+
+## Fejlesztéshez
+
+Az `AlaskaLauncher.exe` mellé tett `update-source.txt` felülírja a beépített címet. Egy HTTPS
+URL vagy egy helyi `latest.json` útvonal lehet benne. A `latest.example.json` a feed szerkezetét
+mutatja. Éles kiadásnál nem kell ilyen fájlt a telepítőbe tenni.

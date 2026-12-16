@@ -108,30 +108,41 @@ Check(LarpCityShaderHeap.Parse(assignedReport.Replace(@"bin\larp.exe", @"bin\oth
 Check(LarpCityShaderHeap.Parse(assignedReport.Replace("1536", "4294967296")) == null, "Reject a heap size outside the supported range");
 Check(LarpCityShaderHeap.Parse(assignedReport + "\n" + defaultReport) == null, "Reject multiple reports in one row");
 var fixedReport = assignedReport.Replace("1536 MiB (0x60000000)", "2048 MiB (0x80000000)");
+var fixed1024Report = assignedReport.Replace("1536 MiB (0x60000000)", "1024 MiB (0x40000000)");
 var selectedExe = Path.Combine(Path.GetTempPath(), "Árvíz NVIDIA", "bin", "larp.exe");
 void ProfileCase(bool confirm, string expected, params (string command, int code, string output)[] steps)
+    => ProfileCaseFor(2048, confirm, expected, steps);
+void ProfileCaseFor(int sizeMiB, bool confirm, string expected, params (string command, int code, string output)[] steps)
 {
     var pending = new Queue<(string command, int code, string output)>(steps);
     Task<NvidiaProfile.Result> Fake(System.Diagnostics.ProcessStartInfo start)
     {
         var step = pending.Dequeue();
         Check(start.FileName == selectedExe && start.WorkingDirectory == Path.GetDirectoryName(selectedExe), "Selected runner path");
-        Check(string.Join(" ",start.ArgumentList) == (step.command == "read" ? "nv-profile" : "nv-profile --mb 2048"), "Profile only");
+        Check(string.Join(" ",start.ArgumentList) == (step.command == "read" ? "nv-profile" : $"nv-profile --mb {sizeMiB}"), "Profile only");
         Check(start.UseShellExecute == (step.command == "admin") && (start.Verb == "runas") == start.UseShellExecute, "Elevation only on refusal");
         return Task.FromResult(new NvidiaProfile.Result(step.code, step.output));
     }
     string actual;
-    try { actual = NvidiaProfile.Apply(selectedExe, Fake, _ => confirm, () => true, s => s).GetAwaiter().GetResult(); }
+    try { actual = NvidiaProfile.Apply(selectedExe, sizeMiB, Fake, _ => confirm, () => true, s => s).GetAwaiter().GetResult(); }
     catch (IOException ex) { actual = ex.Message; }
     Check(actual == expected && pending.Count == 0, "NVIDIA profile result: " + actual);
 }
-ProfileCase(true, NvidiaProfile.Already, ("read",0,fixedReport));
+Check(NvidiaProfile.RecommendedHeapMiB(8192) == 1024 && NvidiaProfile.RecommendedHeapMiB(10240) == 1024,
+    "8-10 GB cards use a 1024 MiB shader heap");
+Check(NvidiaProfile.RecommendedHeapMiB(12288) == 2048 && NvidiaProfile.RecommendedHeapMiB(16384) == 2048,
+    "12 GB+ cards use a 2048 MiB shader heap");
+Check(NvidiaProfile.RecommendedHeapMiB(null) == 1024, "Unknown memory falls back to the safer shader heap");
+ProfileCase(true, NvidiaProfile.Already(2048), ("read",0,fixedReport));
 ProfileCase(false, NvidiaProfile.Cancelled, ("read",0,defaultReport));
-ProfileCase(true, NvidiaProfile.Done, ("read",0,defaultReport), ("write",0,""), ("read",0,fixedReport));
-ProfileCase(true, NvidiaProfile.Done, ("read",0,assignedReport), ("write",1,"run this from an administrator prompt"), ("admin",0,""), ("read",0,fixedReport));
+ProfileCase(true, NvidiaProfile.Done(2048), ("read",0,defaultReport), ("write",0,""), ("read",0,fixedReport));
+ProfileCase(true, NvidiaProfile.Done(2048), ("read",0,assignedReport), ("write",1,"run this from an administrator prompt"), ("admin",0,""), ("read",0,fixedReport));
 ProfileCase(true, NvidiaProfile.Failed + " 9", ("read",0,defaultReport), ("write",9,""));
 ProfileCase(true, NvidiaProfile.Unknown, ("read",0,defaultReport), ("write",0,""), ("read",0,defaultReport));
 ProfileCase(true, NvidiaProfile.Unknown, ("read",0,"unknown"));
+ProfileCaseFor(1024, true, NvidiaProfile.Already(1024), ("read",0,fixed1024Report));
+ProfileCaseFor(1024, false, NvidiaProfile.Cancelled, ("read",0,defaultReport));
+ProfileCaseFor(1024, true, NvidiaProfile.Done(1024), ("read",0,defaultReport), ("write",0,""), ("read",0,fixed1024Report));
 Check(LarpCityShaderHeap.Parse("larp.exe: in no profile, shader heap 1024 MiB (0x40000000)") == null, "An unassigned application cannot have a custom heap");
 Check(LarpCityShaderHeap.Parse(assignedReport + ", unknown field") == null, "Reject an unknown profile report");
 Check(LarpCityShaderHeap.Parse("larp.exe: could not be read (NVAPI error)") == null, "A failed query is not an unassigned profile");
@@ -237,7 +248,15 @@ try
     Check(edited.Profile == "custom" && edited.Value(throttle) == "F7", "An edited flight alias survives the runner upgrade");
     File.WriteAllText(controls, legacyPreset.Replace("profile = classic", "profile = custom"));
     Check(ReadBindings(true).Profile == "custom" && ReadBindings(true).Value(throttle) == "NUMADD", "An explicitly custom legacy layout keeps its flight keys");
-    Check(LarpCitySettings.LaunchConsole(null) == "series-s", "Default to Series S");
+    Check(LarpCitySettings.LaunchConsole(null) == "series-s", "Default to Series S without memory information");
+    Check(LarpCitySettings.LaunchConsole(null, 8192) == "series-s" && LarpCitySettings.LaunchConsole(null, 12288) == "series-s",
+        "8-12 GB cards default to Series S");
+    Check(LarpCitySettings.LaunchConsole(null, 16384) == "series-x" && LarpCitySettings.LaunchConsole(null, 24576) == "series-x",
+        "16 GB+ cards default to Series X");
+    Check(LarpCitySettings.LaunchConsole("series-s", 16384) == "series-s", "A saved console choice wins over the recommendation");
+    File.WriteAllText(controls, "");
+    LarpCitySettings.SelectLaunchConsole(controls, true);
+    Check(File.ReadAllText(controls).StartsWith("console = series-s"), "Persist explicit Series S even when it matches the fallback");
     File.WriteAllText(controls, "");
     LarpCitySettings.SelectLaunchConsole(controls, false);
     Check(LarpCitySettings.LaunchConsole(CnfIni.Rows(File.ReadAllText(controls)).Single().Value) == "series-x", "Persist explicit Series X");
@@ -247,6 +266,12 @@ try
     LarpCitySettings.SelectLaunchConsole(controls, true);
     CnfIni.Update(controls, text => CnfIni.ReplaceFlatValues(text, new(StringComparer.Ordinal) { ["stream_budget"] = null }));
     Check(File.ReadAllText(controls) == "console = series-s\n", "Clear all F10 budget entries without touching the saved console");
+    Check(LarpCitySettings.LaunchDisplayMode(null) == "windowed", "Default to a windowed window");
+    Check(LarpCitySettings.LaunchDisplayMode("windowed") == "windowed" && LarpCitySettings.LaunchDisplayMode("borderless") == "borderless",
+        "Keep an explicit window mode");
+    File.WriteAllText(controls, "display_mode = windowed\n");
+    LarpCitySettings.SelectLaunchDisplayMode(controls, true);
+    Check(CnfIni.Rows(File.ReadAllText(controls)).Single().Value == "borderless", "Persist the borderless window mode");
 }
 finally { File.Delete(controls); }
 Console.WriteLine("CNF settings checks passed.");

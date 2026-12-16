@@ -6,7 +6,7 @@
   "compilationOptions": {},
   "targets": {
     ".NETCoreApp,Version=v8.0": {
-      "LarpPhotos/0.1.22": {
+      "LarpPhotos/0.2.7": {
         "runtime": {
           "LarpPhotos.dll": {}
         }
@@ -14,7 +14,7 @@
     }
   },
   "libraries": {
-    "LarpPhotos/0.1.22": {
+    "LarpPhotos/0.2.7": {
       "type": "project",
       "serviceable": false,
       "sha512": ""

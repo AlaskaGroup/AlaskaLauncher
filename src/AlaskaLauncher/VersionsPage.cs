@@ -82,7 +82,7 @@ public partial class MainWindow
         System.Windows.Automation.AutomationProperties.SetName(play,play.Content+" · "+port);
         var commands=new List<(string,Action)>();
         commands.Add((T("Check for updates"),()=>CheckPort(port)));
-        if (larp) commands.Add(("NVIDIA Shader Heap Fix (2048 MiB)",()=>FixShaderHeap(key)));
+        if (larp) commands.Add(($"NVIDIA Shader Heap Fix ({NvidiaProfile.RecommendedHeapMiB(GraphicsMemory.NvidiaMiB())} MiB)",()=>FixShaderHeap(key)));
         if (installed)
         {
             if (!current) commands.Add((T("Use"),()=>{Use();Go(page);}));
@@ -114,7 +114,7 @@ public partial class MainWindow
             if (current)
             {
                 var file=Path.Combine(Data,"menu_style.ini");
-                bool seriesS=LarpCitySettings.LaunchConsole(Read(file).LastOrDefault(r=>r.Key=="console")?.Value)=="series-s";
+                bool seriesS=LarpCitySettings.LaunchConsole(Read(file).LastOrDefault(r=>r.Key=="console")?.Value, GraphicsMemory.DedicatedMiB())=="series-s";
                 Button ConsoleChoice(bool s)=>Pill(s ? "Series S" : "Series X",()=>{
                     Edit(); RequireRunner(); Snapshot(file); LarpCitySettings.SelectLaunchConsole(file,s); Go(page);
                 },seriesS==s);
@@ -160,6 +160,7 @@ public partial class MainWindow
             info.Margin=new(32,12,32,28);Add(info);
         }
         else if (larp) RunnerPackages();
+        ConsoleSection();
         if (showPackages) Dispatcher.InvokeAsync(()=>{if (page=="Launch") Viewport.ScrollToVerticalOffset(actions.TranslatePoint(new Point(),Body).Y);},
             System.Windows.Threading.DispatcherPriority.Loaded);
     }
@@ -220,6 +221,15 @@ public partial class MainWindow
             if (InstallPrompt(release.tag_name,"Vodka",package,folder,installed).ShowDialog()!=true)
                 throw new OperationCanceledException();
             var report=new Progress<long>(n=>{if (busy) Activity.Text=progress=$"Vodka   {n*100/package.size}%";});
+            Log("Starting Vodka runtimes", ConsoleLevel.Start);
+            await VodkaRuntimes.InstallAsync(folder, status => {
+                if (!busy) return;
+                progress = "Vodka runtimes   " + status;
+                Activity.Text = "Vodka runtimes";
+                Notice(progress);
+                Log("Installing Vodka runtime   " + status, ConsoleLevel.Info);
+            }, token);
+            Log("Vodka runtimes ready", ConsoleLevel.Info);
             await Library.Install(package,release.tag_name,folder,Path.Combine(Root,"downloads"),Idle,report,token,"Vodka",p.Game);
             vodkaLatest=release;
             p.Port="Vodka";

@@ -6,7 +6,12 @@ namespace AlaskaLauncher.Models;
 // F10 stores these in menu_style.ini. Unlike the title's settings.ini, that file has no choice annotations.
 internal static class LarpCitySettings
 {
-    internal static string LaunchConsole(string? saved) => saved == "series-x" ? "series-x" : "series-s";
+    // 16 GB+ cards use Series X; smaller cards stay on Series S unless the player
+    // explicitly chose a console. A missing value therefore follows the card.
+    internal static string RecommendedConsole(int? memoryMiB) => memoryMiB is >= 16000 ? "series-x" : "series-s";
+
+    internal static string LaunchConsole(string? saved, int? memoryMiB = null) =>
+        saved is "series-x" or "series-s" ? saved : RecommendedConsole(memoryMiB);
 
     internal static void SelectLaunchConsole(string menuFile, bool seriesS)
     {
@@ -14,8 +19,24 @@ internal static class LarpCitySettings
         CnfIni.Update(menuFile, text =>
         {
             var saved = CnfIni.Rows(text).LastOrDefault(r => r.Key == "console" && r.Value.Length > 0)?.Value;
-            if (LaunchConsole(saved) == wanted) return text;
+            if (saved == wanted) return text;
             return CnfIni.ReplaceFlatValues(text, new(StringComparer.Ordinal) { ["console"] = wanted });
+        });
+    }
+
+    // Windowed stays the default, as it was before the borderless experiment.
+    // An explicitly saved borderless choice is still honoured.
+    internal static string LaunchDisplayMode(string? saved) =>
+        saved is "windowed" or "borderless" ? saved : "windowed";
+
+    internal static void SelectLaunchDisplayMode(string menuFile, bool borderless)
+    {
+        var wanted = borderless ? "borderless" : "windowed";
+        CnfIni.Update(menuFile, text =>
+        {
+            var saved = CnfIni.Rows(text).LastOrDefault(r => r.Key == "display_mode" && r.Value.Length > 0)?.Value;
+            if (saved == wanted) return text;
+            return CnfIni.ReplaceFlatValues(text, new(StringComparer.Ordinal) { ["display_mode"] = wanted });
         });
     }
 

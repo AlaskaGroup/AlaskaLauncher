@@ -49,6 +49,11 @@ public partial class MainWindow
     partial void InstallFixture()
     {
         Dispatcher.UnhandledException += (_, e) => TestFailure(e.Exception);
+        if (ClassifyOutput("2026-12-16T15:04:19.276526Z INFO larp_gpu::host: 0 errors, 0 failures") != ConsoleLevel.Info ||
+            ClassifyOutput("2026-12-16T15:04:27.000000Z WARN larp_gpu::descriptor::host: null slot") != ConsoleLevel.Warn ||
+            ClassifyOutput("2026-12-16T15:04:32.000000Z ERROR larp::run: boom") != ConsoleLevel.Error ||
+            ClassifyOutput("bound libhttpclient.gdk.dll: 27 hle, 171 host, 0 title, 0 missing") != ConsoleLevel.Info)
+            throw new InvalidOperationException("Output console level classification failed");
         p.DiscordEnabled = false;
         p.CheckLauncherUpdates = false;
         foreach (var port in PortKeys)
@@ -156,6 +161,26 @@ public partial class MainWindow
                         png.Save(output);
                     }
                     warning.Close();
+                    if (capture)
+                    {
+                        var confirmButtons = Row(Btn(T("No"), () => { }), Btn(T("Yes"), () => { }, true));
+                        confirmButtons.HorizontalAlignment = HorizontalAlignment.Right;
+                        confirmButtons.Margin = new(0, 10, 0, 0);
+                        var confirm = DialogWindow(T("Administrator rights"),
+                            T("The NVIDIA driver requires administrator rights. Retry the profile change as administrator?") + "\n\n" +
+                            @"C:\Users\Player\AppData\Local\AlaskaLauncher\runners\LarpCity-NVIDIA\bin\larp.exe",
+                            "comment-dots", confirmButtons);
+                        confirm.Show();
+                        await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                        var confirmContent = (FrameworkElement)confirm.Content;
+                        var confirmBitmap = new RenderTargetBitmap((int)Math.Ceiling(confirmContent.ActualWidth),
+                            (int)Math.Ceiling(confirmContent.ActualHeight), 96, 96, PixelFormats.Pbgra32);
+                        confirmBitmap.Render(confirmContent);
+                        var confirmEncoder = new PngBitmapEncoder();
+                        confirmEncoder.Frames.Add(BitmapFrame.Create(confirmBitmap));
+                        using (var file = File.Create(Output($"Confirm-{language}.png"))) confirmEncoder.Save(file);
+                        confirm.Close();
+                    }
                     var prompt = InstallPrompt("v1.3.1", "NVIDIA",
                         new Asset("larp-v1.3.1-windows-FULL.zip", "", 133903155, null),
                         @"C:\Users\Player\AppData\Local\AlaskaLauncher\runners\LarpCity-NVIDIA", false);
@@ -169,6 +194,26 @@ public partial class MainWindow
                     previewEncoder.Frames.Add(BitmapFrame.Create(preview));
                     using (var file = File.Create(Output($"Install-{language}.png"))) previewEncoder.Save(file);
                     prompt.Close();
+                    var vodkaPrompt = InstallPrompt("v0.7.6", "Vodka",
+                        new Asset("vodka-win64.zip", "", 20368307, null),
+                        @"C:\Users\Player\AppData\Local\AlaskaLauncher\runners\Vodka", false);
+                    vodkaPrompt.Show();
+                    await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                    var vodkaContent = (FrameworkElement)vodkaPrompt.Content;
+                    if (!Descendants<TextBlock>(vodkaContent).Any(t => t.Text.Contains("Direct3D 12", StringComparison.Ordinal)) ||
+                        !Descendants<TextBlock>(vodkaContent).Any(t => t.Text == T("Vodka requirements").ToUpperInvariant()))
+                        throw new InvalidOperationException("Vodka requirements dialog");
+                    if (capture)
+                    {
+                        var vodkaPreview = new RenderTargetBitmap((int)Math.Ceiling(vodkaContent.ActualWidth),
+                            (int)Math.Ceiling(vodkaContent.ActualHeight), 96, 96, PixelFormats.Pbgra32);
+                        vodkaPreview.Render(vodkaContent);
+                        var vodkaEncoder = new PngBitmapEncoder();
+                        vodkaEncoder.Frames.Add(BitmapFrame.Create(vodkaPreview));
+                        using var file = File.Create(Output($"Install-Vodka-{language}.png"));
+                        vodkaEncoder.Save(file);
+                    }
+                    vodkaPrompt.Close();
                     Shell.Width = language == "de" ? 1100 : 1600; Shell.Height = language == "de" ? 700 : 900;
                     foreach (var route in capture ? new[]{"Home","Settings","Launch","Multiplayer"} : new[]{"Game","Keys","Downloads","Welcome","Mods","AddMods","Notes","Home","Support","Settings","Saves","Launch","Tools","Discord","Multiplayer","Compact"})
                     {
@@ -176,8 +221,17 @@ public partial class MainWindow
                         p.Folder = Output(route is "Home" or "Support" or "Launch" ? "empty-fixture" : "fixture");
                         if (route is "Mods" or "AddMods") p.Folder=Output("mod-fixture");
                         Go(route switch { "Compact" or "Support" => "Home", "Notes" => "Changelog", "Discord" => "Settings", _ => route });
-                        if (Nav.Children.OfType<Button>().Count() != 10)
+                        if (Nav.Children.OfType<Button>().Count() != 9)
                             throw new InvalidOperationException("Unexpected navigation count");
+                        if (Nav.Children.OfType<Button>().Any(b => System.Windows.Automation.AutomationProperties.GetName(b) == T("Controls")))
+                            throw new InvalidOperationException("Controls must be inside Game settings");
+                        if (route is "Game" or "Keys" &&
+                            (!Descendants<Button>(Body).Any(b => Equals(b.Content, T("Settings"))) ||
+                             !Descendants<Button>(Body).Any(b => Equals(b.Content, T("Controls")))))
+                            throw new InvalidOperationException("Missing Game settings tabs");
+                        if (p.Compact ? Nav.Children.OfType<Button>().Any(b => b.ToolTip == null)
+                            : Nav.Children.OfType<Button>().Any(b => b.ToolTip != null))
+                            throw new InvalidOperationException("Unexpected sidebar tooltip");
                         if (route is "Mods" or "AddMods")
                         {
                             int Buttons(string text)=>Descendants<Button>(Body).Count(b=>Equals(b.Content,T(text)));
@@ -207,12 +261,15 @@ public partial class MainWindow
                         {
                             var notes = Notes("## LarpCity v1.3.1\n\n> - **Windows** with `FULL.zip`\n> - *Linux*\n\n### Shader cache impact\n\n- **From 1.3.0** update [here](https://github.com/larpcity/larp).");
                             await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
-                            var first=Descendants<Button>(Body).First(b=>Equals(b.Content,"v"+ReleaseLine.Current));
-                            Descendants<Button>(Body).Single(b=>Equals(b.Content,"v0.1.0")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                            var first=Descendants<Button>(Body).First(b=>Equals(b.Content,"v0.2.0"));
+                            var old=Descendants<Button>(Body).Single(b=>Equals(b.Content,"v0.1.0"));
+                            if (Descendants<Button>(Body).Count(b=>Equals(b.Content,"v0.2.0") || Equals(b.Content,"v0.1.0")) != 2)
+                                throw new InvalidOperationException("Changelog versions");
+                            old.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                             await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
                             var last=Descendants<TextBlock>(Body).Single(t=>t.Text==T("First development build"));
-                            if (last.TranslatePoint(new Point(),Body).Y>260 ||
-                                !Descendants<TextBlock>(Body).Any(t=>t.Text=="v0.1.15")) throw new InvalidOperationException("Timeline failed");
+                            if (last.TranslatePoint(new Point(),Body).Y>260)
+                                throw new InvalidOperationException("Timeline failed");
                             first.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                             ((Button)notes.Children[0]).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                         }
@@ -228,11 +285,24 @@ public partial class MainWindow
                         }
                         if (route=="Launch")
                         {
+                            if (!Descendants<TextBlock>(Body).Any(t=>t.Text==T("Output console").ToUpperInvariant()))
+                                throw new InvalidOperationException("Missing output console");
+                            if (!Descendants<Button>(Body).Any(b=>Equals(b.Content,T("Copy"))))
+                                throw new InvalidOperationException("Missing output console copy button");
                             var deck=Descendants<Viewbox>(Body).Single(v=>v.Child is Grid g && g.Width==880);
                             var center=deck.TranslatePoint(new Point(deck.ActualWidth/2,deck.ActualHeight/2),Viewport);
                             if (Math.Abs(center.Y-Viewport.ActualHeight/2)>2) throw new InvalidOperationException("Version cards not centered: "+center);
                             if (!Descendants<Button>(Body).Any(b=>System.Windows.Automation.AutomationProperties.GetName(b)==T("Install")+" · LarpCity"))
                                 throw new InvalidOperationException("Missing LarpCity install action");
+                            Viewport.ScrollToBottom();
+                            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                            var consoleView = new RenderTargetBitmap((int)Shell.ActualWidth, (int)Shell.ActualHeight, 96, 96, PixelFormats.Pbgra32);
+                            consoleView.Render(Shell);
+                            var consoleJpeg = new JpegBitmapEncoder { QualityLevel = 91 };
+                            consoleJpeg.Frames.Add(BitmapFrame.Create(consoleView));
+                            using (var file = File.Create(Output($"LaunchConsole-{language}.jpg"))) consoleJpeg.Save(file);
+                            Viewport.ScrollToTop();
+                            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
                         }
                         if (route=="Home" && (!Descendants<Button>(Body).Any(b=>Equals(b.Content,"Vodka  ›")) ||
                             !Descendants<Button>(Body).Any(b=>Equals(b.Content,"VIctory Bogdy  ›"))))
@@ -240,6 +310,10 @@ public partial class MainWindow
                         if (Shell.ActualWidth != Shell.Width || Shell.ActualHeight != Shell.Height ||
                             Nav.Children.Count == 0 || Body.Children.Count == 0 || Body.ActualHeight == 0)
                             throw new InvalidOperationException($"Unexpected layout {route} {language} {Shell.RenderSize}");
+                        if (route == "Settings" &&
+                            (!Descendants<TextBlock>(Body).Any(t => t.Text == "AlaskaLauncher · Samudinnye & Contributors") ||
+                             SideMenu.Children.OfType<Button>().Any(b => Equals(b.Content, T("Changelog")))))
+                            throw new InvalidOperationException("Settings footer or tabs");
                         if (route == "Settings")
                             foreach (var tab in SideMenu.Children.OfType<Button>().Take(6).Reverse())
                                 tab.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));

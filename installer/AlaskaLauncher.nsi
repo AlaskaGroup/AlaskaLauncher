@@ -1,4 +1,4 @@
-﻿Unicode true
+Unicode true
 RequestExecutionLevel admin
 Name "AlaskaLauncher"
 OutFile "${Output}"
@@ -217,6 +217,8 @@ Section "AlaskaLauncher ${Version}" Main
     WriteRegStr HKLM "${UninstallKey}" "InstallLocation" "$INSTDIR"
     WriteRegStr HKLM "${UninstallKey}" "DisplayIcon" "$INSTDIR\Launcher.exe"
     WriteRegStr HKLM "${UninstallKey}" "UninstallString" '"$INSTDIR\Uninstall.exe"'
+    ; A silent install is an update: keep the existing shortcuts as they are.
+    IfSilent done
     CreateShortcut "$SMPROGRAMS\AlaskaLauncher.lnk" "$INSTDIR\Launcher.exe"
     Goto done
     destinationFailed:
@@ -226,8 +228,10 @@ Section "AlaskaLauncher ${Version}" Main
 SectionEnd
 
 Section "-Desktop shortcut"
-    StrCmp $ShortcutState 1 0 +2
+    IfSilent desktopDone
+    StrCmp $ShortcutState 1 0 desktopDone
     CreateShortcut "$DESKTOP\AlaskaLauncher.lnk" "$INSTDIR\Launcher.exe"
+    desktopDone:
 SectionEnd
 
 Section "Uninstall"
@@ -241,4 +245,3 @@ Section "Uninstall"
     DeleteRegValue HKLM "Software\AlaskaLauncher" "Version"
     DeleteRegKey /ifempty HKLM "Software\AlaskaLauncher"
 SectionEnd
-

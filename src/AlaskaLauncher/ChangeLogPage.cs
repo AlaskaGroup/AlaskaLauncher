@@ -7,34 +7,12 @@ public partial class MainWindow
 
         (string version, string note)[] entries =
         [
-            (ReleaseLine.Current, T("NVIDIA shader heap fix for LarpCity and Series S by default.")),
-            ("0.1.21", T("Rounded window corners, a fixed size, a still home banner and a thicker scrollbar.")),
-            ("0.1.20", T("Full-width banners now reach the window edge.")),
-            ("0.1.19", T("Three-port selector, VIctory Bogdy support and smoother animations.")),
-            ("0.1.18", T("Unified page headers and centered version cards.")),
-            ("0.1.17", T("Full-width banners and alternative LarpCity packages.")),
-            ("0.1.16", T("Mod cards, a separate catalog and a scrollable changelog.")),
-            ("0.1.15", T("New home, version carousel and release timeline.")),
-            ("0.1.14", "Discord Rich Presence   ·   " + T("Idling in the launcher")),
-            ("0.1.13", T("New installation dialog, improved switches and quieter game startup.")),
-            ("0.1.12", T("Setup installs AlaskaLauncher in Program Files.")),
-            ("0.1.11", T("Setup checks write access before installing.")),
-            ("0.1.10", T("Manage separate LarpCity builds and use one game path.")),
-            ("0.1.9", T("Collapsible sidebar and dedicated setup folder.")),
-            ("0.1.8", T("New home, animated startup logo and setup wizard.")),
-            ("0.1.7", T("Launcher update checks, new banners and a compact startup logo.")),
-            ("0.1.6", T("Game window title and missing mod alerts.")),
-            ("0.1.5", T("Blue Classic layout, mod cards and all save slots.")),
-            ("0.1.4", T("Built-in Discord integration and a single Windows package.")),
-            ("0.1.3", T("Discord activity for launcher and game sessions.")),
-            ("0.1.2", T("Classic layout with Quick Play, folder management and a new settings page.")),
-            ("0.1.1", T("New layout, formatted release notes and three languages.")),
+            ("0.2.0", T("A new release with new ports, a refreshed interface and a built-in console.")),
             ("0.1.0", T("First development build")),
         ];
         var list=Stack();
+        list.VerticalAlignment=VerticalAlignment.Bottom;
         var timeline=new Grid();
-        timeline.Children.Add(new Border { Background=B("Edge"), Width=2, HorizontalAlignment=HorizontalAlignment.Left,
-            Margin=new(10,18,0,18) });
         timeline.Children.Add(list);
         var detail=Stack();
         var notes=new ScrollViewer { Content=detail,VerticalScrollBarVisibility=ScrollBarVisibility.Auto };
@@ -62,20 +40,37 @@ public partial class MainWindow
             int index=items.Count;
             var button=Btn("v"+version,()=>notes.ScrollToVerticalOffset(section.TranslatePoint(new Point(),detail).Y));
             button.Margin=new(6,1,6,1);button.Height=35;button.Padding=new(8,0,8,0);
-            var dot=new System.Windows.Shapes.Ellipse { Width=9,Height=9 };
+            var dot=new System.Windows.Shapes.Ellipse { Width=9,Height=9,HorizontalAlignment=HorizontalAlignment.Center };
+            var marker=new Grid();
+            marker.RowDefinitions.Add(new RowDefinition { Height=new GridLength(1,GridUnitType.Star) });
+            marker.RowDefinitions.Add(new RowDefinition { Height=GridLength.Auto });
+            marker.RowDefinitions.Add(new RowDefinition { Height=new GridLength(1,GridUnitType.Star) });
+            if (index>0)
+            {
+                var up=new Border { Width=2,Background=B("Edge"),HorizontalAlignment=HorizontalAlignment.Center };
+                Grid.SetRow(up,0); marker.Children.Add(up);
+            }
+            Grid.SetRow(dot,1); marker.Children.Add(dot);
+            if (index<entries.Length-1)
+            {
+                var down=new Border { Width=2,Background=B("Edge"),HorizontalAlignment=HorizontalAlignment.Center };
+                Grid.SetRow(down,2); marker.Children.Add(down);
+            }
             items.Add((button,dot,section));
-            list.Children.Add(Columns(dot,button,-22,1,0));
+            list.Children.Add(Columns(marker,button,-22,1,0));
             section.Children.Add(Rule(Heading("v"+version+(index==0 ? "   ·   "+T("Installed") : ""),22),10));
             var copy=Txt(note,16,"Ink",true);
             copy.Margin=new(0,12,0,6);
             section.Children.Add(copy);
-            if (version=="0.1.15")
+            if (version=="0.2.0")
             {
-                foreach (var feature in new[]{"Supported ports","Versions","Changelog"})
-                    section.Children.Add(Txt("•   "+T(feature)+"    —    "+T(feature switch {
-                        "Supported ports"=>"Check the latest LarpCity and Vodka releases.",
-                        "Versions"=>"Use the arrows to choose a build. Open the menu for updates and removal.",
-                        _=>"Select a version on the timeline to see its changes."}),14,"Soft"));
+                foreach (var feature in new[]{
+                    "New ports: Vodka and VIctory Bogdy.",
+                    "Vodka installs its required runtimes automatically.",
+                    "Reworked home, version manager, mods, saves and Discord Rich Presence.",
+                    "Rounded, fixed-size window with an output console on the Versions page.",
+                    "Launcher updates, setup wizard and the NVIDIA shader heap fix."})
+                    section.Children.Add(Txt("•   " + T(feature), 14, "Soft"));
             }
             if (version=="0.1.0") section.Children.Add(Txt(T("LarpCity library, game settings, controls, local mods and rotating save backups.")));
             section.Margin=new(0,0,20,20);
@@ -90,6 +85,7 @@ public partial class MainWindow
         void Fit()
         {
             body.Height=Math.Max(210,Viewport.ActualHeight-32);
+            timeline.MinHeight=body.Height;
             items[^1].section.MinHeight=body.Height-20;
         }
         body.Loaded+=(_,_)=>{Fit(); Highlight(0);};

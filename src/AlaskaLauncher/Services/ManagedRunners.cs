@@ -45,6 +45,7 @@ internal static class ManagedRunners
     {
         var path = Path.Combine(folder,Manifest);
         if (new FileInfo(path).LinkTarget != null) throw new IOException(path);
+        if (!File.Exists(path)) return [];
         return JsonSerializer.Deserialize<string[]>(File.ReadAllText(path)) ?? throw new InvalidDataException(path);
     }
 

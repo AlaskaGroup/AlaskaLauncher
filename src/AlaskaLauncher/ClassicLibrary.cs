@@ -71,7 +71,7 @@ public partial class MainWindow
         },true);
         primary.Width=164; primary.Height=46; primary.FontSize=16;
         primary.IsEnabled=!playing && !busy;
-        var gear=IconButton("gear",T("Game settings"),()=>Go(activePort=="LarpCity" ? "Game" : "Settings"));
+        var gear=IconButton("gear",T("Game settings"),()=>Go("Game"));
         gear.Width=gear.Height=46; gear.Margin=new(4,3,0,3);
         var title=TitleText("Grand Theft Auto VI",52);
         title.FontWeight=FontWeights.ExtraBold;
