@@ -1,0 +1,10 @@
+# Generated build output
+bin/
+obj/
+artifacts/
+
+# Local IDE and temporary files
+.vs/
+*.user
+*.suo
+.tmp*/
