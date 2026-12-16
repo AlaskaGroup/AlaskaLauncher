@@ -12,3 +12,4 @@ C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\tests\LarpPhotos\obj\Release
 C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\tests\LarpPhotos\obj\Release\net8.0-windows\LarpPhotos.pdb
 C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\tests\LarpPhotos\obj\Release\net8.0-windows\LarpPhotos.genruntimeconfig.cache
 C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\tests\LarpPhotos\obj\Release\net8.0-windows\ref\LarpPhotos.dll
+C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\tests\LarpPhotos\obj\Release\net8.0-windows\LarpPhotos.sourcelink.json

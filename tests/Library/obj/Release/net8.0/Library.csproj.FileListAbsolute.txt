@@ -12,3 +12,4 @@ C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\tests\Library\obj\Release\ne
 C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\tests\Library\obj\Release\net8.0\LibraryChecks.pdb
 C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\tests\Library\obj\Release\net8.0\Library.genruntimeconfig.cache
 C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\tests\Library\obj\Release\net8.0\ref\LibraryChecks.dll
+C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\tests\Library\obj\Release\net8.0\Library.sourcelink.json

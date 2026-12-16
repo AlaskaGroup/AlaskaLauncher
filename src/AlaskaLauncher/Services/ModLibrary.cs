@@ -73,10 +73,19 @@ internal sealed class ModLibrary(string runner, Action idle)
             throw;
         }
     }
-    public void Remove(Plugin p)
+    string SkipBundle => Path.Combine(Root,"skip-bundle");
+    public bool BundleRemoved => File.Exists(SkipBundle);
+    public void Remove(Plugin p, bool confirmedBundle = false)
     {
-        if (p.BuiltIn) throw new IOException("Protected mod.");
-        Apply(p, null, null);
+        if (p.BuiltIn && !confirmedBundle) throw new IOException("Protected mod.");
+        bool mark = p.BuiltIn && !BundleRemoved;
+        if (mark)
+        {
+            RunnerPackage.RequireRealFolder(Root);
+            File.Open(SkipBundle, FileMode.CreateNew).Dispose();
+        }
+        try { Apply(p, null, null); }
+        catch { if (mark) File.Delete(SkipBundle); throw; }
     }
     public void Install(string package, string version, Bundle? trusted = null, string? build = null, string? replace = null, Func<string, bool>? preview = null)
     {
@@ -143,6 +152,7 @@ internal sealed class ModLibrary(string runner, Action idle)
             throw new OperationCanceledException();
         }
         Apply(old, new(id, version, old?.Enabled ?? true, files, DateTime.UtcNow, trusted?.Build), stage);
+        if (trusted != null && BundleRemoved) File.Delete(SkipBundle);
     }
 
     // Move the old set aside first. Every move is reversible until the index commits.
@@ -170,7 +180,8 @@ internal sealed class ModLibrary(string runner, Action idle)
                     var path = Target(name, Active(old, name));
                     if (!File.Exists(path))
                     {
-                        if (stage != null) continue; // An update can replace a missing file.
+                        // Missing files can be repaired or unregistered, but never toggled.
+                        if (stage != null || next == null) continue;
                         throw new MissingModFileException(old.Id, name);
                     }
                     if (Hash(path) != hash) throw new IOException("Modified file. Back it up and move it first: " + path);

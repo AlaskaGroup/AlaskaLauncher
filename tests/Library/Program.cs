@@ -19,7 +19,9 @@ try
     if (args.Contains("--live"))
     {
         var releases = await Library.Releases(default);
-        foreach (var key in ManagedRunners.Keys)
+        var liveKeys = ManagedRunners.Keys.Where(key=>releases.Any(r=>r.assets.Any(a=>a.Platform=="Windows-"+key))).ToArray();
+        Check(liveKeys.Length>0,"configured LarpCity downloads");
+        foreach (var key in liveKeys)
         {
             folder = ManagedRunners.Folder(temp,key);
             var r = releases.First(r=>!r.prerelease && r.assets.Any(a=>a.Platform=="Windows-"+key));
@@ -29,14 +31,14 @@ try
             Check(ManagedRunners.Installed(temp,key),"live FULL "+r.tag_name+" "+key);
             Console.WriteLine(File.ReadLines(Path.Combine(folder,"BUILD.txt")).First());
             var update = r.Select(full, folder, true);
-            Check(update != full, "live UPDATE candidate");
+            Check(update == full, "full mirror package");
             var settings = Path.Combine(folder,"controls.ini");
             File.WriteAllText(settings,"profile=modern");
             await Library.Install(update,r.tag_name,folder,temp,()=>{},new Progress<long>(),default,key,@"C:\Game");
             Check(File.ReadAllText(settings)=="profile=modern","live UPDATE preserves controls");
         }
         ManagedRunners.SyncAll(temp,@"C:\New Game");
-        foreach (var key in ManagedRunners.Keys)
+        foreach (var key in liveKeys)
         {
             folder = ManagedRunners.Folder(temp,key);
             Check(File.ReadAllText(Path.Combine(folder,"game-dir.txt"))==@"C:\New Game","shared path "+key);
@@ -65,7 +67,30 @@ try
         finally { if (Directory.Exists(stage)) Directory.Delete(stage,true); }
         File.WriteAllText(Path.Combine(path,"settings.ini"),"saved");
     }
+    var victoryPath=ManagedRunners.Folder(temp,"Victory");
+    var victoryStage=Directory.CreateDirectory(Path.Combine(temp,"victory-stage")).FullName;
+    Reject(()=>ManagedRunners.Prepare(victoryStage,victoryPath,"Victory","first"),"reject missing victory-amd.exe");
+    File.WriteAllText(Path.Combine(victoryStage,"victory-amd.exe"),"test");
+    ManagedRunners.Prepare(victoryStage,victoryPath,"Victory","first");
+    Directory.Move(victoryStage,victoryPath);
+    File.WriteAllText(Path.Combine(victoryPath,"settings.ini"),"saved");
     ManagedRunners.SyncAll(temp,"second");
+    Check(ManagedRunners.Installed(temp,"Victory") && File.ReadAllText(Path.Combine(victoryPath,"game-dir.txt"))=="second","Victory sync");
+    var victoryBackup=ManagedRunners.Remove(temp,"Victory","");
+    Check(!Directory.Exists(victoryPath) && File.Exists(Path.Combine(victoryBackup!,"settings.ini")) &&
+        !File.Exists(Path.Combine(victoryBackup!,"victory-amd.exe")),"Victory uninstall keeps settings");
+    var vodkaPath=ManagedRunners.Folder(temp,"Vodka");
+    var vodkaStage=Directory.CreateDirectory(Path.Combine(temp,"vodka-stage")).FullName;
+    Reject(()=>ManagedRunners.Prepare(vodkaStage,vodkaPath,"Vodka","first"),"reject missing vodka.exe");
+    File.WriteAllText(Path.Combine(vodkaStage,"vodka.exe"),"test");
+    ManagedRunners.Prepare(vodkaStage,vodkaPath,"Vodka","first");
+    Directory.Move(vodkaStage,vodkaPath);
+    File.WriteAllText(Path.Combine(vodkaPath,"settings.ini"),"saved");
+    ManagedRunners.SyncAll(temp,"second");
+    Check(ManagedRunners.Installed(temp,"Vodka") && File.ReadAllText(Path.Combine(vodkaPath,"game-dir.txt"))=="second","Vodka sync");
+    var vodkaBackup=ManagedRunners.Remove(temp,"Vodka","");
+    Check(!Directory.Exists(vodkaPath) && File.Exists(Path.Combine(vodkaBackup!,"settings.ini")) &&
+        !File.Exists(Path.Combine(vodkaBackup!,"vodka.exe")),"Vodka uninstall keeps settings");
     foreach (var key in ManagedRunners.Keys)
     {
         var path=ManagedRunners.Folder(temp,key);
@@ -117,6 +142,30 @@ try
     Check((fullAsset with { name = "linux-FULL.zip" }).Platform == null, "Linux excluded");
     try { await Library.Releases(new CancellationToken(true)); throw new Exception("not cancelled"); }
     catch (OperationCanceledException) { Check(true, "cancel request"); }
+    var packagePath=Path.Combine(temp,"custom.zip");
+    using (var z=ZipFile.Open(packagePath,ZipArchiveMode.Create))
+    {
+        using (var w=new StreamWriter(z.CreateEntry("wrap/BUILD.txt").Open())) w.WriteLine("LarpCity v1.3.1 Windows NVIDIA");
+        using (var w=new StreamWriter(z.CreateEntry("wrap/bin/larp.exe").Open())) w.Write("fixture");
+    }
+    var localRelease=await LarpPackage.FromZip(packagePath,"NVIDIA",default);
+    var localAsset=localRelease.assets.Single();
+    Check(localRelease.tag_name=="v1.3.1" && localAsset.Platform=="Windows-NVIDIA","read local package");
+    Reject(()=>LarpPackage.FromZip(packagePath,"AMD",default).GetAwaiter().GetResult(),"reject wrong GPU");
+    var configPath=Path.Combine(temp,"larpcity.json");
+    var pin=new LarpPackage("NVIDIA","v1.3.1","https://example.org/package.zip",localAsset.size,localAsset.digest![7..]);
+    File.WriteAllText(configPath,System.Text.Json.JsonSerializer.Serialize(new[]{pin}));
+    Check(LarpPackage.Read(configPath).Single().assets.Single() is {Pinned:true,Platform:"Windows-NVIDIA"},"read pinned download");
+    File.WriteAllText(configPath,System.Text.Json.JsonSerializer.Serialize(new[]{pin with {Url="http://example.org/untrusted"}}));
+    Reject(()=>LarpPackage.Read(configPath),"block insecure mirror");
+    Check(LarpPackage.Bundled().Any(r=>r.assets.Any(a=>a.Pinned && a.Platform=="Windows-NVIDIA" && a.browser_download_url.StartsWith("https://"))),"unseal bundled package");
+    Check(Library.IsVictoryZip(new Asset("victory-bogdy-v2.4.0-windows-x64-x86-64-v3.zip","",1,"sha256:test")),"match victory zip");
+    var localTarget=ManagedRunners.Folder(temp,"NVIDIA");
+    Task InstallLocal(Asset a)=>Library.Install(a,"v1.3.1",localTarget,temp,()=>{},new Progress<long>(),default,"NVIDIA","test");
+    Reject(()=>InstallLocal(localAsset with {digest="sha256:"+new string('0',64)}).GetAwaiter().GetResult(),"reject incorrect SHA-256");
+    await InstallLocal(localAsset);
+    Check(ManagedRunners.Installed(temp,"NVIDIA") && File.Exists(packagePath),"install local ZIP without changing source");
+    ManagedRunners.Remove(temp,"NVIDIA","");
     var native = File.ReadAllBytes(typeof(Plugin).Assembly.Location);
     native[BitConverter.ToInt32(native, 60) + 23] |= 0x20;
     var file = Path.Combine(temp, "Test.dll");
@@ -156,6 +205,10 @@ try
     File.WriteAllBytes(active, native);
     mods.Remove(mods.List().Single());
     Check(!File.Exists(active), "uninstall");
+    mods.Install(file,"1");
+    File.Delete(active);
+    mods.Remove(mods.List().Single());
+    Check(mods.List().Count==0,"unregister missing mod");
     var zip = Path.Combine(temp, "GeroMod6.zip");
     using (var z = ZipFile.Open(zip, ZipArchiveMode.Create))
         foreach (var name in new[] { "GeroMod6.asi", "ViceHook.dll", "GeroMod6Stuff/banner.png" })
@@ -185,6 +238,10 @@ try
     Check(!Official().Enabled, "profile switches off");
     mods.Profile(new() { { "GeroMod6", true } }, "test");
     Check(Official().Enabled, "profile switches on");
+    mods.Remove(Official(),confirmedBundle:true);
+    Check(mods.BundleRemoved && !mods.List().Any(m=>m.BuiltIn) && !File.Exists(conflict),"confirmed bundle removal");
+    mods.Install(zip,"2",trust,"test");
+    Check(!mods.BundleRemoved && Official().Enabled,"manual bundle reinstall");
     var next = new Version(0,1,Version.Parse(ReleaseLine.Current).Build+1);
     string Manifest(string version, string url = "https://example.org/download") =>
         System.Text.Json.JsonSerializer.Serialize(new { Version = version, Url = url });

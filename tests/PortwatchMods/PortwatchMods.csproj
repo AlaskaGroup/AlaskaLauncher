@@ -10,5 +10,6 @@
   <ItemGroup>
     <Compile Include="../../src/AlaskaLauncher/Services/*.cs" Exclude="../../src/AlaskaLauncher/Services/CnfIni.cs;../../src/AlaskaLauncher/Services/LarpPhotos.cs" />
     <Compile Include="../../src/AlaskaLauncher/Models/RunnerLaunchOptions.cs" />
+    <Compile Include="../../src/AlaskaLauncher/Models/LarpCityShaderHeap.cs" />
   </ItemGroup>
 </Project>

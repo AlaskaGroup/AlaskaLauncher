@@ -12,3 +12,4 @@ C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\tests\LarpAchievements\obj\R
 C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\tests\LarpAchievements\obj\Release\net8.0\LarpAchievements.pdb
 C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\tests\LarpAchievements\obj\Release\net8.0\LarpAchievements.genruntimeconfig.cache
 C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\tests\LarpAchievements\obj\Release\net8.0\ref\LarpAchievements.dll
+C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\tests\LarpAchievements\obj\Release\net8.0\LarpAchievements.sourcelink.json

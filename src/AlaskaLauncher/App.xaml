@@ -34,20 +34,66 @@
         <Setter Property="Margin" Value="0,3,7,3"/>
         <Setter Property="FontWeight" Value="SemiBold"/>
         <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="RenderTransformOrigin" Value="0.5,0.5"/>
         <Setter Property="Template">
             <Setter.Value><ControlTemplate TargetType="Button">
-                <Border x:Name="Tile" CornerRadius="9" Padding="{TemplateBinding Padding}" Background="{TemplateBinding Background}" BorderThickness="{TemplateBinding BorderThickness}" BorderBrush="{TemplateBinding BorderBrush}">
+                <Border x:Name="Tile" CornerRadius="9" Padding="{TemplateBinding Padding}" Background="{TemplateBinding Background}" BorderThickness="{TemplateBinding BorderThickness}" BorderBrush="{TemplateBinding BorderBrush}" RenderTransformOrigin="0.5,0.5">
+                    <Border.RenderTransform><ScaleTransform x:Name="TileScale" ScaleX="1" ScaleY="1"/></Border.RenderTransform>
                     <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"/>
                 </Border>
                 <ControlTemplate.Triggers>
                     <Trigger Property="Tag" Value="pill"><Setter TargetName="Tile" Property="CornerRadius" Value="20"/></Trigger>
+                    <Trigger Property="Tag" Value="switch"><Setter TargetName="Tile" Property="CornerRadius" Value="11.5"/></Trigger>
                     <Trigger Property="Tag" Value="tile"><Setter TargetName="Tile" Property="CornerRadius" Value="14"/></Trigger>
-                    <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Tile" Property="BorderBrush" Value="{StaticResource Hover}"/></Trigger>
+                    <Trigger Property="IsMouseOver" Value="True">
+                        <Setter TargetName="Tile" Property="BorderBrush" Value="{StaticResource Hover}"/>
+                        <Trigger.EnterActions>
+                            <BeginStoryboard><Storyboard>
+                                <DoubleAnimation Storyboard.TargetName="TileScale" Storyboard.TargetProperty="ScaleX" To="1.015" Duration="0:0:0.12"/>
+                                <DoubleAnimation Storyboard.TargetName="TileScale" Storyboard.TargetProperty="ScaleY" To="1.015" Duration="0:0:0.12"/>
+                            </Storyboard></BeginStoryboard>
+                        </Trigger.EnterActions>
+                        <Trigger.ExitActions>
+                            <BeginStoryboard><Storyboard>
+                                <DoubleAnimation Storyboard.TargetName="TileScale" Storyboard.TargetProperty="ScaleX" To="1" Duration="0:0:0.14"/>
+                                <DoubleAnimation Storyboard.TargetName="TileScale" Storyboard.TargetProperty="ScaleY" To="1" Duration="0:0:0.14"/>
+                            </Storyboard></BeginStoryboard>
+                        </Trigger.ExitActions>
+                    </Trigger>
                     <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Tile" Property="BorderBrush" Value="{StaticResource Info}"/></Trigger>
-                    <Trigger Property="IsPressed" Value="True"><Setter TargetName="Tile" Property="Opacity" Value=".68"/></Trigger>
+                    <Trigger Property="IsPressed" Value="True">
+                        <Setter TargetName="Tile" Property="Opacity" Value=".78"/>
+                        <Trigger.EnterActions>
+                            <BeginStoryboard><Storyboard>
+                                <DoubleAnimation Storyboard.TargetName="TileScale" Storyboard.TargetProperty="ScaleX" To="0.97" Duration="0:0:0.07"/>
+                                <DoubleAnimation Storyboard.TargetName="TileScale" Storyboard.TargetProperty="ScaleY" To="0.97" Duration="0:0:0.07"/>
+                            </Storyboard></BeginStoryboard>
+                        </Trigger.EnterActions>
+                        <Trigger.ExitActions>
+                            <BeginStoryboard><Storyboard>
+                                <DoubleAnimation Storyboard.TargetName="TileScale" Storyboard.TargetProperty="ScaleX" To="1" Duration="0:0:0.1"/>
+                                <DoubleAnimation Storyboard.TargetName="TileScale" Storyboard.TargetProperty="ScaleY" To="1" Duration="0:0:0.1"/>
+                            </Storyboard></BeginStoryboard>
+                        </Trigger.ExitActions>
+                    </Trigger>
                     <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Tile" Property="Opacity" Value=".45"/></Trigger>
                 </ControlTemplate.Triggers>
             </ControlTemplate></Setter.Value></Setter>
+    </Style>
+    <Style x:Key="OverlayScrollViewer" TargetType="ScrollViewer">
+        <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ScrollViewer">
+            <Grid Background="{TemplateBinding Background}">
+                <ScrollContentPresenter x:Name="PART_ScrollContentPresenter" Margin="{TemplateBinding Padding}"
+                    CanContentScroll="{TemplateBinding CanContentScroll}" Content="{TemplateBinding Content}"
+                    ContentTemplate="{TemplateBinding ContentTemplate}"/>
+                <ScrollBar x:Name="PART_VerticalScrollBar" HorizontalAlignment="Right" VerticalAlignment="Stretch" Orientation="Vertical"
+                    Maximum="{TemplateBinding ScrollableHeight}" ViewportSize="{TemplateBinding ViewportHeight}"
+                    Value="{TemplateBinding VerticalOffset}" Visibility="{TemplateBinding ComputedVerticalScrollBarVisibility}"/>
+                <ScrollBar x:Name="PART_HorizontalScrollBar" HorizontalAlignment="Stretch" VerticalAlignment="Bottom" Orientation="Horizontal"
+                    Maximum="{TemplateBinding ScrollableWidth}" ViewportSize="{TemplateBinding ViewportWidth}"
+                    Value="{TemplateBinding HorizontalOffset}" Visibility="{TemplateBinding ComputedHorizontalScrollBarVisibility}"/>
+            </Grid>
+        </ControlTemplate></Setter.Value></Setter>
     </Style>
     <SolidColorBrush x:Key="ScrollThumb" Color="#50586B"/>
     <Style x:Key="TrackPage" TargetType="RepeatButton">
@@ -58,12 +104,12 @@
     <Style TargetType="ScrollBar">
         <Style.Triggers>
             <Trigger Property="Orientation" Value="Vertical">
-                <Setter Property="Width" Value="8"/>
+                <Setter Property="Width" Value="12"/>
                 <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ScrollBar">
                     <Track x:Name="PART_Track" IsDirectionReversed="True" Orientation="Vertical">
                         <Track.DecreaseRepeatButton><RepeatButton Command="ScrollBar.PageUpCommand" Style="{StaticResource TrackPage}"/></Track.DecreaseRepeatButton>
                         <Track.Thumb><Thumb><Thumb.Template><ControlTemplate TargetType="Thumb">
-                            <Border Background="{DynamicResource ScrollThumb}" CornerRadius="2" Width="4" HorizontalAlignment="Right" Margin="0,0,3,0"/>
+                            <Border Background="{DynamicResource ScrollThumb}" CornerRadius="4" Width="8" HorizontalAlignment="Right" Margin="0,0,2,0"/>
                         </ControlTemplate></Thumb.Template></Thumb></Track.Thumb>
                         <Track.IncreaseRepeatButton><RepeatButton Command="ScrollBar.PageDownCommand" Style="{StaticResource TrackPage}"/></Track.IncreaseRepeatButton>
                     </Track>

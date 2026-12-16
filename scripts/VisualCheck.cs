@@ -8,7 +8,15 @@ public partial class MainWindow
 {
     [System.Runtime.InteropServices.DllImport("user32.dll", EntryPoint="GetWindowTextW", CharSet=System.Runtime.InteropServices.CharSet.Unicode)]
     static extern int ReadCaption(nint handle, System.Text.StringBuilder text, int length);
-    static string Output(string name) => Path.Combine(Environment.CurrentDirectory, "artifacts", name);
+    static readonly string OutputRoot = Environment.GetEnvironmentVariable("ALASKA_VISUAL_DIR")
+        ?? (Environment.GetEnvironmentVariable("GITHUB_ACTIONS") == "true"
+            ? Path.Combine(Environment.CurrentDirectory, "artifacts")
+            : Path.Combine(Path.GetTempPath(), "alaska-visual"));
+    static string Output(string name)
+    {
+        Directory.CreateDirectory(OutputRoot);
+        return Path.Combine(OutputRoot, name);
+    }
     partial void TestFailure(Exception error)
     {
         File.WriteAllText(Output("failure.txt"), error.ToString());
@@ -43,6 +51,11 @@ public partial class MainWindow
         Dispatcher.UnhandledException += (_, e) => TestFailure(e.Exception);
         p.DiscordEnabled = false;
         p.CheckLauncherUpdates = false;
+        foreach (var port in PortKeys)
+        {
+            portChecked[port]=DateTime.UtcNow;
+            portQueries[port]=Task.FromResult<Release?>(new Release(port switch { "Vodka"=>"v0.7.5", "Victory"=>"v2.4.0", _=>"v1.3.1" },false,DateTime.UtcNow,null,[]));
+        }
         p.Folder = Output("fixture");
         Directory.CreateDirectory(Path.GetDirectoryName(Exe)!);
         File.WriteAllText(Exe, "");
@@ -53,8 +66,18 @@ public partial class MainWindow
         bool capture = Environment.GetEnvironmentVariable("ALASKA_CAPTURE_HOME") == "1";
         if (!capture)
         {
-            using var doc = JsonDocument.Parse(File.ReadAllText(Output("catalog.json")));
-            feed = PortwatchCatalog.Parse(doc.RootElement,default);
+            var examples=new[]{"City Lights","Photo Mode","Coastal Radio","Night Drive","Metro Map","Palm Shadows",
+                "Traffic Tools","Clear Skies","Sunset Radio","Camera Tools","Harbour Lights","Ocean Drive"};
+            var mods=examples.Select((name,i)=>new PortwatchMod("sample-"+i,name,"sample/Mod"+i,"github.com",
+                i%2==0 ? "graphics" : "fun",[],i%2==0 ? "Custom lighting and shadows for the city." : "Extra controls for exploring the coast.",
+                "v1."+i+".0",0,91+i*13,DateTimeOffset.UtcNow,[])).ToList();
+            feed=new PortwatchCatalog(mods,true);
+            var sample=Output("mod-fixture");
+            Directory.CreateDirectory(Path.Combine(sample,"bin"));
+            File.WriteAllText(Path.Combine(sample,"bin","larp.exe"),"");
+            Directory.CreateDirectory(Path.Combine(sample,".alaska-mods"));
+            Preferences.Write(Path.Combine(sample,".alaska-mods","registry.json"),mods.Take(6).Select((m,i)=>
+                new Plugin(m.Repo,m.Version,i%2==0,new(){{"sample"+i+".asi","test"}},DateTime.UtcNow)).ToList());
         }
         Loaded += (_,_) => Dispatcher.InvokeAsync(async () =>
         {
@@ -65,15 +88,28 @@ public partial class MainWindow
                 {
                     var game = new Window { Owner=this, Width=220, Height=80, ShowInTaskbar=false };
                     game.Show();
+                    var stop = new TaskCompletionSource();
+                    var ready = new TaskCompletionSource();
+                    var watcher = GameCaption.Watch(fixture, stop.Task, ready);
+                    await Task.Delay(60);
+                    int fps = 60;
                     foreach (var legacy in new[]{"Americas","Americans","Americas Launcher"})
                     {
-                        game.Title = legacy + " | LarpCity 60 fps";
-                        await Task.Run(() => GameCaption.Refresh(fixture));
+                        var suffix = $" | LarpCity {fps++} fps 16.7 ms/frame";
+                        game.Title = legacy + suffix;
                         var title = new System.Text.StringBuilder(100);
-                        ReadCaption(new System.Windows.Interop.WindowInteropHelper(game).Handle, title, title.Capacity);
-                        if (title.ToString() != "AlaskaLauncher | LarpCity 60 fps")
-                            throw new InvalidOperationException("Caption not updated");
+                        var handle = new System.Windows.Interop.WindowInteropHelper(game).Handle;
+                        for (int attempt = 0; attempt < 8; attempt++)
+                        {
+                            await Task.Delay(10);
+                            ReadCaption(handle, title, title.Capacity);
+                            if (title.ToString() == "AlaskaLauncher" + suffix) break;
+                        }
+                        if (title.ToString() != "AlaskaLauncher" + suffix)
+                            throw new InvalidOperationException("Caption not updated: " + title);
                     }
+                    stop.SetResult();
+                    await watcher;
                     game.Close();
                 }
                 if (capture)
@@ -120,34 +156,87 @@ public partial class MainWindow
                         png.Save(output);
                     }
                     warning.Close();
+                    var prompt = InstallPrompt("v1.3.1", "NVIDIA",
+                        new Asset("larp-v1.3.1-windows-FULL.zip", "", 133903155, null),
+                        @"C:\Users\Player\AppData\Local\AlaskaLauncher\runners\LarpCity-NVIDIA", false);
+                    prompt.Show();
+                    await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                    var content = (FrameworkElement)prompt.Content;
+                    var preview = new RenderTargetBitmap((int)Math.Ceiling(content.ActualWidth),
+                        (int)Math.Ceiling(content.ActualHeight), 96, 96, PixelFormats.Pbgra32);
+                    preview.Render(content);
+                    var previewEncoder = new PngBitmapEncoder();
+                    previewEncoder.Frames.Add(BitmapFrame.Create(preview));
+                    using (var file = File.Create(Output($"Install-{language}.png"))) previewEncoder.Save(file);
+                    prompt.Close();
                     Shell.Width = language == "de" ? 1100 : 1600; Shell.Height = language == "de" ? 700 : 900;
-                    foreach (var route in capture ? new[]{"Home","Settings","Launch","Multiplayer"} : new[]{"Game","Mods","Notes","Home","Settings","Saves","Launch","Tools","Discord","Multiplayer","Compact"})
+                    foreach (var route in capture ? new[]{"Home","Settings","Launch","Multiplayer"} : new[]{"Game","Keys","Downloads","Welcome","Mods","AddMods","Notes","Home","Support","Settings","Saves","Launch","Tools","Discord","Multiplayer","Compact"})
                     {
                         p.Compact = route == "Compact";
-                        p.Folder = Output(route is "Home" or "Launch" ? "empty-fixture" : "fixture");
-                        Go(route switch { "Compact" => "Home", "Notes" => "Changelog", "Discord" => "Settings", _ => route });
+                        p.Folder = Output(route is "Home" or "Support" or "Launch" ? "empty-fixture" : "fixture");
+                        if (route is "Mods" or "AddMods") p.Folder=Output("mod-fixture");
+                        Go(route switch { "Compact" or "Support" => "Home", "Notes" => "Changelog", "Discord" => "Settings", _ => route });
                         if (Nav.Children.OfType<Button>().Count() != 10)
                             throw new InvalidOperationException("Unexpected navigation count");
-                        if (route == "Mods" && !Descendants<Button>(Body).Any(b => Equals(b.Content,T("Delete"))))
-                            throw new InvalidOperationException("Missing mod actions");
+                        if (route is "Mods" or "AddMods")
+                        {
+                            int Buttons(string text)=>Descendants<Button>(Body).Count(b=>Equals(b.Content,T(text)));
+                            if (route=="Mods")
+                            {
+                                foreach (var key in new[]{"Enabled","Disabled","All"})
+                                {
+                                    Descendants<Button>(Body).Single(b=>Equals(b.Content,T(key))).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                                    if (Buttons("Delete")!=(key=="All" ? 6 : 3)) throw new InvalidOperationException(key);
+                                }
+                                _ = Dispatcher.InvokeAsync(()=>{
+                                    var dialog=OwnedWindows.OfType<Window>().Single(w=>w.Title==T("Delete mod?"));
+                                    Descendants<Button>(dialog).Single(b=>b.IsCancel).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                                },DispatcherPriority.ApplicationIdle);
+                                Descendants<Button>(Body).First(b=>Equals(b.Content,T("Delete"))).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                                if (ModsStore.List().Count!=6) throw new InvalidOperationException("Cancel failed");
+                            }
+                            else if (Buttons("Install")!=6 || Buttons("Delete")!=0) throw new InvalidOperationException("Catalog actions");
+                            var search=Descendants<TextBox>(Body).Single();
+                            search.Text=route=="Mods" ? "Photo Mode" : "Clear Skies";
+                            if (Buttons(route=="Mods" ? "Delete" : "Install")!=1) throw new InvalidOperationException("Mod search");
+                            search.Clear();
+                        }
                         if (route == "Saves" && Descendants<TextBlock>(Body).Count(t=>t.Text==T("Empty slot")) != 16)
                             throw new InvalidOperationException("Missing empty save slots");
                         if (route == "Notes")
                         {
                             var notes = Notes("## LarpCity v1.3.1\n\n> - **Windows** with `FULL.zip`\n> - *Linux*\n\n### Shader cache impact\n\n- **From 1.3.0** update [here](https://github.com/larpcity/larp).");
-                            Add(Card(notes));
+                            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                            var first=Descendants<Button>(Body).First(b=>Equals(b.Content,"v"+ReleaseLine.Current));
+                            Descendants<Button>(Body).Single(b=>Equals(b.Content,"v0.1.0")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                            var last=Descendants<TextBlock>(Body).Single(t=>t.Text==T("First development build"));
+                            if (last.TranslatePoint(new Point(),Body).Y>260 ||
+                                !Descendants<TextBlock>(Body).Any(t=>t.Text=="v0.1.15")) throw new InvalidOperationException("Timeline failed");
+                            first.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                             ((Button)notes.Children[0]).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                         }
                         await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
                         Shell.UpdateLayout();
                         await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
-                        if (route is "Home" or "Launch")
+                        if (page!="Home" && (PageHeader.ActualHeight<145 || PageHeader.Child is not Border {Child:TextBlock {Text.Length:>0}}))
+                            throw new InvalidOperationException("Missing page header "+route);
+                        if (route=="Support")
                         {
-                            var buttons = Descendants<Button>(Body).Select(System.Windows.Automation.AutomationProperties.GetName).ToArray();
-                            foreach (var key in ManagedRunners.Keys)
-                                if (!buttons.Contains(T("Install")+" · "+key))
-                                    throw new InvalidOperationException("Missing install button for "+key);
+                            Viewport.ScrollToBottom();
+                            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
                         }
+                        if (route=="Launch")
+                        {
+                            var deck=Descendants<Viewbox>(Body).Single(v=>v.Child is Grid g && g.Width==880);
+                            var center=deck.TranslatePoint(new Point(deck.ActualWidth/2,deck.ActualHeight/2),Viewport);
+                            if (Math.Abs(center.Y-Viewport.ActualHeight/2)>2) throw new InvalidOperationException("Version cards not centered: "+center);
+                            if (!Descendants<Button>(Body).Any(b=>System.Windows.Automation.AutomationProperties.GetName(b)==T("Install")+" · LarpCity"))
+                                throw new InvalidOperationException("Missing LarpCity install action");
+                        }
+                        if (route=="Home" && (!Descendants<Button>(Body).Any(b=>Equals(b.Content,"Vodka  ›")) ||
+                            !Descendants<Button>(Body).Any(b=>Equals(b.Content,"VIctory Bogdy  ›"))))
+                            throw new InvalidOperationException("Missing port link");
                         if (Shell.ActualWidth != Shell.Width || Shell.ActualHeight != Shell.Height ||
                             Nav.Children.Count == 0 || Body.Children.Count == 0 || Body.ActualHeight == 0)
                             throw new InvalidOperationException($"Unexpected layout {route} {language} {Shell.RenderSize}");
@@ -166,6 +255,28 @@ public partial class MainWindow
                         if (!seen.Add(Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bytes))))
                             throw new InvalidOperationException($"Duplicate render {route} {language}");
                         File.WriteAllBytes(Output($"{route}-{language}.jpg"), bytes);
+                        if (route=="Launch")
+                        {
+                            if (selectedPort!="LarpCity") throw new InvalidOperationException("Default Launch port must be LarpCity");
+                            Descendants<Button>(Body).Single(b=>System.Windows.Automation.AutomationProperties.GetName(b)==PortTitle("Vodka"))
+                                .RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                            if (selectedPort!="Vodka" || !Descendants<Button>(Body).Any(b=>System.Windows.Automation.AutomationProperties.GetName(b)==T("Install")+" · Vodka"))
+                                throw new InvalidOperationException("Vodka carousel step failed");
+                            if (Descendants<Button>(Body).Any(b=>System.Windows.Automation.AutomationProperties.GetName(b)==PortTitle("Victory")))
+                                throw new InvalidOperationException("Carousel should not wrap past Vodka");
+                            Descendants<Button>(Body).Single(b=>System.Windows.Automation.AutomationProperties.GetName(b)==PortTitle("LarpCity"))
+                                .RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                            Descendants<Button>(Body).Single(b=>System.Windows.Automation.AutomationProperties.GetName(b)==PortTitle("Victory"))
+                                .RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                            if (selectedPort!="Victory" || !Descendants<Button>(Body).Any(b=>System.Windows.Automation.AutomationProperties.GetName(b)==T("Install")+" · Victory"))
+                                throw new InvalidOperationException("Victory carousel step failed");
+                            if (Descendants<Button>(Body).Any(b=>System.Windows.Automation.AutomationProperties.GetName(b)==PortTitle("Vodka")))
+                                throw new InvalidOperationException("Carousel should not wrap past Victory");
+                            BrowseVersions("LarpCity");
+                        }
                     }
                 }
                 Environment.Exit(0);

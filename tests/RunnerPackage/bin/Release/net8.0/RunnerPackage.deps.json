@@ -6,7 +6,7 @@
   "compilationOptions": {},
   "targets": {
     ".NETCoreApp,Version=v8.0": {
-      "RunnerPackage/0.1.12": {
+      "RunnerPackage/0.1.22": {
         "runtime": {
           "RunnerPackage.dll": {}
         }
@@ -14,7 +14,7 @@
     }
   },
   "libraries": {
-    "RunnerPackage/0.1.12": {
+    "RunnerPackage/0.1.22": {
       "type": "project",
       "serviceable": false,
       "sha512": ""

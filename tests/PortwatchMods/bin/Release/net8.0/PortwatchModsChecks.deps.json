@@ -6,7 +6,7 @@
   "compilationOptions": {},
   "targets": {
     ".NETCoreApp,Version=v8.0": {
-      "PortwatchModsChecks/0.1.12": {
+      "PortwatchModsChecks/0.1.22": {
         "runtime": {
           "PortwatchModsChecks.dll": {}
         }
@@ -14,7 +14,7 @@
     }
   },
   "libraries": {
-    "PortwatchModsChecks/0.1.12": {
+    "PortwatchModsChecks/0.1.22": {
       "type": "project",
       "serviceable": false,
       "sha512": ""

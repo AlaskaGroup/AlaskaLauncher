@@ -2,7 +2,11 @@ using System.Windows;
 namespace AlaskaLauncher;
 public partial class App : Application
 {
+#if VISUAL_CHECK
+    readonly Mutex instance = new(false, @"Local\AlaskaLauncher.VisualCheck");
+#else
     readonly Mutex instance = new(false, @"Local\AlaskaLauncher.Desktop");
+#endif
     protected override void OnStartup(StartupEventArgs e)
     {
         if (e.Args is ["--after", var pid] && int.TryParse(pid, out var id))

@@ -11,6 +11,7 @@ public partial class MainWindow
     readonly List<string> history = [];
     string GameExe => Path.Combine(p.Game, "game_scarlett_master.exe");
     bool GameOk => p.Game != "" && GameFinder.ExeIn(p.Game) == GameExe;
+    string ActivePort => p.Port is "Vodka" or "Victory" ? p.Port : "LarpCity";
     void GamePath(string? path)
     {
         if (path == null) return;
@@ -28,7 +29,7 @@ public partial class MainWindow
         if (!File.Exists(Path.Combine(path, "bin", "larp.exe"))) throw new IOException(T("Missing bin/larp.exe"));
         RunnerPackage.RequireRealFolder(path);
         if (Ask(T("Trust this installation and its native plugins?")))
-            Change(() => p.Folder = path);
+            Change(() => { p.Folder = path; p.Port = "LarpCity"; p.UseVodka = false; });
     }
     string Hardware()
     {
@@ -52,16 +53,17 @@ public partial class MainWindow
             if (!Regex.IsMatch(name.Text.Trim(), @"^[\p{L}\p{N} _.-]{1,24}$")) throw new ArgumentException(T("Enter a valid player name."));
             p.Name = name.Text.Trim(); p.Ready |= done; Save(); Go(done ? "Home" : page);
         }
-        Add(Card(Label(T("Local profile")), Row(name, Btn(T("Save"), () => Apply(false), true),
+        var profile=Card(Label(T("Local profile")), Row(name, Btn(T("Save"), () => Apply(false), true)),Row(
             Btn("English", () => Change(() => p.Language = "en"), p.Language == "en"),
             Btn("Deutsch", () => Change(() => p.Language = "de"), p.Language == "de"),
-            Btn("Magyar", () => Change(() => p.Language = "hu"), p.Language == "hu"))),
-            Card(Label(T("Game installation")), Txt(GameOk ? p.Game : T("Select your own unpacked game.")),
-            Row(Btn(T("Browse folder"), () => GamePath(Folder())), Btn("game_scarlett_master.exe", () => GamePath(Path.GetDirectoryName(Pick("Game|game_scarlett_master.exe")))))),
-            Card(Label(T("Hardware")), Txt(Hardware())), Card(Label("LarpCity"), Txt(Installed ? Runner : T("Not installed")),
-            Row(Btn(T("Locate"), Locate), Btn(T("Launch"), () => Go("Launch")))));
-        Add(Btn(T("Find games automatically"), () => TaskRun("Game Finder", async token =>
-            found = await Task.Run(() => GameFinder.Search(InstallFinder.DefaultRoots(), token).ToArray(), token))));
+            Btn("Magyar", () => Change(() => p.Language = "hu"), p.Language == "hu")));
+        var gameCard=Card(Label(T("Game installation")), Txt(GameOk ? p.Game : T("Select your own unpacked game.")),
+            Row(Btn(T("Browse folder"), () => GamePath(Folder())), Btn(T("Select game EXE"), () => GamePath(Path.GetDirectoryName(Pick("Game|game_scarlett_master.exe"))))),
+            Row(ActionLink(T("Find games automatically"), () => TaskRun("Game Finder", async token =>
+                found = await Task.Run(() => GameFinder.Search(InstallFinder.DefaultRoots(), token).ToArray(), token)))));
+        var versions=Card(Label(PortTitle(ActivePort)),Txt(ActivePort is "Vodka" or "Victory" ? ManagedRunners.Folder(Root,ActivePort) : Installed ? Runner : T("Not installed")),
+            Row(Btn(T("Locate")+" · LarpCity", Locate), Btn(T("Versions"), () => BrowseVersions(ActivePort),true)));
+        Add(Columns(profile,gameCard),Columns(Card(Label(T("Hardware")), Txt(Hardware())),versions));
         foreach (var game in found) Add(Btn(game, () => GamePath(Path.GetDirectoryName(game))));
         Add(Row(Btn(T("Continue to Home"), () => Apply(true), true)));
     }
@@ -69,21 +71,65 @@ public partial class MainWindow
     {
         try
         {
-            Edit(); RequireRunner();
+            Edit();
             if (!GameOk) throw new IOException(GameExe);
-            var menu = Path.Combine(Data, "menu_style.ini");
-            var console = Read(menu).LastOrDefault(r => r.Key == "console")?.Value == "series-s" ? "series-s" : "series-x";
-            var start = new ProcessStartInfo(Exe) { UseShellExecute = false, WorkingDirectory = Runner };
-            if (!p.Safe)
+            var port = ActivePort;
+            var vodka = port == "Vodka";
+            var victory = port == "Victory";
+            ProcessStartInfo start;
+            if (vodka)
             {
-                var store = ModsStore;
-                var mods = store.List();
-                store.CheckEnabledFiles(mods);
-                if (mods.Any(m => m.BuiltIn && m.Enabled && (m.Build != Build || !Compatible(Trusted()))))
-                    throw new IOException(T("GeroMod6 compatibility changed. Disable it or launch without mods."));
+                var folder = ManagedRunners.Folder(Root,"Vodka");
+                RunnerPackage.RequireRealFolder(folder);
+                if (!ManagedRunners.Installed(Root,"Vodka")) throw new IOException(T("Not installed"));
+                ManagedRunners.Sync(folder,p.Game);
+                start = new ProcessStartInfo(Path.Combine(folder,"vodka.exe")) {
+                    UseShellExecute=false, CreateNoWindow=true, WorkingDirectory=folder,
+                    ArgumentList={"run",GameExe,"--execute","--console","series-s"}
+                };
+                if (p.Safe) start.Environment["LARP_NO_MODS"]="1";
             }
-            if (p.Folder == "" && p.RunnerKey != "") ManagedRunners.Sync(Runner, p.Game);
-            Configure(start, console);
+            else if (victory)
+            {
+                var folder = ManagedRunners.Folder(Root,"Victory");
+                RunnerPackage.RequireRealFolder(folder);
+                if (!ManagedRunners.Installed(Root,"Victory")) throw new IOException(T("Not installed"));
+                ManagedRunners.Sync(folder,p.Game);
+                var dataDir = Path.Combine(folder,"data");
+                var cacheDir = Path.Combine(folder,"cache");
+                Directory.CreateDirectory(dataDir);
+                Directory.CreateDirectory(cacheDir);
+                start = new ProcessStartInfo(Path.Combine(folder,"victory-amd.exe")) {
+                    UseShellExecute=false, CreateNoWindow=true, WorkingDirectory=folder,
+                    ArgumentList={"run",GameExe,"--execute","--console","series-s"}
+                };
+                start.Environment["BOGDY_GAME_DIR"]=p.Game;
+                start.Environment["BOGDY_DATA_DIR"]=dataDir;
+                start.Environment["BOGDY_CACHE_DIR"]=cacheDir;
+                if (Directory.Exists(Path.Combine(folder,"fsr"))) start.Environment["BOGDY_FSR_PATH"]=Path.Combine(folder,"fsr");
+                if (Directory.Exists(Path.Combine(folder,"dlss"))) start.Environment["BOGDY_DLSS_PATH"]=Path.Combine(folder,"dlss");
+                start.Environment["BOGDY_PROMPTS"]="auto";
+                start.Environment["BOGDY_PRELOAD_THREADS"]="max";
+                if (p.Safe) start.Environment["LARP_NO_MODS"]="1";
+            }
+            else
+            {
+                RequireRunner();
+
+                var menu = Path.Combine(Data, "menu_style.ini");
+                var console = LarpCitySettings.LaunchConsole(Read(menu).LastOrDefault(r => r.Key == "console")?.Value);
+                start = new ProcessStartInfo(Exe) { UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = Runner };
+                if (!p.Safe)
+                {
+                    var store = ModsStore;
+                    var mods = store.List();
+                    store.CheckEnabledFiles(mods);
+                    if (mods.Any(m => m.BuiltIn && m.Enabled && (m.Build != Build || !Compatible(Trusted()))))
+                        throw new IOException(T("GeroMod6 compatibility changed. Disable it or launch without mods."));
+                }
+                if (p.Folder == "" && p.RunnerKey != "") ManagedRunners.Sync(Runner, p.Game);
+                Configure(start, console);
+            }
             using var process = Process.Start(start) ?? throw new IOException(Exe);
             playing = true;
             var timer = Stopwatch.StartNew();
@@ -102,8 +148,8 @@ public partial class MainWindow
                 SetGameActivity(false);
             }
             p.Seconds += (long)timer.Elapsed.TotalSeconds; Save();
-            Notice($"LarpCity   /   {process.ExitCode}");
-            if (p.AutoSave && Directory.Exists(Saves)) await Task.Run(() => Backup(false));
+            Notice(PortTitle(port)+"   /   "+process.ExitCode);
+            if (port == "LarpCity" && p.AutoSave && Directory.Exists(Saves)) await Task.Run(() => Backup(false));
         }
         catch (Exception ex) { Error(ex); }
         finally { playing = false; Go(page); }
@@ -129,26 +175,37 @@ public partial class MainWindow
     void Downloads()
     {
         if (busy) { liveProgress = Txt(progress); Add(Card(liveProgress, Btn(T("Cancel download"), () => transfer?.Cancel()))); }
-        foreach (var h in history) Add(Card(Txt(h)));
-        if (history.Count > 0) Add(Btn(T("Clear history"), () => { history.Clear(); Go(page); }));
-        if (Directory.Exists(Path.Combine(Root, "downloads"))) Add(Btn(T("Downloads folder"), () => Open(Path.Combine(Root, "downloads"))));
-        if (!busy && history.Count == 0) Add(Card(Txt(T("No tasks this session."))));
+        if (!busy && history.Count == 0) Add(EmptyState("download",T("No tasks this session.")));
+        foreach (var h in history)
+        {
+            var line=new DockPanel();
+            line.Children.Add(Square("download"));
+            line.Children.Add(Txt(h,14,"Ink",true));
+            Add(Card(line));
+        }
+        var actions=Row();
+        if (history.Count > 0) actions.Children.Add(Btn(T("Clear history"), () => { history.Clear(); Go(page); }));
+        if (Directory.Exists(Path.Combine(Root, "downloads"))) actions.Children.Add(Btn(T("Downloads folder"), () => Open(Path.Combine(Root, "downloads"))));
+        Add(actions);
     }
-    void InstallVariant(string key, Release? selected = null, Asset? package = null, bool update = false)
+    void InstallVariant(string key, Release? selected = null, Asset? package = null, bool update = false, bool local = false)
     {
         TaskRun("LarpCity · "+key, async token =>
         {
-            if (selected == null && releases.Length == 0) releases = await Library.Releases(token);
+            if (!local && selected == null) releases = await Library.Releases(token);
             var platform = "Windows-"+key;
-            var r = selected ?? releases.Where(item=>!item.prerelease && item.assets.Any(x=>x.Platform==platform))
-                .OrderByDescending(item=>item.published_at).FirstOrDefault()
-                ?? throw new IOException(T("No stable package available."));
+            var r = local ? null : selected ?? releases.FirstOrDefault(item=>!item.prerelease && item.assets.Any(x=>x.Platform==platform));
+            if (r==null)
+            {
+                var file=Pick("LarpCity "+key+" FULL ZIP|*.zip") ?? throw new OperationCanceledException();
+                r=await LarpPackage.FromZip(file,key,token);
+            }
             var full = package ?? r.assets.First(x=>x.Platform==platform);
             if (full.Platform != platform) throw new InvalidDataException(full.name);
             var folder = ManagedRunners.Folder(Root,key);
             RunnerPackage.RequireRealFolder(folder);
             var a = r.Select(full, folder, update);
-            if (!Ask($"{a.name}   /   {a.size / 1048576d:N1} MB\n{folder}\n" + T("Install this native release from larpcity/larp?")))
+            if (InstallPrompt(r.tag_name, key, a, folder, update).ShowDialog() != true)
                 throw new OperationCanceledException();
             var elapsed = Stopwatch.StartNew();
             var report = new Progress<long>(n =>
@@ -192,7 +249,7 @@ public partial class MainWindow
         if (!ManagedRunners.Installed(Root,key)) throw new IOException(T("Not installed"));
         ManagedRunners.Sync(ManagedRunners.Folder(Root,key),p.Game);
         p.Folder = "";
-        p.RunnerKey = platformFilter = key;
+        p.Port = "LarpCity"; p.UseVodka = false; p.RunnerKey = platformFilter = key;
         Save();
     }
 
@@ -202,6 +259,8 @@ public partial class MainWindow
         var folder = ManagedRunners.Folder(Root,key);
         if (!Ask(folder+"\n\n"+T("Delete this emulator? Saves, settings and mods will be kept in runner-backups."))) return;
         var backup = ManagedRunners.Remove(Root,key,p.Game);
+        if (key == "Vodka") p.UseVodka = false;
+        if (key is "Vodka" or "Victory" && p.Port == key) p.Port = "LarpCity";
         if (p.RunnerKey == key)
             p.RunnerKey = ManagedRunners.Keys.FirstOrDefault(k=>ManagedRunners.Installed(Root,k)) ?? "";
         if (string.Equals(p.Folder,folder,StringComparison.OrdinalIgnoreCase)) p.Folder="";
@@ -223,7 +282,10 @@ public partial class MainWindow
                 }))));
         var key=platformFilter;
         var target=ManagedRunners.Folder(Root,key);
-        if (releases.Length == 0) Add(Card(Txt(T("Check releases to load available Windows packages."))));
+        if (!showPackages) return;
+        var latest=releases.Where(r=>!r.prerelease && r.assets.Any(a=>a.Platform=="Windows-"+key)).OrderByDescending(r=>r.published_at).FirstOrDefault();
+        var summary=Txt(latest==null ? T("No stable package available.") : T("Latest")+"   "+latest.tag_name+(ManagedRunners.Installed(Root,key) ? "   ·   "+T(Newer(target,latest) ? "Update available" : "Up to date") : ""),16,"Mint",true);
+        summary.HorizontalAlignment=HorizontalAlignment.Center; Add(summary);
         foreach (var r in releases)
         {
             var builds = r.assets.Where(a => a.Platform == "Windows-" + platformFilter).ToArray();
@@ -232,12 +294,12 @@ public partial class MainWindow
             foreach (var a in builds)
             {
                 bool update = ManagedRunners.Installed(Root,key) && LarpCityBuild.CanUpdate(target, a.Platform!) &&
-                    Version.TryParse(RunnerTag(target).TrimStart('v'), out var old) && Version.TryParse(r.tag_name.TrimStart('v'), out var latest) && latest > old;
+                    Newer(target,r);
                 if (update) actions.Children.Add(Btn(T("Update") + " " + a.Platform, () => InstallVariant(key, r, a, true), true));
                 actions.Children.Add(Btn($"{a.Platform}   FULL   {a.size / 1048576d:F0} MB", () => InstallVariant(key, r, a, false)));
             }
-            if (actions.Children.Count > 0) Add(Card(Label($"LarpCity    {r.tag_name}    /    {r.published_at:d}    {(r.prerelease ? "PRE" : "")}"),
-                actions, Notes(r.body ?? "—")));
+            if (actions.Children.Count > 0) Add(Card(Label($"LarpCity    {r.tag_name}    /    {key}"),
+                actions));
         }
     }
 }

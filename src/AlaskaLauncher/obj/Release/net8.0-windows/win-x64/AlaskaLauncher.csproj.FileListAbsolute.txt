@@ -40,6 +40,29 @@ C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\artifacts\visual\AlaskaLaunc
 C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\artifacts\visual\AlaskaLauncher.runtimeconfig.json
 C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\artifacts\visual\AlaskaLauncher.dll
 C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\artifacts\visual\AlaskaLauncher.pdb
+C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\src\AlaskaLauncher\obj\Release\net8.0-windows\win-x64\AlaskaLauncher.sourcelink.json
+C:\Users\Asus\AppData\Local\Temp\alaska-visual-run\lang\de.json
+C:\Users\Asus\AppData\Local\Temp\alaska-visual-run\lang\en.json
+C:\Users\Asus\AppData\Local\Temp\alaska-visual-run\lang\hu.json
+C:\Users\Asus\AppData\Local\Temp\alaska-visual-run\OFL.txt
+C:\Users\Asus\AppData\Local\Temp\alaska-visual-run\FontAwesome-LICENSE.txt
+C:\Users\Asus\AppData\Local\Temp\alaska-visual-run\Markdig-LICENSE.txt
+C:\Users\Asus\AppData\Local\Temp\alaska-visual-run\AlaskaLauncher.exe
+C:\Users\Asus\AppData\Local\Temp\alaska-visual-run\AlaskaLauncher.deps.json
+C:\Users\Asus\AppData\Local\Temp\alaska-visual-run\AlaskaLauncher.runtimeconfig.json
+C:\Users\Asus\AppData\Local\Temp\alaska-visual-run\AlaskaLauncher.dll
+C:\Users\Asus\AppData\Local\Temp\alaska-visual-run\AlaskaLauncher.pdb
+C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\.tmp-visual\visual\lang\de.json
+C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\.tmp-visual\visual\lang\en.json
+C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\.tmp-visual\visual\lang\hu.json
+C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\.tmp-visual\visual\OFL.txt
+C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\.tmp-visual\visual\FontAwesome-LICENSE.txt
+C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\.tmp-visual\visual\Markdig-LICENSE.txt
+C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\.tmp-visual\visual\AlaskaLauncher.exe
+C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\.tmp-visual\visual\AlaskaLauncher.deps.json
+C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\.tmp-visual\visual\AlaskaLauncher.runtimeconfig.json
+C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\.tmp-visual\visual\AlaskaLauncher.dll
+C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\.tmp-visual\visual\AlaskaLauncher.pdb
 C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\src\AlaskaLauncher\bin\Release\net8.0-windows\win-x64\Microsoft.CSharp.dll
 C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\src\AlaskaLauncher\bin\Release\net8.0-windows\win-x64\Microsoft.VisualBasic.Core.dll
 C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\src\AlaskaLauncher\bin\Release\net8.0-windows\win-x64\Microsoft.Win32.Primitives.dll

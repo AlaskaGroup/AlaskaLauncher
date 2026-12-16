@@ -48,7 +48,7 @@ public partial class MainWindow
             var button = Btn(T(category), () => { section = category; query = ""; Go(page); });
             button.HorizontalContentAlignment = HorizontalAlignment.Left;
             button.Margin = new(0,2,0,1); button.Padding = new(12,7,5,7);
-            button.Background = category == section && query == "" ? B("Lift") : Brushes.Transparent;
+            button.Background = category == section && query == "" ? B("Primary") : Brushes.Transparent;
             nav.Children.Add(button);
         }
         var side = Card(nav); side.Padding = new(12); side.Margin = new(0);
@@ -168,7 +168,8 @@ public partial class MainWindow
                 }
                 else
                 {
-                    var current = def.Values.FirstOrDefault(x => x.Value == r.Value).Text;
+                    var selected = r.Key == "console" ? LarpCitySettings.LaunchConsole(r.Value) : r.Value;
+                    var current = def.Values.FirstOrDefault(x => x.Value == selected).Text;
                     string Display(string text) => text.StartsWith("default (", StringComparison.Ordinal) ? T("default") + text[7..] : T(text);
                     control = ChoiceButton(Display(current ?? (r.Value == "" ? "default" : r.Value)), def.Values.Select(x => (x.Value,Display(x.Text))), SaveValue);
                 }
@@ -211,7 +212,7 @@ public partial class MainWindow
         var file = ControlsFile;
         var bindings = new LarpCityBindings(Read(file), LarpCityBindings.HasUpdatedFlightBindings(Runner));
         var actions = LarpCityBindings.Actions;
-        var top = Row(Label(T(bindings.Profile)));
+        var top = Row(Square("keyboard"));
         foreach (var profile in new[] { "classic", "modern", "custom" })
             top.Children.Add(Btn(T(profile), () => { Snapshot(file); bindings.Save(file, profile); Go(page); }, profile == bindings.Profile));
         top.Children.Add(Btn(T("Export"), () =>
@@ -226,7 +227,7 @@ public partial class MainWindow
             if (!CnfIni.Rows(text).Any(x => actions.Any(a => a.Key == x.Key))) throw new InvalidDataException(import);
             Snapshot(file); CnfIni.Update(file, _ => text); Go(page);
         }));
-        Add(top, Txt(T("Select a key to filter. Double-click a value and press a key to record. Use commas for alternatives or none to unbind."), 14, "Soft"));
+        Add(Card(top, Txt(T("Select a key to filter. Double-click a value and press a key to record. Use commas for alternatives or none to unbind."), 14, "Soft")));
         var list = new StackPanel();
         var summary = Label("");
         void Show(string key)
@@ -257,12 +258,12 @@ public partial class MainWindow
             }
         }
         var board = Stack();
-        foreach (var keys in new[] { "ESC F1 F2 F3 F4 F5 F6 F7 F8 F9 F10 F11 F12", "1 2 3 4 5 6 7 8 9 0 BACKSPACE", "TAB Q W E R T Y U I O P", "CAPSLOCK A S D F G H J K L ENTER", "SHIFT Z X C V B N M UP", "CTRL ALT SPACE LEFT DOWN RIGHT MOUSE1 MOUSE2 MOUSE3 MOUSE4 MOUSE5", "NUM0 NUM1 NUM2 NUM3 NUM4 NUM5 NUM6 NUM7 NUM8 NUM9" })
+        foreach (var keys in new[] { "ESC F1 F2 F3 F4 F5 F6 F7 F8 F9 F10 F11 F12", "1 2 3 4 5 6 7 8 9 0 BACKSPACE", "TAB Q W E R T Y U I O P", "CAPSLOCK A S D F G H J K L ENTER", "SHIFT Z X C V B N M UP", "CTRL ALT SPACE LEFT DOWN RIGHT", "NUM0 NUM1 NUM2 NUM3 NUM4 NUM5 NUM6 NUM7 NUM8 NUM9", "MOUSE1 MOUSE2 MOUSE3 MOUSE4 MOUSE5" })
         {
             var row = Row();
             foreach (var k in keys.Split(' '))
             {
-                var b = Btn(k, () => Show(k)); b.Padding = new(11, 7, 11, 7); b.MinWidth = 39;
+                var b = Btn(k, () => Show(k)); b.Padding = new(10, 7, 10, 7); b.MinWidth = k=="SPACE" ? 160 : 44;
                 if (actions.Any(a => bindings.Value(a).Split(',', StringSplitOptions.TrimEntries).Contains(k, StringComparer.OrdinalIgnoreCase)))
                     b.Foreground = B(k.Length == 1 && "WASD".Contains(k) ? "Info" : "Mint");
                 if (k == "F12") b.Foreground = B("Warn");

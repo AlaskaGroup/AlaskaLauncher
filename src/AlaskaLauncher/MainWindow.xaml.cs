@@ -7,7 +7,7 @@ global using AlaskaLauncher.Services;
 global using AlaskaLauncher.Models;
 global using Microsoft.Win32;
 global using System.Text.Json;
-using System.Windows.Media.Imaging;
+
 using System.Text.RegularExpressions;
 
 namespace AlaskaLauncher;
@@ -37,7 +37,7 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         InstallFixture();
-        if (p.RunnerKey != "") platformFilter = p.RunnerKey;
+
         // Publish the launcher activity as soon as the process starts, before any navigation.
         SyncDiscord();
         Width = Math.Clamp(p.Width, MinWidth, Math.Max(MinWidth, SystemParameters.WorkArea.Width));
@@ -57,7 +57,13 @@ public partial class MainWindow : Window
     void Maximize(object s, RoutedEventArgs e) => WindowState = WindowState == WindowState.Normal ? WindowState.Maximized : WindowState.Normal;
     void Quit(object s, RoutedEventArgs e) => Close();
     void Account(object s, RoutedEventArgs e) => Go("Settings");
-    void Notice(string msg) { StatusBar.Visibility = Visibility.Visible; Status.Text = msg; Status.ToolTip = msg; }
+    void Notice(string msg)
+    {
+        StatusBar.Visibility = Visibility.Visible;
+        BusyBar.Visibility = busy ? Visibility.Visible : Visibility.Collapsed;
+        Status.Text = msg;
+        Status.ToolTip = msg;
+    }
     void Error(Exception ex)
     {
         TestFailure(ex);
@@ -124,6 +130,8 @@ public partial class MainWindow : Window
     void Change(Action change) { change(); Save(); Go(page); }
     void Idle()
     {
+        if (Process.GetProcessesByName("vodka").Length > 0) throw new IOException(T("Close Vodka first."));
+        if (Process.GetProcessesByName("victory-amd").Length > 0) throw new IOException(T("Close VIctory Bogdy first."));
         if (playing || Process.GetProcessesByName("larp").Length > 0) throw new IOException(T("Close LarpCity first."));
     }
     void Edit() { Idle(); if (busy) throw new IOException(T("Operation in progress.")); }
@@ -133,7 +141,9 @@ public partial class MainWindow : Window
         try
         {
             if (!busy && page != to) StatusBar.Visibility = Visibility.Collapsed;
+            modRefresh = null;
             homeUpdate = updateControls = null;
+            entranceTarget = null;
             page = to;
             SyncDiscord();
             Nav.Children.Clear(); Footer.Children.Clear(); Body.Children.Clear(); Viewport.ScrollToTop();
@@ -147,45 +157,28 @@ public partial class MainWindow : Window
                 case "Settings": ClassicSettings(); break;
                 case "Game": SettingsPage(); break;
                 case "Keys": Keys(); break;
-                case "Mods": Mods(); break;
+                case "Mods": Mods(false); break;
+                case "AddMods": Mods(true); break;
                 case "Saves": SavesList(); break;
                 case "Tools": Tools(); break;
                 case "Downloads": Downloads(); break;
-                case "Multiplayer": Add(Hero(T("MULTIPLAYER"), T("Coming soon"))); break;
-                case "Changelog":
-                    Add(Card(Label(ReleaseLine.Current + "   /   Windows x64"), Txt(T("Setup installs AlaskaLauncher in Program Files."), 19, "Ink", true)),
-                    Card(Label("0.1.11   /   Windows x64"), Txt(T("Setup checks write access before installing."), 19, "Ink", true)),
-                    Card(Label("0.1.10   /   Windows x64"), Txt(T("Manage separate LarpCity builds and use one game path."), 19, "Ink", true)),
-                    Card(Label("0.1.9   /   Windows x64"), Txt(T("Collapsible sidebar and dedicated setup folder."), 19, "Ink", true)),
-                    Card(Label("0.1.8   /   Windows x64"), Txt(T("New home, animated startup logo and setup wizard."), 19, "Ink", true)),
-                    Card(Label("0.1.7   /   Windows x64"), Txt(T("Launcher update checks, new banners and a compact startup logo."), 19, "Ink", true)),
-                    Card(Label("0.1.6   /   Windows x64"), Txt(T("Game window title and missing mod alerts."), 19, "Ink", true)),
-                    Card(Label("0.1.5   /   Windows x64"), Txt(T("Blue Classic layout, mod cards and all save slots."), 19, "Ink", true)),
-                    Card(Label("0.1.4   /   Windows x64"), Txt(T("Built-in Discord integration and a single Windows package."), 19, "Ink", true)),
-                    Card(Label("0.1.3   /   Windows x64"), Txt(T("Discord activity for launcher and game sessions."), 19, "Ink", true)),
-                    Card(Label("0.1.2   /   Windows x64"), Txt(T("Classic layout with Quick Play, folder management and a new settings page."), 19, "Ink", true)),
-                    Card(Label("0.1.1   /   Windows x64"), Txt(T("New layout, formatted release notes and three languages."), 19, "Ink", true)), Card(Label("0.1.0   /   Windows x64"), Txt(T("First development build"), 26, "Ink", true),
-                    Txt(T("LarpCity library, game settings, controls, local mods and rotating save backups.")))); break;
+                case "Multiplayer": Add(EmptyState("user-group",T("Coming soon"))); break;
+                case "Changelog": ChangeLogPage(); break;
                 default: AccountPage(); break;
             }
+            AnimatePageEntrance();
         }
         catch (Exception ex) { Error(ex); }
     }
-    Border Hero(string title, string caption, params UIElement[] buttons)
+    Border EmptyState(string glyph,string text)
     {
-        var art = new ImageBrush(new BitmapImage(new Uri("pack://application:,,,/Assets/wetlands.png"))) { Stretch = Stretch.UniformToFill };
-        var name = Txt(title, 46, "Ink", true); name.FontFamily = Face;
-        var text = Stack(Label("A L A S K A    /    W I N D O W S    X 6 4"), name, Txt(caption, 16));
-        Grid composition = new();
-        composition.Children.Add(text);
-        text.VerticalAlignment = VerticalAlignment.Bottom; text.Margin = new(34);
-        return new Border
-        {
-            Background = art,
-            Height = 248,
-            CornerRadius = new(18),
-            Margin = new(0, 0, 0, 16),
-            Child = new Border { CornerRadius = new(18), Background = new LinearGradientBrush(Color.FromArgb(230, 9, 6, 16), Color.FromArgb(15, 9, 13, 10), 0), Child = composition }
-        };
+        var line=TitleText(text,21);
+        line.HorizontalAlignment=HorizontalAlignment.Center;
+        line.TextAlignment=TextAlignment.Center;
+        line.Margin=new(0,14,0,0);
+        var content=Stack(Glyph(glyph,34),line);
+        content.VerticalAlignment=VerticalAlignment.Center;
+        return new Border { Background=Shade("#1C2433","#151B24"),BorderBrush=B("Edge"),
+            BorderThickness=new(1),CornerRadius=new(15),Child=content,MinHeight=206,Margin=new(0,6,0,12) };
     }
 }

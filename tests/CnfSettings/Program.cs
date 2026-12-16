@@ -107,6 +107,31 @@ Check(LarpCityShaderHeap.Parse(defaultReport.Replace(@"bin\larp.exe", @"bin\othe
 Check(LarpCityShaderHeap.Parse(assignedReport.Replace(@"bin\larp.exe", @"bin\other-larp.exe")) == null, "Match the whole application filename");
 Check(LarpCityShaderHeap.Parse(assignedReport.Replace("1536", "4294967296")) == null, "Reject a heap size outside the supported range");
 Check(LarpCityShaderHeap.Parse(assignedReport + "\n" + defaultReport) == null, "Reject multiple reports in one row");
+var fixedReport = assignedReport.Replace("1536 MiB (0x60000000)", "2048 MiB (0x80000000)");
+var selectedExe = Path.Combine(Path.GetTempPath(), "Árvíz NVIDIA", "bin", "larp.exe");
+void ProfileCase(bool confirm, string expected, params (string command, int code, string output)[] steps)
+{
+    var pending = new Queue<(string command, int code, string output)>(steps);
+    Task<NvidiaProfile.Result> Fake(System.Diagnostics.ProcessStartInfo start)
+    {
+        var step = pending.Dequeue();
+        Check(start.FileName == selectedExe && start.WorkingDirectory == Path.GetDirectoryName(selectedExe), "Selected runner path");
+        Check(string.Join(" ",start.ArgumentList) == (step.command == "read" ? "nv-profile" : "nv-profile --mb 2048"), "Profile only");
+        Check(start.UseShellExecute == (step.command == "admin") && (start.Verb == "runas") == start.UseShellExecute, "Elevation only on refusal");
+        return Task.FromResult(new NvidiaProfile.Result(step.code, step.output));
+    }
+    string actual;
+    try { actual = NvidiaProfile.Apply(selectedExe, Fake, _ => confirm, () => true, s => s).GetAwaiter().GetResult(); }
+    catch (IOException ex) { actual = ex.Message; }
+    Check(actual == expected && pending.Count == 0, "NVIDIA profile result: " + actual);
+}
+ProfileCase(true, NvidiaProfile.Already, ("read",0,fixedReport));
+ProfileCase(false, NvidiaProfile.Cancelled, ("read",0,defaultReport));
+ProfileCase(true, NvidiaProfile.Done, ("read",0,defaultReport), ("write",0,""), ("read",0,fixedReport));
+ProfileCase(true, NvidiaProfile.Done, ("read",0,assignedReport), ("write",1,"run this from an administrator prompt"), ("admin",0,""), ("read",0,fixedReport));
+ProfileCase(true, NvidiaProfile.Failed + " 9", ("read",0,defaultReport), ("write",9,""));
+ProfileCase(true, NvidiaProfile.Unknown, ("read",0,defaultReport), ("write",0,""), ("read",0,defaultReport));
+ProfileCase(true, NvidiaProfile.Unknown, ("read",0,"unknown"));
 Check(LarpCityShaderHeap.Parse("larp.exe: in no profile, shader heap 1024 MiB (0x40000000)") == null, "An unassigned application cannot have a custom heap");
 Check(LarpCityShaderHeap.Parse(assignedReport + ", unknown field") == null, "Reject an unknown profile report");
 Check(LarpCityShaderHeap.Parse("larp.exe: could not be read (NVAPI error)") == null, "A failed query is not an unassigned profile");
@@ -212,6 +237,10 @@ try
     Check(edited.Profile == "custom" && edited.Value(throttle) == "F7", "An edited flight alias survives the runner upgrade");
     File.WriteAllText(controls, legacyPreset.Replace("profile = classic", "profile = custom"));
     Check(ReadBindings(true).Profile == "custom" && ReadBindings(true).Value(throttle) == "NUMADD", "An explicitly custom legacy layout keeps its flight keys");
+    Check(LarpCitySettings.LaunchConsole(null) == "series-s", "Default to Series S");
+    File.WriteAllText(controls, "");
+    LarpCitySettings.SelectLaunchConsole(controls, false);
+    Check(LarpCitySettings.LaunchConsole(CnfIni.Rows(File.ReadAllText(controls)).Single().Value) == "series-x", "Persist explicit Series X");
     File.WriteAllText(controls, "console = series-s\nstream_budget = 2000\nstream_budget = 3000\n");
     LarpCitySettings.SelectLaunchConsole(controls, false);
     Check(File.ReadAllText(controls).StartsWith("console = series-x"), "Series X overrides a saved Series S preference");

@@ -12,11 +12,11 @@ using System.Reflection;
 
 [assembly: System.Reflection.AssemblyCompanyAttribute("Launcher")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Release")]
-[assembly: System.Reflection.AssemblyFileVersionAttribute("0.1.12.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("0.1.12")]
+[assembly: System.Reflection.AssemblyFileVersionAttribute("0.1.22.0")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("0.1.22+d44160ef9713fa1fbbe732f78be5ec8cae83b8a8")]
 [assembly: System.Reflection.AssemblyProductAttribute("AlaskaLauncher")]
 [assembly: System.Reflection.AssemblyTitleAttribute("AlaskaLauncher Launcher")]
-[assembly: System.Reflection.AssemblyVersionAttribute("0.1.12.0")]
+[assembly: System.Reflection.AssemblyVersionAttribute("0.1.22.0")]
 [assembly: System.Runtime.Versioning.TargetPlatformAttribute("Windows7.0")]
 [assembly: System.Runtime.Versioning.SupportedOSPlatformAttribute("Windows7.0")]
 

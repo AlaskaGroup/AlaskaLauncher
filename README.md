@@ -57,16 +57,26 @@ Close a running launcher before upgrading. If a folder is locked, Setup stays on
 destination page. It never switches to portable mode. Portable mode is available
 separately through the ZIP archive.
 
-## LarpCity emulators
+## Versions
 
-New profiles start in English. A saved language choice is preserved. Home and Emulators offer
-separate Install, Use and Delete actions for NVIDIA, AMD and Intel Arc. The installer checks
-the GitHub SHA-256 digest and BUILD.txt before activating a package. Each GPU variant
+New profiles start in English. A saved language choice is preserved. Open Versions and
+use the arrows to select NVIDIA, AMD or Intel Arc. Install or play the centered build.
+The three-dot menu offers updates, activation and removal. The LarpCity installer checks
+the configured SHA-256 digest and BUILD.txt before activating a hosted package. Each GPU variant
 has one active release in its own `runners/LarpCity-<GPU>` directory under the launcher data
 folder. A different release of the same GPU variant updates that directory.
 
+For LarpCity, see the [package hosting guide](updates/larpcity.md). Without a matching
+download URL, Install opens a local FULL ZIP picker. The three-dot menu also lets you
+select a ZIP or locate an extracted installation.
+
+Select [Vodka](https://github.com/skuza-oss/vodka/releases) from the port menu for its
+Windows x64 build. The launcher verifies the GitHub SHA-256 digest of `vodka-win64.zip`
+and installs it under `runners/Vodka`. Use the Vodka settings menu for its runtimes.
+The mod manager and automatic save backups are specific to LarpCity.
+
 Select `game_scarlett_master.exe` once. The launcher synchronizes the directory to
-`game-dir.txt` for every managed build and passes the selected executable to LarpCity.
+`game-dir.txt` for every managed build and passes the selected executable to the active port.
 Deletion removes recorded package files. Saves, settings, mods and untracked files remain
 under `runner-backups`. Manually located installations can be detached without deletion.
 The previous single-runner folder remains available until a managed variant is selected.
@@ -92,6 +102,20 @@ Launcher.exe                 start AlaskaLauncher.exe
 Launcher.exe --wait          start it and pass through its exit code (used by tooling)
 ```
 
+## Mods and changelog
+
+The Mods page shows installed LarpCity mods. Search by name and filter by enabled
+state. Add mods opens the Portwatch catalog and hides installed entries. Local
+imports remain available. Direct installation depends on a supported release asset.
+
+Delete opens a confirmation with the registered files. The launcher moves unchanged
+files into the runner's `.alaska-mods/history` folder. Modified files block removal.
+Removing GeroMod6 also prevents automatic reinstallation on a runner update.
+Installing the trusted bundle manually clears that preference.
+
+The changelog lists releases from newest to oldest. Select a version in the timeline
+to scroll to it, or scroll through the notes to follow the highlighted version.
+
 ## Data
 
 At runtime the launcher keeps its data in `%LOCALAPPDATA%\AlaskaLauncher` — configuration,
@@ -114,7 +138,10 @@ See [the self-hosting guide](updates/README.md) for the optional HTTPS feed and 
 | `AlaskaLauncher-Discord.png` | Discord application avatar. |
 | `brand.png` | Wide lockup shown on the settings page. |
 | `sunset.png` | Quick Play banner. |
-| `marina.png` | Launch banner. |
-| `wetlands.png` | Multiplayer banner. |
+| `Vice_City_01.jpg`, `Leonida_Keys_01.jpg` | Port cards, [Rockstar Games GTA VI screenshot gallery](https://www.rockstargames.com/VI/media/screenshots). |
+| `marina.png` | Changelog banner. |
+| `wetlands.png` | Versions and multiplayer banners. |
+| `larpcity.png` | [LarpCity GitHub profile](https://github.com/larpcity) avatar. |
+| `vodka.png` | [Vodka launcher icon](https://github.com/skuza-oss/vodka/tree/HEAD/launcher/src-tauri/icons). |
 | `scenes.jpg` | 3 × 4 sprite sheet cropped for the card banners. |
 | `gero.png` | GeroMod6 mod preview. |

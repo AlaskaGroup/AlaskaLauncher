@@ -1,167 +1,161 @@
-using System.Windows.Media.Imaging;
-
 namespace AlaskaLauncher;
 
 public partial class MainWindow
 {
-    Button QuickAction()
+    static readonly string[] PortKeys = ["Vodka", "LarpCity", "Victory"];
+    string platformFilter = "NVIDIA";
+    string selectedPort = "LarpCity";
+    int carouselSlideDir;
+    Release? vodkaLatest;
+    Release? victoryLatest;
+    readonly Dictionary<string,Task<Release?>> portQueries = new();
+    readonly Dictionary<string,DateTime> portChecked = new();
+
+    static string Gpu(string key) => key=="ARC" ? "Intel Arc" : key;
+    static string Picture(string key) => key switch { "AMD"=>"marina", "ARC"=>"wetlands", _=>"sunset" };
+    static string PortTitle(string port) => port switch { "Vodka"=>"Vodka", "Victory"=>"VIctory Bogdy", _=>"LarpCity" };
+    static string PortArtwork(string port, string gpu) => port switch { "Vodka"=>"marina", "Victory"=>"skyline.jpg", _=>Picture(gpu) };
+    static Border PortIcon(string port,int size) => new() { Width=size,Height=size,CornerRadius=new(size*.22),
+        Background=Artwork(port switch { "Vodka"=>"vodka", "Victory"=>"victory", _=>"larpcity" }), VerticalAlignment=VerticalAlignment.Center };
+
+    void BrowseVersions(string port, string? key=null, int slideDir=0)
     {
-        var btn = Btn(playing ? T("RUNNING") : !Installed || !GameOk ? T("Start setup") : T("Play"),
-            () => { if (!Installed || !GameOk) Go("Welcome"); else Play(); },true);
-        btn.MinWidth=158; btn.Padding=new(17,5,17,5); btn.Height=45; btn.FontSize=15; btn.FontWeight=FontWeights.Bold; btn.Margin=new(0,0,0,5);
-        btn.IsEnabled=!playing;
-        return btn;
+        showPackages=false;
+        selectedPort=PortKeys.Contains(port) ? port : "LarpCity";
+        if (key!=null) platformFilter=key;
+        carouselSlideDir=slideDir;
+        Go("Launch");
     }
+
+    void BrowseVersions(bool vodka, string key="NVIDIA") =>
+        BrowseVersions(vodka ? "Vodka" : "LarpCity", key);
+
+    async Task<Release?> LoadPort(string port,CancellationToken token=default)
+    {
+        using var limit = CancellationTokenSource.CreateLinkedTokenSource(token);
+        limit.CancelAfter(TimeSpan.FromSeconds(12));
+        if (port=="Vodka") return vodkaLatest=await Library.VodkaRelease(limit.Token);
+        if (port=="Victory") return victoryLatest=await Library.VictoryRelease(limit.Token);
+        var all=await Library.Releases(limit.Token);
+        releases=all;
+        return all.Where(r=>!r.prerelease && r.assets.Any(a=>a.Platform!=null))
+            .OrderByDescending(r=>r.published_at).FirstOrDefault();
+    }
+
+    async void FillVersion(TextBlock label,string port,bool manual=false)
+    {
+        try
+        {
+            if (!portQueries.TryGetValue(port,out var query) ||
+                query.IsCompleted && (manual || DateTime.UtcNow-portChecked[port]>TimeSpan.FromMinutes(10)))
+            {
+                if (!manual && !p.CheckLauncherUpdates) { label.Text=T("Check for updates"); return; }
+                portChecked[port]=DateTime.UtcNow;
+                portQueries[port]=query=LoadPort(port);
+            }
+            label.Text=T("Loading…");
+            var result=await query;
+            label.Text=result==null ? T("Install from ZIP") : T("Latest")+"   "+result.tag_name;
+        }
+        catch (Exception ex) { label.Text=T("Check for updates"); label.ToolTip=ex.Message; }
+    }
+
     void QuickPlay()
     {
-        var scene = new Grid();
-        scene.RowDefinitions.Add(new RowDefinition());
-        scene.RowDefinitions.Add(new RowDefinition { Height=GridLength.Auto });
-        var primary = QuickAction();
-        var gear = IconButton("gear",T("Game settings"),()=>Go("Game"));
-        gear.Margin = new(12,0,0,5);
-        gear.Background = ColorBrush("#63101422");
-        var duration = TimeSpan.FromSeconds(Math.Max(0,p.Seconds));
-        var platform = Installed ? LarpCityBuild.InstalledPlatform(Runner) : null;
-        var info = Installed ? "LarpCity    ·    " + (platform == "Windows-Nvidia" ? "Windows-NVIDIA" : platform ?? "Windows x64")
-            : T("Choose a runner and your game folder to start playing.");
-        var title = TitleText("Grand Theft Auto VI",54);
-        title.FontWeight = FontWeights.ExtraBold;
-        var subtitle = Txt(info,16,"Ink",true);
-        subtitle.Margin = new(2,7,0,22);
-        homeUpdate = Row();
+        var activePort=ActivePort;
+        bool ready=activePort is "Vodka" or "Victory" ? ManagedRunners.Installed(Root,activePort) : Installed;
+        var primary=Btn(playing ? T("RUNNING") : ready && GameOk ? T("Play") : T("Start setup"),()=>{
+            if (!ready) BrowseVersions(activePort);
+            else if (!GameOk) Go("Welcome");
+            else Play();
+        },true);
+        primary.Width=164; primary.Height=46; primary.FontSize=16;
+        primary.IsEnabled=!playing && !busy;
+        var gear=IconButton("gear",T("Game settings"),()=>Go(activePort=="LarpCity" ? "Game" : "Settings"));
+        gear.Width=gear.Height=46; gear.Margin=new(4,3,0,3);
+        var title=TitleText("Grand Theft Auto VI",52);
+        title.FontWeight=FontWeights.ExtraBold;
+        homeUpdate=Row();
         RefreshUpdateControls();
-        var hero = Stack(title,subtitle,Row(primary,gear),homeUpdate);
-        hero.VerticalAlignment = VerticalAlignment.Center;
-        hero.Margin = new(0,20,0,20);
-        scene.Children.Add(hero);
-
-        var cards = new System.Windows.Controls.Primitives.UniformGrid { Rows=1, Columns=3, Margin=new(-9,0,-9,0) };
-        foreach (var (gpu,background) in new[]{("NVIDIA","sunset"),("AMD","marina"),("Intel Arc","wetlands")})
+        var caption=Txt(ready ? PortTitle(activePort)+"   ·   "+(activePort!="LarpCity" || p.RunnerKey=="" ? "Windows x64" : Gpu(p.RunnerKey))
+            : T("Choose a runner and your game folder to start playing."),15,"Ink",true);
+        caption.Margin=new(2,7,0,18);
+        var copy=Stack(title,caption,Row(primary,gear),homeUpdate);
+        copy.VerticalAlignment=VerticalAlignment.Center;
+        copy.Margin=new(42,46,24,26);
+        entranceTarget=copy;
+        var ground=((SolidColorBrush)B("Ground")).Color;
+        var hero=new Border { Background=Artwork("sunset"), Child=new Border {
+            Background=Shade("#DE090D1D","#06090D1D",0),Child=new Border {
+                Background=new LinearGradientBrush(new GradientStopCollection {
+                    new(Color.FromArgb(0x00,ground.R,ground.G,ground.B),0.00),
+                    new(Color.FromArgb(0x16,ground.R,ground.G,ground.B),0.34),
+                    new(Color.FromArgb(0x52,ground.R,ground.G,ground.B),0.60),
+                    new(Color.FromArgb(0xA6,ground.R,ground.G,ground.B),0.79),
+                    new(Color.FromArgb(0xE2,ground.R,ground.G,ground.B),0.91),
+                    new(ground,1.00)
+                },90),
+                Child=copy } } };
+        void Resize(object? sender,SizeChangedEventArgs? args)=>hero.Height=Math.Clamp(Viewport.ActualHeight*.61,320,590);
+        Resize(null,null);
+        Viewport.SizeChanged+=Resize;
+        hero.Unloaded+=(_,_)=>Viewport.SizeChanged-=Resize;
+        var duration=TimeSpan.FromSeconds(Math.Max(0,p.Seconds));
+        var stats=Txt(T("Play time")+"   "+(long)duration.TotalHours+" h "+duration.Minutes.ToString("D2")+" min",13,"Soft");
+        var support=Stack(Split(TitleText(T("Supported systems"),25),stats));
+        support.Margin=new(36,30,36,36);
+        var tiles=new System.Windows.Controls.Primitives.UniformGrid { Rows=1, Margin=new(-6,16,-6,32) };
+        foreach (var key in new[]{"Windows 11","NVIDIA","AMD","ARC"})
         {
-            var key = gpu=="Intel Arc" ? "ARC" : gpu;
-            bool active = Installed && p.Folder == "" && p.RunnerKey == key;
-            bool installed = ManagedRunners.Installed(Root,key);
-            var card = Btn("",()=>{platformFilter=key; Go("Launch");});
-            card.Tag = "tile";
-            card.Margin = new(9,0,9,0);
-            card.Padding = new(0);
-            card.HorizontalContentAlignment = HorizontalAlignment.Stretch;
-            card.Background = Artwork(background);
-            card.BorderBrush = active ? B("Primary") : ColorBrush("#55FFFFFF");
-            card.BorderThickness = new(active ? 2 : 1);
-            var name = TitleText(gpu,27);
-            var copy = Stack(Txt(active ? T("Active") : installed ? T("Installed") : "LarpCity    /    Windows",13,"Ink",true),name);
-            copy.VerticalAlignment = VerticalAlignment.Bottom;
-            var overlay = new Border { Background=Shade("#00090A18","#F8090A18"), CornerRadius=new(12),
-                Padding=new(22,0,20,20), Child=copy };
-            cards.SizeChanged += (_,_)=>overlay.Height=Math.Max(0,cards.ActualHeight-4);
-            card.Content = overlay;
-            System.Windows.Automation.AutomationProperties.SetName(card,gpu);
-            var item = new Grid();
-            item.Children.Add(card);
-            var actions = VariantActions(key);
-            actions.HorizontalAlignment = HorizontalAlignment.Right;
-            actions.VerticalAlignment = VerticalAlignment.Top;
-            actions.Margin = new(0,10,14,0);
-            item.Children.Add(actions);
-            cards.Children.Add(item);
+            bool os=key=="Windows 11";
+            var tile=Btn("",()=>BrowseVersions("LarpCity",os ? "NVIDIA" : key));
+            tile.Background=Shade("#202938","#161C26"); tile.BorderBrush=B("Edge"); tile.Margin=new(6,0,6,0);
+            tile.Padding=new(15,18,12,18); tile.Tag="tile";
+            tile.HorizontalContentAlignment=HorizontalAlignment.Stretch;
+            var icon=Glyph(os ? "window-maximize" : "gamepad",20);
+            var tone=ColorBrush(key switch { "NVIDIA"=>"#A3DB66","AMD"=>"#FF8980","ARC"=>"#69C5FF",_=>"#99ADFF" });
+            ((System.Windows.Shapes.Path)icon.Child).Fill=tone;
+            var category=Txt(T(os ? "System" : "Graphics").ToUpperInvariant(),11,"Mint",true);
+            category.Foreground=tone;
+            var gpu=Txt(Gpu(key),18,"Ink",true);
+            string status;
+            if (os) status="x64   ·   Direct3D 12";
+            else if (ManagedRunners.Installed(Root,key))
+                status=T(activePort=="LarpCity" && p.Folder=="" && p.RunnerKey==key ? "Active" : "Installed")+"   "+RunnerTag(ManagedRunners.Folder(Root,key));
+            else status=T("Not installed");
+            var info=Txt(status,13,"Soft");
+            tile.Content=Stack(Split(category,icon),gpu,info);
+            System.Windows.Automation.AutomationProperties.SetName(tile,Gpu(key));
+            tiles.Children.Add(tile);
         }
-        var stats = Txt(T("Play time")+"    "+(long)duration.TotalHours+" h "+duration.Minutes.ToString("D2")+" min",13,"Soft");
-        var header = Split(Heading(T("Available builds"),16),stats);
-        header.Margin = new(0,0,0,10);
-        var bottom = Stack(header,cards);
-        bottom.Margin = new(0,0,0,44);
-        Grid.SetRow(bottom,1);
-        scene.Children.Add(bottom);
-        void Resize()
+        support.Children.Add(tiles);
+        support.Children.Add(TitleText(T("Supported ports"),25));
+        Border Port(string port,string art,string summary)
         {
-            scene.Height=Math.Max(530,Viewport.ViewportHeight);
-            cards.Height=Math.Clamp(scene.Height*.29,155,255);
+            var latest=Txt("",13,"Mint",true);
+            FillVersion(latest,port);
+            var check=IconButton("rotate",T("Check for updates"),()=>FillVersion(latest,port,true));
+            var name=ActionLink(PortTitle(port)+"  ›",()=>BrowseVersions(port));
+            name.HorizontalAlignment=HorizontalAlignment.Left;
+            name.Foreground=B("Ink"); name.FontSize=18; name.Padding=new(0);name.Margin=new(0);
+            var header=Columns(PortIcon(port,46),Split(Stack(name,latest),check),-46,1,14);
+            var description=Txt(T(summary),14,"Soft");
+            description.Margin=new(0,14,0,0);
+            var card=Card();
+            card.Padding=new(0);card.CornerRadius=new(15);card.Margin=new(6,16,6,0);
+            card.Background=Artwork(art);
+            var text=Stack(header,description); text.VerticalAlignment=VerticalAlignment.Bottom;
+            text.Effect=new System.Windows.Media.Effects.DropShadowEffect { BlurRadius=6,ShadowDepth=1,Opacity=.9 };
+            card.Child=new Border { CornerRadius=new(14),Padding=new(20),MinHeight=218,
+                Background=Shade("#090B1020","#FA0B101D"),Child=text };
+            InteractiveCard(card,()=>BrowseVersions(port),1.015,B("Edge"));
+            return card;
         }
-        scene.Loaded += (_,_)=>Resize();
-        Viewport.SizeChanged += ResizeHome;
-        void ResizeHome(object sender, SizeChangedEventArgs args) => Resize();
-        scene.Unloaded += (_,_)=>Viewport.SizeChanged -= ResizeHome;
-        Add(scene);
-    }
-
-    WrapPanel VariantActions(string key)
-    {
-        var actions = Row();
-        if (!ManagedRunners.Installed(Root,key))
-            actions.Children.Add(Btn(T("Install"),()=>InstallVariant(key),true));
-        else
-        {
-            if (p.Folder != "" || p.RunnerKey != key)
-                actions.Children.Add(Btn(T("Use"),()=>{Edit(); Activate(key); Go(page);},true));
-            actions.Children.Add(Btn(T("Delete"),()=>RemoveVariant(key)));
-        }
-        foreach (Button button in actions.Children)
-        {
-            button.IsEnabled = !playing && !busy;
-            button.Padding = new(10,6,10,6);
-            System.Windows.Automation.AutomationProperties.SetName(button,button.Content+" · "+key);
-        }
-        return actions;
-    }
-
-    string platformFilter = "NVIDIA";
-    void LaunchPage()
-    {
-        var rows=Stack();
-        var box=Card(rows); box.Background=ColorBrush("#191F28"); box.Padding=new(10); box.Margin=new(0);
-        foreach (var (key,title,scene) in new[]{("NVIDIA","LarpCity",0),("AMD","LarpCity AMD",5),("ARC","LarpCity Intel Arc",7)})
-        {
-            var btn=Btn("",()=>{platformFilter=key;Go(page);}); btn.Padding=new(8); btn.Margin=new(0,2,0,2);
-            btn.HorizontalContentAlignment=HorizontalAlignment.Stretch;
-            btn.Background=key==platformFilter ? ColorBrush("#303956") : Brushes.Transparent;
-            btn.BorderBrush=key==platformFilter ? Accent : Brushes.Transparent;
-            var info=new DockPanel();
-            info.Children.Add(new Border { Width=44,Height=44,CornerRadius=new(10), Background=Scene(scene),Margin=new(0,0,10,0) });
-            info.Children.Add(Stack(Heading(title,13),Txt("Windows-"+key,11,"Soft"))); btn.Content=info;
-            rows.Children.Add(btn);
-            rows.Children.Add(VariantActions(key));
-        }
-        bool current=Installed && p.Folder=="" && p.RunnerKey==platformFilter;
-        var target = ManagedRunners.Folder(Root,platformFilter);
-        var installed = ManagedRunners.Installed(Root,platformFilter);
-        var status=Txt("●    "+(installed ? T(current ? "Active" : "Installed")+"   "+RunnerTag(target) : T("Not installed")),13,installed ? "Good" : "Soft",true);
-        var file=Path.Combine(Data,"menu_style.ini");
-        bool seriesS=Read(file).LastOrDefault(r=>r.Key=="console")?.Value=="series-s";
-        Button ConsoleChoice(bool s)
-        {
-            var button=Pill(s ? "Series S" : "Series X",()=>{
-                RequireRunner(); Snapshot(file); LarpCitySettings.SelectLaunchConsole(file,s); Go(page);
-            },false);
-            if(seriesS==s && current) { button.Background=ColorBrush("#1267BD"); button.Foreground=Brushes.White; }
-            button.IsEnabled=current; return button;
-        }
-        void Fetch()=>TaskRun("GitHub",async token=>releases=await Library.Releases(token));
-        var actions=Row();
-        if (current) actions.Children.Add(QuickAction());
-        if (installed) actions.Children.Add(Btn(T("Open folder"),()=>Open(target)));
-        actions.Children.Add(ConsoleChoice(true)); actions.Children.Add(ConsoleChoice(false));
-        var links=Row(Btn(T("Check releases"),Fetch));
-        var details=Stack(status,Heading("LarpCity   ·   "+platformFilter,28),Txt(target,13,"Soft"),
-            Txt(T("Select the Windows build that matches your graphics card."),13,"Soft"),actions,links,Row(ActionLink("GitHub  ↗",()=>Open("https://github.com/larpcity/larp/releases")),ActionLink(T("Locate"),Locate)));
-        details.Margin=new(20,25,0,25); details.VerticalAlignment=VerticalAlignment.Center;
-        var art=new Grid();
-        var marina = new BitmapImage(new Uri("pack://application:,,,/Assets/marina.png"));
-        art.Children.Add(new Border { CornerRadius=new(14), Background=new ImageBrush(marina) { Stretch=Stretch.UniformToFill } });
-        art.Children.Add(new Border { CornerRadius=new(14), Background=new LinearGradientBrush(new GradientStopCollection{
-            new(ColorBrush("#191F28").Color,0),new(ColorBrush("#191F28").Color,.36),new(Colors.Transparent,.72)},0) });
-        var layer=Columns(details,new Border(),1.2,1,0); art.Children.Add(layer);
-        art.MinHeight=392;
-        var gear=IconButton("gear",T("Game settings"),()=>Go("Game"));
-        gear.Margin=new(16); gear.HorizontalAlignment=HorizontalAlignment.Right;gear.VerticalAlignment=VerticalAlignment.Top;
-        art.Children.Add(gear);
-        var right=Stack(art);
-        right.Children.Add(Card(Label(T("Game executable")),Txt(GameOk ? GameExe : GameFinder.ExeName),Row(Btn(T("Select game EXE"),()=>GamePath(Path.GetDirectoryName(Pick("Game|game_scarlett_master.exe")))))));
-        right.Children.Add(Card(Txt(T("Run LarpCity once to generate settings.ini."),13),Txt(T("Applies on the next play")+"   ·   F10",13,"Soft"),
-            Row(Btn(T("Game settings"),()=>Go("Game")),Btn(T("Keys & mouse"),()=>Go("Keys")))));
-        right.Children.Add(Card(Heading(T("Downloads"),14),Txt(history.FirstOrDefault() ?? T("No tasks this session."),13,"Soft")));
-        Add(Columns(box,right,-248,1,12));
-        RunnerPackages();
+        var ports=new System.Windows.Controls.Primitives.UniformGrid { Rows=1, Margin=new(-6,0,-6,0) };
+        ports.Children.Add(Port("Vodka","Leonida_Keys_01.jpg","One Windows x64 build using Direct3D 12."));
+        ports.Children.Add(Port("LarpCity","Vice_City_01.jpg","Windows builds for NVIDIA, AMD and Intel Arc."));
+        ports.Children.Add(Port("Victory","coast.jpg","AMD Radeon and experimental NVIDIA Windows x64 build."));
+        support.Children.Add(ports);
+        Add(hero,support);
     }
 }

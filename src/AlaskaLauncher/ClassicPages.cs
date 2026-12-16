@@ -5,10 +5,10 @@ public partial class MainWindow
     Button Switch(bool value,string label,Action toggle)
     {
         var b = Btn("",toggle);
-        b.Width=40;b.Height=20;b.Tag="pill";b.Padding=new(4,0,4,0);
+        b.Width=42;b.Height=24;b.Tag="switch";b.Padding=new(2);
         b.HorizontalContentAlignment=value ? HorizontalAlignment.Right : HorizontalAlignment.Left;
-        b.Background=ColorBrush(value ? "#4058FA" : "#404048");
-        b.Content=new System.Windows.Shapes.Ellipse { Width=12,Height=12,Fill=Brushes.White };
+        b.Background=value ? B("Primary") : ColorBrush("#50586B");
+        b.Content=new System.Windows.Shapes.Ellipse { Width=18,Height=18,Fill=Brushes.White };
         b.ToolTip=label;
         System.Windows.Automation.AutomationProperties.SetName(b,label);
         return b;
@@ -25,22 +25,21 @@ public partial class MainWindow
     }
     void ClassicSettings()
     {
-        Add(Heading(T("Settings")),Txt(T("Configure game files, storage and launcher preferences."),13));
         var tabs=SideMenu;
         void Section(string title,params UIElement[] options)
         {
-            var heading=Heading(title,13); heading.Margin=new(3,18,0,4);
+            var heading=Heading(title,17); heading.Margin=new(3,10,0,4);
             var button=Pill(title,()=>Viewport.ScrollToVerticalOffset(heading.TranslatePoint(new Point(), Body).Y),false);
             button.Tag=null; button.HorizontalContentAlignment=HorizontalAlignment.Left;
             button.Padding=new(10,6,10,6);
-            button.Background=tabs.Children.Count==0 ? B("Lift") : Brushes.Transparent; button.BorderBrush=Brushes.Transparent;
-            button.Foreground=tabs.Children.Count==0 ? Accent : B("Ink"); button.FontWeight=FontWeights.SemiBold;
+            button.Background=tabs.Children.Count==0 ? B("Primary") : Brushes.Transparent; button.BorderBrush=Brushes.Transparent;
+            button.Foreground=tabs.Children.Count==0 ? Brushes.White : B("Soft"); button.FontWeight=FontWeights.SemiBold;
             tabs.Children.Add(button);
             button.Click+=(_,_)=>{
                 foreach(var item in tabs.Children.OfType<Button>())
                 {
-                    item.Background=item==button ? B("Lift") : Brushes.Transparent;
-                    item.Foreground=item==button ? Accent : B("Ink");
+                    item.Background=item==button ? B("Primary") : Brushes.Transparent;
+                    item.Foreground=item==button ? Brushes.White : B("Soft");
                 }
             };
             var box=Card(options); box.Padding=new(20,9,16,9);
@@ -110,9 +109,9 @@ public partial class MainWindow
     }
     void SavesList()
     {
-        Add(Heading(T("Saves")),Txt(T("Local saves and backups for LarpCity."),13));
         var bar=Row(Btn(T("Refresh"),()=>Go(page)),Btn(T("Import"),()=>{if(Pick("ZIP|*.zip") is { } path)Restore(path);}));
-        var entries=Stack();
+        var entries=new System.Windows.Controls.Primitives.UniformGrid { Columns=2 };
+        entries.SizeChanged+=(_,e)=>entries.Columns=e.NewSize.Width<620 ? 1 : 2;
         var scan = Directory.Exists(Saves) ? SaveScanner.Scan(Saves) : null;
         if (scan?.HasSaves == true)
             bar.Children.Add(Btn(T("Back up"),()=>TaskRun("ZIP",token=>Task.Run(()=>Backup(true),token)),true));
@@ -132,10 +131,11 @@ public partial class MainWindow
                 if (slot != null) info.Children.Add(Txt(label+"    "+slot.SavedAtUtc.ToLocalTime().ToString("g"),12,"Soft"));
                 info.VerticalAlignment = VerticalAlignment.Center;
                 row.Children.Add(Split(info,Txt(detail,13,slot == null ? "Mute" : "Mint")));
-                entries.Children.Add(Rule(row,2));
+                entries.Children.Add(new Border { Background=B("Card"),BorderBrush=slot==null ? B("Edge") : Accent,
+                    BorderThickness=new(1),CornerRadius=new(10),Margin=new(4),Padding=new(12,6,8,6),Child=row });
             }
         }
-        var pane=Card(Heading("LarpCity",20),bar,new Border { Child=entries,Background=B("Card"),Padding=new(16),Margin=new(0,14,0,0),CornerRadius=new(10) });
+        var pane=Card(Split(Heading("LarpCity",20),bar),Txt(T("Local saves and backups for LarpCity."),13,"Soft"),entries);
         Add(Columns(pane,FolderCard((T("Saves"),Saves),(T("Backup history"),Path.Combine(Root,"backups","saves"))),2.2,1));
         BackupPage();
     }

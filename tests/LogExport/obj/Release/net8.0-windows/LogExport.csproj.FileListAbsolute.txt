@@ -12,3 +12,4 @@ C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\tests\LogExport\obj\Release\
 C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\tests\LogExport\obj\Release\net8.0-windows\LogExport.pdb
 C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\tests\LogExport\obj\Release\net8.0-windows\LogExport.genruntimeconfig.cache
 C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\tests\LogExport\obj\Release\net8.0-windows\ref\LogExport.dll
+C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\tests\LogExport\obj\Release\net8.0-windows\LogExport.sourcelink.json

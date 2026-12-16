@@ -5,7 +5,7 @@
   },
   "projects": {
     "C:\\Users\\Asus\\Desktop\\HOSTING\\GTA VI\\AlaskaLauncher\\src\\AlaskaLauncher\\AlaskaLauncher.csproj": {
-      "version": "0.1.12",
+      "version": "0.1.21",
       "restore": {
         "projectUniqueName": "C:\\Users\\Asus\\Desktop\\HOSTING\\GTA VI\\AlaskaLauncher\\src\\AlaskaLauncher\\AlaskaLauncher.csproj",
         "projectName": "AlaskaLauncher",
@@ -68,6 +68,10 @@
               "version": "[8.0.28, 8.0.28]"
             },
             {
+              "name": "Microsoft.AspNetCore.App.Runtime.win-x64",
+              "version": "[8.0.28, 8.0.28]"
+            },
+            {
               "name": "Microsoft.NETCore.App.Host.win-x64",
               "version": "[8.0.28, 8.0.28]"
             },
@@ -76,7 +80,15 @@
               "version": "[8.0.28, 8.0.28]"
             },
             {
+              "name": "Microsoft.NETCore.App.Runtime.win-x64",
+              "version": "[8.0.28, 8.0.28]"
+            },
+            {
               "name": "Microsoft.WindowsDesktop.App.Ref",
+              "version": "[8.0.28, 8.0.28]"
+            },
+            {
+              "name": "Microsoft.WindowsDesktop.App.Runtime.win-x64",
               "version": "[8.0.28, 8.0.28]"
             }
           ],

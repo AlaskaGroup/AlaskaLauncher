@@ -12,3 +12,4 @@ C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\tests\SaveBackup\obj\Release
 C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\tests\SaveBackup\obj\Release\net8.0\SaveBackup.pdb
 C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\tests\SaveBackup\obj\Release\net8.0\SaveBackup.genruntimeconfig.cache
 C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\tests\SaveBackup\obj\Release\net8.0\ref\SaveBackup.dll
+C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\tests\SaveBackup\obj\Release\net8.0\SaveBackup.sourcelink.json

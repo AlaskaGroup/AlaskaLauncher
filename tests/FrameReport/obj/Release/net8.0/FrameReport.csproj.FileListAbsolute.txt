@@ -12,3 +12,4 @@ C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\tests\FrameReport\obj\Releas
 C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\tests\FrameReport\obj\Release\net8.0\PresentMon.TestCapture.pdb
 C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\tests\FrameReport\obj\Release\net8.0\FrameReport.genruntimeconfig.cache
 C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\tests\FrameReport\obj\Release\net8.0\ref\PresentMon.TestCapture.dll
+C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\tests\FrameReport\obj\Release\net8.0\FrameReport.sourcelink.json

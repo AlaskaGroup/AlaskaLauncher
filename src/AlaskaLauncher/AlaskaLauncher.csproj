@@ -11,10 +11,14 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Deterministic>true</Deterministic>
   </PropertyGroup>
+  <PropertyGroup Condition="'$(VisualCheck)' == 'true'"><DefineConstants>$(DefineConstants);VISUAL_CHECK</DefineConstants></PropertyGroup>
   <ItemGroup Condition="'$(VisualCheck)' == 'true'"><Compile Include="../../scripts/VisualCheck.cs" /></ItemGroup>
   <ItemGroup><Resource Include="Assets/*" /></ItemGroup>
   <ItemGroup Condition="Exists('update-source.txt')">
     <Content Include="update-source.txt" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup Condition="Exists('larpcity.json')">
+    <EmbeddedResource Include="larpcity.json" LogicalName="Data/larpcity.json" />
   </ItemGroup>
   <ItemGroup><EmbeddedResource Include="runtimes.json" LogicalName="Data/runtimes.json" /></ItemGroup>
   <ItemGroup>

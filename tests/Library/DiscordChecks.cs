@@ -70,9 +70,9 @@ internal static class DiscordChecks
             var activity = args.GetProperty("activity");
             check(request.GetProperty("cmd").GetString() == "SET_ACTIVITY" && args.GetProperty("pid").GetInt32() == Environment.ProcessId &&
                 activity.GetProperty("timestamps").GetProperty("start").GetInt64() == start &&
-                activity.GetProperty("details").GetString() == (playing ? "Játékban · Grand Theft Auto VI" : "A launcherben") &&
-                (playing ? activity.GetProperty("state").GetString() == "LarpCity" : activity.GetProperty("state").GetString() == "AlaskaLauncher " + ReleaseLine.Current),
-                playing ? "Discord in game with runner and elapsed time" : "Discord in launcher");
+                activity.GetProperty("details").GetString() == (playing ? "Játékban · Grand Theft Auto VI" : "Várakozás a főmenüben") &&
+                (playing ? activity.GetProperty("state").GetString() == "LarpCity" : !activity.TryGetProperty("state", out _)),
+                playing ? "Discord in game with runner and elapsed time" : "Discord idle without version or extra state");
             if (fragmentedPing)
             {
                 await pipe.WriteAsync(new byte[]{ 0, 2, 0, 0, 0, 123, 125 }, token);

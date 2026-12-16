@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("GameFinder")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("0.1.12.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("0.1.12")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("0.1.12+d44160ef9713fa1fbbe732f78be5ec8cae83b8a8")]
 [assembly: System.Reflection.AssemblyProductAttribute("GameFinder")]
 [assembly: System.Reflection.AssemblyTitleAttribute("GameFinder")]
 [assembly: System.Reflection.AssemblyVersionAttribute("0.1.12.0")]

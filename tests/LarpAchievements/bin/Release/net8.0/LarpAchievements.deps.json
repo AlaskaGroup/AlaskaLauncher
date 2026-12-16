@@ -6,7 +6,7 @@
   "compilationOptions": {},
   "targets": {
     ".NETCoreApp,Version=v8.0": {
-      "LarpAchievements/0.1.12": {
+      "LarpAchievements/0.1.22": {
         "runtime": {
           "LarpAchievements.dll": {}
         }
@@ -14,7 +14,7 @@
     }
   },
   "libraries": {
-    "LarpAchievements/0.1.12": {
+    "LarpAchievements/0.1.22": {
       "type": "project",
       "serviceable": false,
       "sha512": ""

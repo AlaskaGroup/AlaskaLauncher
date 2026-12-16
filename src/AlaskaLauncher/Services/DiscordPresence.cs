@@ -11,9 +11,9 @@ internal enum DiscordStatus { Off, Connecting, Waiting, Rejected, Connected }
 
 internal sealed record DiscordActivity(string Details, string? State, long Started)
 {
-    internal static DiscordActivity ForSession(bool playing, Func<string, string> translate, long started) =>
-        playing ? new(translate("In game") + " · Grand Theft Auto VI", "LarpCity", started)
-                : new(translate("In the launcher"), "AlaskaLauncher " + ReleaseLine.Current, started);
+    internal static DiscordActivity ForSession(bool playing, Func<string, string> translate, long started, bool vodka = false) =>
+        playing ? new(translate("In game") + " · Grand Theft Auto VI", vodka ? "Vodka" : "LarpCity", started)
+                : new(translate("Idling in the launcher"), null, started);
 }
 
 // Discord's desktop IPC protocol. A single worker owns the pipe, including across sharing changes.

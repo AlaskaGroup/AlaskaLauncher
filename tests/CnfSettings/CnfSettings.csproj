@@ -12,5 +12,6 @@
     <Compile Include="../../src/AlaskaLauncher/Models/LarpCitySettings.cs" />
     <Compile Include="../../src/AlaskaLauncher/Models/LarpCityBindings.cs" />
     <Compile Include="../../src/AlaskaLauncher/Models/LarpCityShaderHeap.cs" />
+    <Compile Include="../../src/AlaskaLauncher/Services/NvidiaProfile.cs" />
   </ItemGroup>
 </Project>

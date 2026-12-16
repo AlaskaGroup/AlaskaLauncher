@@ -12,7 +12,6 @@ public partial class MainWindow
     string[] found = [];
     void Benchmark()
     {
-        Add(Label(T("Performance   /   PresentMon")));
         var actions = Row();
         foreach (var index in new[] { 0, 1 })
         {
@@ -40,25 +39,25 @@ public partial class MainWindow
             var dialog = new SaveFileDialog { FileName = "frames.json", Filter = "JSON|*.json" };
             if (dialog.ShowDialog() == true) File.WriteAllText(dialog.FileName, FrameReport.Export(samples[0], samples[1]));
         }));
-        Add(actions);
+        Add(Card(Label(T("Performance   /   PresentMon")),actions));
     }
     void Diagnostics()
     {
         Benchmark();
         if (!Installed) return;
         var storage = Path.Combine(Data, "storage");
-        Add(Card(Label(T("Runtime   /   reference hashes")),
+        Add(Columns(Card(Label(T("Runtime   /   reference hashes")),
             Txt(T("Other releases may use different libraries."), 13, "Soft"),
             Btn("SHA-256", () => TaskRun("SHA-256", async token =>
             {
                 var result = await RuntimeCheck.VerifyAsync(RuntimeCheck.Manifest()["larpcity"], Path.Combine(Runner, "bin"));
                 runtime = string.Join("    ·    ", result.Components.Select(c => $"{c.Name}   {c.Ok}/{c.Total}"));
             })), Txt(runtime)),
-            Card(Label(T("Achievements")), Btn(T("Read progress"), () => TaskRun("LarpCity", async token =>
+            Card(Label(T("Achievements")),Txt("LarpCity",13,"Soft"),Btn(T("Read progress"), () => TaskRun("LarpCity", async token =>
             {
                 var data = await Task.Run(() => LarpAchievements.Read(Path.Combine(Runner, "data"), token), token);
                 awards = string.Join("     ", data.Titles.SelectMany(t => t.Entries.Select(e => $"#{e.Id}   {e.Percent}%")));
-            })), Txt(awards)));
+            })), Txt(awards))));
         if (!Directory.Exists(storage)) return;
         Add(Btn(T("Load phone photos"), () => TaskRun("LarpCity", async token => photos = await Task.Run(() => LarpPhotos.List(storage, token), token))));
         var row = Row();

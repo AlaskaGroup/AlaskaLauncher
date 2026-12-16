@@ -12,3 +12,4 @@ C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\tests\VerifiedZip\obj\Releas
 C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\tests\VerifiedZip\obj\Release\net8.0\VerifiedZip.pdb
 C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\tests\VerifiedZip\obj\Release\net8.0\VerifiedZip.genruntimeconfig.cache
 C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\tests\VerifiedZip\obj\Release\net8.0\ref\VerifiedZip.dll
+C:\Users\Asus\Desktop\HOSTING\GTA VI\AlaskaLauncher\tests\VerifiedZip\obj\Release\net8.0\VerifiedZip.sourcelink.json

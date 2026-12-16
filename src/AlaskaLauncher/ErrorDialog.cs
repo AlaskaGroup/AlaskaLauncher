@@ -31,7 +31,7 @@ public partial class MainWindow
             buttons.Children.Add(Btn(T("Mod manager"),() =>
             {
                 dialog.Close();
-                modFilter = "local";
+                modFilter = "";
                 modQuery = "";
                 Go("Mods");
             },true));

@@ -14,6 +14,8 @@ internal sealed class Preferences
     public string Name { get; set; } = "Player";
     public string Game { get; set; } = "";
     public string RunnerKey { get; set; } = "";
+    public string Port { get; set; } = "LarpCity";
+    public bool UseVodka { get; set; }
     public string Folder { get; set; } = "";
     public bool Classic { get; set; } = true;
     public int LayoutRevision { get; set; }
@@ -54,6 +56,8 @@ internal sealed class Preferences
                 if (p.Schema > 1) throw new InvalidDataException("This profile requires a newer launcher.");
                 p.Schema = 1;
                 if (p.RunnerKey is not ("NVIDIA" or "AMD" or "ARC")) p.RunnerKey = "";
+                if (p.Port is not ("LarpCity" or "Vodka" or "Victory")) p.Port = p.UseVodka ? "Vodka" : "LarpCity";
+                p.UseVodka = p.Port == "Vodka";
                 p.Classic = true;
                 if (p.LayoutRevision == 0) { p.Compact = false; p.LayoutRevision = 1; }
                 if (p.Hungarian == true) p.Language = "hu";
@@ -89,7 +93,10 @@ internal sealed class Preferences
 
 internal record Asset(string name, string browser_download_url, long size, string? digest)
 {
-    internal string? Platform => Regex.Match(name, @"-windows(?:-(nvidia|amd|arc))?-FULL\.zip$", RegexOptions.IgnoreCase) is { Success: true } m
+    internal bool Pinned { get; init; }
+    internal string? LocalFile { get; init; }
+    internal string? LocalKey { get; init; }
+    internal string? Platform => LocalKey!=null ? "Windows-"+LocalKey : Regex.Match(name, @"-windows(?:-(nvidia|amd|arc))?-FULL\.zip$", RegexOptions.IgnoreCase) is { Success: true } m
         && !name.Contains("linux", StringComparison.OrdinalIgnoreCase)
         ? "Windows-" + (m.Groups[1].Success ? m.Groups[1].Value.ToUpperInvariant() : "NVIDIA") : null;
 }
@@ -109,29 +116,53 @@ internal static class Library
 {
     static readonly HttpClient Http = new() { Timeout = TimeSpan.FromMinutes(30) };
     static Library() => Http.DefaultRequestHeaders.UserAgent.ParseAdd("AlaskaLauncher/" + ReleaseLine.Current);
-    public static async Task<Release[]> Releases(CancellationToken token) =>
-        JsonSerializer.Deserialize<Release[]>(await Http.GetStringAsync("https://api.github.com/repos/larpcity/larp/releases", token)) ?? [];
+    public static Task<Release[]> Releases(CancellationToken token) =>
+        Task.Run(LarpPackage.Bundled,token);
+
+    public static async Task<Release> VodkaRelease(CancellationToken token) =>
+        JsonSerializer.Deserialize<Release>(await Http.GetStringAsync("https://api.github.com/repos/skuza-oss/vodka/releases/latest", token))
+        ?? throw new InvalidDataException("Vodka");
+
+    public static async Task<Release> VictoryRelease(CancellationToken token)
+    {
+        var list = JsonSerializer.Deserialize<Release[]>(await Http.GetStringAsync("https://api.github.com/repos/ByBogdy/victory-bogdy/releases?per_page=10", token))
+            ?? throw new InvalidDataException("Victory");
+        return list.FirstOrDefault(r => !r.prerelease && r.assets.Any(IsVictoryZip))
+            ?? throw new InvalidDataException("Victory");
+    }
+
+    public static bool IsVictoryZip(Asset a) =>
+        a.name.StartsWith("victory-bogdy-", StringComparison.OrdinalIgnoreCase) &&
+        a.name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase) &&
+        a.name.Contains("windows", StringComparison.OrdinalIgnoreCase);
 
     public static bool Keep(string path)
     {
         var p = path.Replace('\\', '/').ToLowerInvariant();
-        return p.Split('/')[0] is "data" or "mods" or "saves" or "storage" or "logs" or "bin-disabled"
+        return p.Split('/')[0] is "data" or "mods" or "saves" or "storage" or "logs" or "bin-disabled" or "cache"
             || p.StartsWith("bin/mods/") || p.StartsWith("saves.") || p.EndsWith(".ini")
-            || p is "game-dir.txt" or "last-choice.txt";
+            || p is "game-dir.txt" or "game-folder.txt" or "last-choice.txt";
     }
 
     public static async Task Install(Asset a, string version, string folder, string cache, Action idle, IProgress<long> progress, CancellationToken token,
         string? managedKey = null, string game = "")
     {
-        if (!a.browser_download_url.StartsWith("https://github.com/larpcity/larp/releases/download/", StringComparison.Ordinal)
-            || a.digest?.StartsWith("sha256:") != true || a.size <= 0) throw new InvalidDataException("Missing trusted GitHub digest or invalid release.");
+        bool vodka = managedKey == "Vodka";
+        bool victory = managedKey == "Victory";
+        bool valid=vodka ? a.name=="vodka-win64.zip" && a.LocalFile==null &&
+            a.browser_download_url.StartsWith("https://github.com/skuza-oss/vodka/releases/download/",StringComparison.Ordinal)
+            : victory ? IsVictoryZip(a) && a.LocalFile==null &&
+            a.browser_download_url.StartsWith("https://github.com/ByBogdy/victory-bogdy/releases/download/",StringComparison.Ordinal)
+            : managedKey!=null && a.Platform=="Windows-"+managedKey && (a.Pinned || a.LocalFile!=null);
+        if (!valid || a.digest?.StartsWith("sha256:") != true || a.size <= 0)
+            throw new InvalidDataException("Missing trusted digest or invalid package.");
         Directory.CreateDirectory(cache);
         var zip = Path.Combine(cache, Guid.NewGuid() + ".zip");
         try
         {
-            using var response = await Http.GetAsync(a.browser_download_url, HttpCompletionOption.ResponseHeadersRead, token);
-            response.EnsureSuccessStatusCode();
-            await using (var stream = await response.Content.ReadAsStreamAsync(token))
+            using var response = a.LocalFile!=null ? null : await Http.GetAsync(a.browser_download_url, HttpCompletionOption.ResponseHeadersRead, token);
+            response?.EnsureSuccessStatusCode();
+            await using (var stream = a.LocalFile!=null ? File.OpenRead(a.LocalFile) : await response!.Content.ReadAsStreamAsync(token))
             await using (var file = new FileStream(zip, FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None, 131072, true))
             {
                 byte[] buffer = new byte[131072];
@@ -145,13 +176,22 @@ internal static class Library
                 if (file.Length != a.size || !Convert.ToHexString(await SHA256.HashDataAsync(file, token)).Equals(a.digest[7..], StringComparison.OrdinalIgnoreCase))
                     throw new InvalidDataException("SHA-256 mismatch.");
             }
-            await Task.Run(() => RunnerPackage.Install(zip, folder, "bin/larp.exe", Keep, stage =>
+            var marker = vodka ? "vodka.exe" : victory ? "victory-amd.exe" : "bin/larp.exe";
+            await Task.Run(() => RunnerPackage.Install(zip, folder, marker, Keep, stage =>
             {
                 token.ThrowIfCancellationRequested();
                 idle();
                 File.WriteAllText(Path.Combine(stage, ".alaska-version"), version);
                 if (managedKey != null) ManagedRunners.Prepare(stage, folder, managedKey, game);
             }), token);
+        }
+        catch (HttpRequestException ex) when (a.Pinned)
+        {
+            throw new IOException("LarpCity · " + (ex.StatusCode is { } code ? $"HTTP {(int)code}" : ex.HttpRequestError.ToString()));
+        }
+        catch (Exception ex) when (a.Pinned && ex is not OperationCanceledException and not InvalidDataException)
+        {
+            throw new IOException("LarpCity · " + ex.GetType().Name);
         }
         finally { File.Delete(zip); }
     }

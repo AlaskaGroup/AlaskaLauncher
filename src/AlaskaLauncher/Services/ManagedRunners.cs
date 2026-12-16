@@ -10,6 +10,7 @@ internal static class ManagedRunners
 
     internal static string Folder(string root, string key)
     {
+        if (key is "Vodka" or "Victory") return Path.Combine(root,"runners",key);
         if (!Keys.Contains(key)) throw new InvalidDataException("Unknown LarpCity build.");
         return Path.Combine(root, "runners", "LarpCity-" + key);
     }
@@ -17,8 +18,10 @@ internal static class ManagedRunners
     internal static bool Installed(string root, string key)
     {
         var folder = Folder(root,key);
-        return File.Exists(Path.Combine(folder,Manifest)) && File.Exists(Path.Combine(folder,"bin","larp.exe"));
+        return File.Exists(Path.Combine(folder,Manifest)) && File.Exists(Path.Combine(folder,Executable(key)));
     }
+
+    static string Executable(string key) => key switch { "Vodka" => "vodka.exe", "Victory" => "victory-amd.exe", _ => Path.Combine("bin","larp.exe") };
 
     internal static void Sync(string folder, string game)
     {
@@ -34,7 +37,7 @@ internal static class ManagedRunners
 
     internal static void SyncAll(string root, string game)
     {
-        foreach (var key in Keys)
+        foreach (var key in Keys.Append("Vodka").Append("Victory"))
             if (Installed(root,key)) Sync(Folder(root,key),game);
     }
 
@@ -47,7 +50,8 @@ internal static class ManagedRunners
 
     internal static void Prepare(string stage,string target,string key,string game)
     {
-        if (!Keys.Contains(key) || !string.Equals(LarpCityBuild.InstalledPlatform(stage),"Windows-"+key,StringComparison.OrdinalIgnoreCase))
+        if (key is "Vodka" or "Victory" ? !File.Exists(Path.Combine(stage,Executable(key))) :
+            !Keys.Contains(key) || !string.Equals(LarpCityBuild.InstalledPlatform(stage),"Windows-"+key,StringComparison.OrdinalIgnoreCase))
             throw new InvalidDataException("Unexpected LarpCity platform.");
         RunnerPackage.RequireRealFolder(target);
         var files = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -70,7 +74,7 @@ internal static class ManagedRunners
             .StartsWith(folder+Path.DirectorySeparatorChar,StringComparison.OrdinalIgnoreCase))
             throw new IOException("Move the game outside the runner folder first.");
         var files = Files(folder).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        if (!files.Contains(Path.Combine("bin","larp.exe"))) throw new InvalidDataException(Manifest);
+        if (!files.Contains(Executable(key))) throw new InvalidDataException(Manifest);
         var backup = Path.Combine(root,"runner-backups",key+"-"+Guid.NewGuid().ToString("N"));
         RunnerPackage.RequireRealFolder(backup);
         Directory.CreateDirectory(Path.GetDirectoryName(backup)!);

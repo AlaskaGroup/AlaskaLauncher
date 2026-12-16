@@ -57,13 +57,13 @@ public partial class MainWindow
     {
         var exit = process.WaitForExitAsync();
         var ready = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var caption = Task.Run(() => GameCaption.Watch(process, exit, ready));
+        var caption = GameCaption.Watch(process, exit, ready);
         await Task.WhenAny(exit, Task.WhenAll(Task.Delay(1200), ready.Task), Task.Delay(15000));
         if (logo.IsVisible) logo.Close();
         while (!exit.IsCompleted)
         {
             await Task.WhenAny(exit, Task.Delay(TimeSpan.FromMinutes(Math.Clamp(p.Minutes, 1, 120))));
-            if (!exit.IsCompleted && p.AutoSave && Directory.Exists(Saves))
+            if (!exit.IsCompleted && !p.UseVodka && p.AutoSave && Directory.Exists(Saves))
             {
                 try { await Task.Run(() => Backup(false)); }
                 catch (Exception ex) { Notice(ex.Message); }

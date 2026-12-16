@@ -17,7 +17,7 @@ public partial class MainWindow
     }
 
     void SyncDiscord() => discord.Update(p.DiscordEnabled,
-        DiscordActivity.ForSession(inGame, T, activityStart));
+        DiscordActivity.ForSession(inGame, T, activityStart, p.UseVodka));
 
     StackPanel DiscordSettings()
     {
@@ -30,7 +30,7 @@ public partial class MainWindow
                 DiscordStatus.Connecting => T("Connecting to Discord…"),
                 DiscordStatus.Waiting => T("Waiting for Discord desktop. Retrying automatically."),
                 DiscordStatus.Connected => T("Discord confirmed the activity.") + "   ·   " +
-                    (inGame ? T("In game") + " · Grand Theft Auto VI · LarpCity" : T("In the launcher")),
+                    (inGame ? T("In game") + " · Grand Theft Auto VI · " + (p.UseVodka ? "Vodka" : "LarpCity") : T("Idling in the launcher")),
                 DiscordStatus.Rejected => T("Discord rejected the activity."),
                 _ => T("Off")
             };

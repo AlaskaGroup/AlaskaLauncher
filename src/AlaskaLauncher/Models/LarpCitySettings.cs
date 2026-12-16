@@ -6,14 +6,15 @@ namespace AlaskaLauncher.Models;
 // F10 stores these in menu_style.ini. Unlike the title's settings.ini, that file has no choice annotations.
 internal static class LarpCitySettings
 {
-    // series-s.cmd passes an explicit console. series-x.cmd delegates to the saved F10 console.
+    internal static string LaunchConsole(string? saved) => saved == "series-x" ? "series-x" : "series-s";
+
     internal static void SelectLaunchConsole(string menuFile, bool seriesS)
     {
         var wanted = seriesS ? "series-s" : "series-x";
         CnfIni.Update(menuFile, text =>
         {
             var saved = CnfIni.Rows(text).LastOrDefault(r => r.Key == "console" && r.Value.Length > 0)?.Value;
-            if ((saved ?? "series-x") == wanted) return text;
+            if (LaunchConsole(saved) == wanted) return text;
             return CnfIni.ReplaceFlatValues(text, new(StringComparer.Ordinal) { ["console"] = wanted });
         });
     }
