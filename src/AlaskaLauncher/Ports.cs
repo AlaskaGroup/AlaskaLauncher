@@ -36,7 +36,8 @@ public partial class MainWindow
         label.VerticalAlignment = VerticalAlignment.Center;
         label.Margin = new Thickness(0, 0, 6, 0);
         PortSwitcherContent.Children.Add(label);
-        var picker = ChoiceButton(PortTitle(selectedPort), PortKeys.Select(x => (x, PortTitle(x))), SelectPort, 190);
+        var picker = ChoiceButton(PortTitle(selectedPort), PortKeys.Select(x => (x, PortTitle(x))), SelectPort, 190,
+            System.Windows.Controls.Primitives.PlacementMode.Top);
         picker.Width = 165;
         picker.Margin = new Thickness(0);
         picker.Padding = new Thickness(10, 5, 10, 5);

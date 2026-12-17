@@ -61,9 +61,7 @@ public partial class MainWindow
             Row(Btn(T("Browse folder"), () => GamePath(Folder())), Btn(T("Select game EXE"), () => GamePath(Path.GetDirectoryName(Pick("Game|game_scarlett_master.exe"))))),
             Row(ActionLink(T("Find games automatically"), () => TaskRun("Game Finder", async token =>
                 found = await Task.Run(() => GameFinder.Search(InstallFinder.DefaultRoots(), token).ToArray(), token)))));
-        var versions=Card(Label(PortTitle(ActivePort)),Txt(ActivePort is "Vodka" or "Victory" ? ManagedRunners.Folder(Root,ActivePort) : Installed ? Runner : T("Not installed")),
-            Row(Btn(T("Locate")+" · LarpCity", Locate), Btn(T("Versions"), () => BrowseVersions(ActivePort),true)));
-        Add(Columns(profile,gameCard),Columns(Card(Label(T("Hardware")), Txt(Hardware())),versions));
+        Add(Columns(profile,gameCard),Card(Label(T("Hardware")), Txt(Hardware())));
         foreach (var game in found) Add(Btn(game, () => GamePath(Path.GetDirectoryName(game))));
         Add(Row(Btn(T("Continue to Home"), () => Apply(true), true)));
     }

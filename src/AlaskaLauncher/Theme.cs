@@ -63,7 +63,7 @@ public partial class MainWindow
         var box = new TextBox { Width = width, Padding = new(9,7,9,7), Margin = new(0), ToolTip = T("Search") };
         return box;
     }
-    Button ChoiceButton(string current, IEnumerable<(string value,string text)> choices, Action<string> save, double menuWidth = 214)
+    Button ChoiceButton(string current, IEnumerable<(string value,string text)> choices, Action<string> save, double menuWidth = 214, PlacementMode placement = PlacementMode.Bottom)
     {
         var btn = Btn("", () => { });
         btn.Width = 224; btn.Padding = new(12,8,12,8); btn.Margin = new(0,4,0,4);
@@ -71,7 +71,7 @@ public partial class MainWindow
         var label = Txt(current, 14, "Ink", true); label.Margin = new(0); label.TextWrapping = TextWrapping.NoWrap; label.TextTrimming = TextTrimming.CharacterEllipsis;
         btn.Content = Split(label, new TextBlock { Text = "⌄", Foreground = B("Soft") });
         var options = Stack();
-        var popup = new Popup { PlacementTarget = btn, Placement = PlacementMode.Bottom, StaysOpen = false, AllowsTransparency = true,
+        var popup = new Popup { PlacementTarget = btn, Placement = placement, StaysOpen = false, AllowsTransparency = true,
             Child = new Border { Background = B("Card"), BorderBrush = B("Edge"), BorderThickness = new(1), Padding = new(4), CornerRadius = new(10),
                 Child = new ScrollViewer { Width = menuWidth, MaxHeight = 290, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Content = options } } };
         btn.Click += (_, _) =>

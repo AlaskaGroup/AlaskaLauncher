@@ -9,7 +9,7 @@ A launcher a `latest` release `latest.json` assetjét tölti le.
 
 ## Kiadás közzététele
 
-1. Növeld a verziót a `Directory.Build.props` fájlban (például `0.2.8`).
+1. Növeld a verziót a `Directory.Build.props` fájlban (például `0.2.9`).
 2. Futtasd:
 
    ```powershell

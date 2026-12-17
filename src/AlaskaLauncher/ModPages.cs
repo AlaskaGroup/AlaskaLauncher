@@ -57,6 +57,9 @@ public partial class MainWindow
             filter.Height=38; filter.Padding=new(12,0,12,0); filter.Margin=new(0,0,6,8);
             controls.Children.Add(filter);
         }
+        var import=Btn(T("Import mod"),()=>{ if (portReady) Import(); else BrowseVersions(port); });
+        import.Height=38; import.Padding=new(12,0,12,0); import.Margin=new(0,0,6,8);
+        controls.Children.Add(import);
         var navigate=Btn(browse ? "‹   "+T("Mods") : T("Add mods"),()=>Go(browse ? "Mods" : "AddMods"),true);
         navigate.Height=38;navigate.Margin=new(8,0,0,8);
         controls.Children.Add(navigate);
@@ -70,10 +73,6 @@ public partial class MainWindow
         status.Margin=new(26,4,26,8);
         var tools=Row();
         tools.Margin=new(26,10,26,22);
-        var refresh=ActionLink("↻  Portwatch",RefreshCatalog);
-        tools.Children.Add(refresh);
-        tools.Children.Add(Btn(PortTitle(port)+"  ›",()=>BrowseVersions(port)));
-        tools.Children.Add(Btn(T("Import mod"),()=>{ if (portReady) Import(); else BrowseVersions(port); }));
         if (portReady && !browse)
         {
             tools.Children.Add(Btn(T("Open mods"),()=>{
@@ -86,13 +85,12 @@ public partial class MainWindow
         if (!browse && profilesOpen && portReady) Profiles(port,installed);
         Add(grid,empty);
         if (!browse) Add(status);
-        Add(tools);
+        if (tools.Children.Count > 0) Add(tools);
 
         void Filter()
         {
             var query=search.Text.Trim();
             if (browse) catalogQuery=query; else modQuery=query;
-            refresh.IsEnabled=!fetching;
             status.Text=catalogFailed ? T("Catalog unavailable. Try refreshing.") :
                 browse ? T("Native mods can run code. Only install packages you trust.") :
                 p.Safe ? "LARP_NO_MODS = 1   ·   "+T("Disabled") : "";
