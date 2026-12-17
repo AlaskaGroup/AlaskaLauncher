@@ -48,13 +48,13 @@ A Windows launcher for GTA VI ports. Install and update **LarpCity**, **Vodka** 
 | Feature | Details |
 | --- | --- |
 | **Port manager** | Installs, updates, switches and removes LarpCity, Vodka and VIctory Bogdy runners. Downloads are checked against their published SHA-256 where available. |
-| **Game settings** | Settings and Controls share one page, with a port selector for installed ports. LarpCity files are edited as before; Vodka uses its `settings.ini`. |
+| **Game settings** | Settings and Controls share one page and use the shared port selector in the bottom-right corner. LarpCity files are edited as before; Vodka uses its `settings.ini`. |
 | **Controls** | Edit key bindings on the same page: LarpCity uses its controls profile editor, Vodka uses its `bindings.ini`. |
-| **Saves** | Show the saves of the selected port, back up, import, restore, and migrate the whole save tree to another installed port. |
+| **Saves** | Show the saves of the selected port, back up, import, restore, and migrate the whole save tree into it from another installed port. |
 | **Automatic backups** | The active port's saves are backed up while you play and after the game exits. Backup history keeps each backup's source. |
-| **Mods** | Browse the Portwatch catalog, import local mods, search, enable, disable or remove installed LarpCity mods. |
+| **Mods** | The Mods page follows the selected port. Browse the Portwatch catalog, import local mods, search, enable, disable or remove mods; the bundled GeroMod6 is available on Vodka and supported LarpCity builds and cannot be deleted. |
 | **Discord Rich Presence** | Shows the game and launcher activity on Discord. |
-| **Launcher updates** | Checks GitHub Releases after startup, downloads and verifies a new Setup automatically, then installs it on request or when the launcher closes. |
+| **Launcher updates** | At startup it checks GitHub Releases; a newer Setup is downloaded, verified, installed and the launcher restarts automatically. |
 | **Languages** | English, Deutsch and Magyar. |
 
 ## Versions and game files
@@ -67,15 +67,15 @@ For LarpCity package sources, see the [package hosting guide](updates/larpcity.m
 
 ## Saves
 
-Open **Saves** and choose the port whose saves you want to see. The selection is remembered. Refresh, Import and Back up use that port's save tree, and the backup history shows the source of every backup.
+Open **Saves** and choose the port in the bottom-right selector. The selector is shared with Versions, Mods and Game settings, and the choice is remembered. Refresh, Import and Back up use that port's save tree, and the backup history shows the source of every backup.
 
-**Migrate** copies the complete save tree to another installed port. The destination's previous saves are backed up first, and the source saves stay in place. Automatic backups are controlled by **Automatic backups** and **Automatic backup interval** in Settings.
+Select the destination port first, then choose **Migrate from…** and pick the source port. The complete save tree is copied into the selected destination. Its previous saves are backed up first, and the source saves stay in place. Automatic backups are controlled by **Automatic backups** and **Automatic backup interval** in Settings.
 
 Vodka saves are read from its data folder beside the runner when present, otherwise from `%LOCALAPPDATA%\larp\data`.
 
 ## Game settings and controls
 
-**Game settings** has two tabs, **Settings** and **Controls**, plus a port selector for installed ports.
+**Game settings** has two tabs, **Settings** and **Controls**, and uses the shared port selector in the bottom-right corner.
 
 - LarpCity settings edit `settings.ini`, `menu_style.ini`, `options.ini` and `controls.ini`.
 - Vodka settings edit its `settings.ini`; its Controls tab edits `bindings.ini`.
@@ -84,18 +84,15 @@ Changes are saved to the selected port's runner files. Some LarpCity settings ha
 
 ## Mods and changelog
 
-The Mods page shows installed LarpCity mods. Search by name, filter by enabled state, open the Portwatch catalog for new mods or import a local mod. Direct installation depends on a supported release asset.
+The Mods page shows the installed mods of the selected port. Search by name, filter by enabled state, open the Portwatch catalog for new mods or import a local mod. Direct installation depends on a supported release asset.
 
-Delete opens a confirmation with the registered files. The launcher moves unchanged files into the runner's `.alaska-mods/history` folder; modified files block removal. Removing GeroMod6 also prevents automatic reinstallation on a runner update.
+**GeroMod6** is bundled with the launcher. It appears in Mods on Vodka and on supported LarpCity builds, where it can be switched on or off but cannot be deleted. Delete for other mods opens a confirmation with the registered files; the launcher moves unchanged files into the runner's `.alaska-mods/history` folder, and modified files block removal.
 
 The Changelog page lists releases from newest to oldest. Select a version to scroll to it, or scroll through the notes.
 
 ## Launcher updates
 
-AlaskaLauncher checks GitHub Releases after startup. When a newer version is available, it downloads the Setup, verifies its size and SHA-256, and then:
-
-- **Restart and update** installs it immediately and restarts the launcher.
-- By default the downloaded update is installed automatically when the launcher closes.
+At startup AlaskaLauncher checks GitHub Releases. When a newer version is available, it downloads the Setup, verifies its size and SHA-256, closes the launcher, installs the update, then starts the new launcher. The **Check on startup** setting can turn the automatic startup check off; the manual check remains available in Settings.
 
 Windows asks for administrator permission during installation. Release publishing is described in the [update guide](updates/README.md).
 

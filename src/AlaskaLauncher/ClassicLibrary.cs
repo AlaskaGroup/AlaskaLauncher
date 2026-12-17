@@ -22,6 +22,7 @@ public partial class MainWindow
     {
         showPackages=false;
         selectedPort=PortKeys.Contains(port) ? port : "LarpCity";
+        if (p.SelectedPort != selectedPort) { p.SelectedPort = selectedPort; Save(); }
         if (key!=null) platformFilter=key;
         carouselSlideDir=slideDir;
         Go("Launch");

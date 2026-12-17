@@ -559,5 +559,7 @@
   "Update download failed.": "Update download failed.",
   "Automatic update is not available for this copy.": "Automatic update is not available for this copy.",
   "Update is not downloaded yet.": "Update is not downloaded yet.",
-  "Install updates automatically on exit": "Install updates automatically on exit"
+  "Install updates automatically on exit": "Install updates automatically on exit",
+  "Port": "Port",
+  "Migrate from…": "Migrate from…"
 }

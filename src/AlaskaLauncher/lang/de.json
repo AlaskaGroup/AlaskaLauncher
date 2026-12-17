@@ -559,5 +559,7 @@
   "Update download failed.": "Update-Download fehlgeschlagen.",
   "Automatic update is not available for this copy.": "Die automatische Aktualisierung ist für diese Kopie nicht verfügbar.",
   "Update is not downloaded yet.": "Das Update wurde noch nicht heruntergeladen.",
-  "Install updates automatically on exit": "Updates beim Beenden automatisch installieren"
+  "Install updates automatically on exit": "Updates beim Beenden automatisch installieren",
+  "Port": "Port",
+  "Migrate from…": "Migrieren von…"
 }

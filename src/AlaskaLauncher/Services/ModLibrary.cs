@@ -18,7 +18,7 @@ internal sealed class MissingModFileException(string mod, string file)
     internal string FileName { get; } = file;
 }
 
-internal sealed class ModLibrary(string runner, Action idle)
+internal sealed class ModLibrary(string runner, Action idle, PortwatchRunner? target = null)
 {
     static readonly StringComparer Ignore = StringComparer.OrdinalIgnoreCase;
     string Root => Path.Combine(runner, ".alaska-mods");
@@ -106,9 +106,9 @@ internal sealed class ModLibrary(string runner, Action idle)
         if (trusted == null)
         {
             var mods = Path.Combine(runner, "mods");
-            var target = new PortwatchRunner("larpcity", "LarpCity", Path.Combine(runner, "bin", "larp.exe"), mods);
+            var modTarget = target ?? new PortwatchRunner("larpcity", "LarpCity", Path.Combine(runner, "bin", "larp.exe"), mods);
             var owned = old?.Files.Keys.Select(name => Target(name, true)).ToHashSet(Ignore);
-            using var pkg = PortwatchPackage.Prepare(input, Path.GetFileName(package), target, default, owned);
+            using var pkg = PortwatchPackage.Prepare(input, Path.GetFileName(package), modTarget, default, owned);
             pkg.CopyToStage((path, stream) =>
             {
                 var name = Path.GetRelativePath(runner, path).Replace('\\', '/');

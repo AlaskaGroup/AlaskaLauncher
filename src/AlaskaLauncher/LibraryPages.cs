@@ -74,6 +74,7 @@ public partial class MainWindow
             Edit();
             if (!GameOk) throw new IOException(GameExe);
             var port = ActivePort;
+            EnsureOfficialBundle(port);
             var vodka = port == "Vodka";
             var victory = port == "Victory";
             ProcessStartInfo start;
@@ -166,10 +167,10 @@ public partial class MainWindow
                     StandardOutputEncoding = System.Text.Encoding.UTF8, StandardErrorEncoding = System.Text.Encoding.UTF8 };
                 if (!p.Safe)
                 {
-                    var store = ModsStore;
+                    var store = ModsStoreFor(port);
                     var mods = store.List();
                     store.CheckEnabledFiles(mods);
-                    if (mods.Any(m => m.BuiltIn && m.Enabled && (m.Build != Build || !Compatible(Trusted()))))
+                    if (mods.Any(m => m.BuiltIn && m.Enabled && (m.Build != Build || !GeroCompatible(port, Trusted()))))
                         throw new IOException(T("GeroMod6 compatibility changed. Disable it or launch without mods."));
                 }
                 if (p.Folder == "" && p.RunnerKey != "") ManagedRunners.Sync(Runner, p.Game);
@@ -296,7 +297,7 @@ public partial class MainWindow
                 throw;
             }
             Activate(key);
-            TryBundle(false);
+            TryBundle("LarpCity", false);
         });
     }
 
@@ -312,6 +313,7 @@ public partial class MainWindow
         ManagedRunners.Sync(ManagedRunners.Folder(Root,key),p.Game);
         p.Folder = "";
         p.Port = "LarpCity"; p.UseVodka = false; p.RunnerKey = platformFilter = key;
+        p.SelectedPort = selectedPort = "LarpCity";
         Save();
     }
 
@@ -323,6 +325,7 @@ public partial class MainWindow
         var backup = ManagedRunners.Remove(Root,key,p.Game);
         if (key == "Vodka") p.UseVodka = false;
         if (key is "Vodka" or "Victory" && p.Port == key) p.Port = "LarpCity";
+        if (selectedPort == key) { selectedPort = ActivePort; p.SelectedPort = selectedPort; }
         if (p.RunnerKey == key)
             p.RunnerKey = ManagedRunners.Keys.FirstOrDefault(k=>ManagedRunners.Installed(Root,k)) ?? "";
         if (string.Equals(p.Folder,folder,StringComparison.OrdinalIgnoreCase)) p.Folder="";

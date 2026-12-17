@@ -26,16 +26,8 @@ public partial class MainWindow
     {
         var tabs = Row(Pill(T("Settings"), () => Go("Game"), !controls),
             Pill(T("Controls"), () => Go("Keys"), controls));
-        var ports = Row();
-        foreach (var port in InstalledPorts())
-        {
-            var pill = Pill(PortTitle(port), () => Change(() => p.SettingsPort = port), port == EditorPort);
-            pill.Margin = new(0,3,0,3);
-            ports.Children.Add(pill);
-        }
-        var header = Split(tabs, ports);
-        header.Margin = new(0,0,0,8);
-        Add(header);
+        tabs.Margin = new(0,0,0,8);
+        Add(tabs);
     }
     string section = "Display";
     string ControlsFile => new[] { Runner, Data, Path.Combine(Runner, "bin") }.Select(x => Path.Combine(x, "controls.ini")).FirstOrDefault(File.Exists) ?? Path.Combine(Runner, "controls.ini");
@@ -58,7 +50,7 @@ public partial class MainWindow
     string query = "";
     void SettingsPage()
     {
-        var port = EditorPort;
+        var port = selectedPort;
         var larp = port == "LarpCity";
         AddGameTabs(false);
         var settings = PortSettingsPath(port);
@@ -232,7 +224,7 @@ public partial class MainWindow
     static CnfSetting? Definition(CnfIni.Row row) => row.Setting ?? CnfSettings.Picture.Concat(CnfSettings.Untested).FirstOrDefault(x => x.Key == row.Key);
     void Keys()
     {
-        var port = EditorPort;
+        var port = selectedPort;
         AddGameTabs(true);
         if (port != "LarpCity")
         {

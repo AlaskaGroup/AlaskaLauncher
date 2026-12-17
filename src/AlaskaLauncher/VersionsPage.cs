@@ -234,7 +234,9 @@ public partial class MainWindow
             vodkaLatest=release;
             p.Port="Vodka";
             p.UseVodka=true;
+            p.SelectedPort=selectedPort="Vodka";
             Save();
+            TryBundle("Vodka", false);
         });
     }
 
@@ -254,6 +256,7 @@ public partial class MainWindow
             victoryLatest=release;
             p.Port="Victory";
             p.UseVodka=false;
+            p.SelectedPort=selectedPort="Victory";
             Save();
         });
     }

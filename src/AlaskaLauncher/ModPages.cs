@@ -28,10 +28,13 @@ public partial class MainWindow
 
     void Mods(bool browse)
     {
-        var store=ModsStore;
-        var installed=Installed ? store.List() : [];
+        var port=selectedPort;
+        EnsureOfficialBundle(port);
+        var store=ModsStoreFor(port);
+        var portReady=PortInstalled(port);
+        var installed=portReady ? store.List() : [];
         var bundle=Trusted();
-        bool available=Compatible(bundle);
+        bool available=GeroCompatible(port,bundle);
         var search=SearchBox(double.NaN);
         search.Text=browse ? catalogQuery : modQuery;
         search.Padding=new(12,9,38,9);
@@ -69,18 +72,18 @@ public partial class MainWindow
         tools.Margin=new(26,10,26,22);
         var refresh=ActionLink("↻  Portwatch",RefreshCatalog);
         tools.Children.Add(refresh);
-        tools.Children.Add(Btn("LarpCity  ›",()=>BrowseVersions(false)));
-        tools.Children.Add(Btn(T("Import mod"),()=>{ if (Installed) Import(); else BrowseVersions(false); }));
-        if (Installed && !browse)
+        tools.Children.Add(Btn(PortTitle(port)+"  ›",()=>BrowseVersions(port)));
+        tools.Children.Add(Btn(T("Import mod"),()=>{ if (portReady) Import(); else BrowseVersions(port); }));
+        if (portReady && !browse)
         {
             tools.Children.Add(Btn(T("Open mods"),()=>{
-                var path=Path.Combine(Runner,"mods"); Directory.CreateDirectory(path); Open(path);
+                var path=Path.Combine(PortFolder(port),"mods"); Directory.CreateDirectory(path); Open(path);
             }));
             tools.Children.Add(Pill(T("Mod profiles"),()=>{profilesOpen=!profilesOpen;Go(page);},profilesOpen));
             tools.Children.Add(Pill(T("No mods"),()=>Change(()=>p.Safe=!p.Safe),p.Safe));
         }
         if (browse) Add(status);
-        if (!browse && profilesOpen && Installed) Profiles(installed);
+        if (!browse && profilesOpen && portReady) Profiles(port,installed);
         Add(grid,empty);
         if (!browse) Add(status);
         Add(tools);
@@ -110,9 +113,9 @@ public partial class MainWindow
                 bool on=mod?.Enabled==true;
                 void Install()
                 {
-                    if (!Installed) { BrowseVersions(false);return; }
-                    if (official) TaskRun("GeroMod6",token=>Task.Run(()=>TryBundle(true),token));
-                    else if (listing?.CanCheckRelease==true) FetchMod(listing);
+                    if (!portReady) { BrowseVersions(port);return; }
+                    if (official) TaskRun("GeroMod6",token=>Task.Run(()=>TryBundle(port,true),token));
+                    else if (listing?.CanCheckRelease==true) FetchMod(listing,port);
                     else if (mod!=null) Import(mod.Id);
                 }
                 var actions=Row();
@@ -135,8 +138,8 @@ public partial class MainWindow
                 {
                     var toggle=Switch(on,name,()=>{
                         Edit();
-                        if (official && !on && !Compatible(Trusted())) throw new IOException("GeroMod6 / 1.0.2.1");
-                        store.Toggle(mod!,Build); Go(page);
+                        if (official && !on && !GeroCompatible(port,Trusted())) throw new IOException("GeroMod6 / 1.0.2.1");
+                        store.Toggle(mod!,mod!.Build ?? Build); Go(page);
                     });
                     toggle.IsEnabled=!busy && !playing && (!official || on || available);
                     toggle.ToolTip=T(on ? "Disable" : "Enable");
@@ -167,7 +170,7 @@ public partial class MainWindow
                 var line=Split(Stack(Txt(version,14,"Mint",true),detail),control);
                 line.MinHeight=85; control.VerticalAlignment=VerticalAlignment.Center;
                 UIElement footer=actions;
-                if (!browse)
+                if (!browse && !official)
                 {
                     var delete=Btn(T("Delete"),()=>{
                         Edit();
@@ -188,7 +191,7 @@ public partial class MainWindow
             }
             if (browse)
             {
-                if (bundle!=null && !local.ContainsKey("GeroMod6")) Item(null,null,true);
+                if (port is "LarpCity" or "Vodka" && bundle!=null && !local.ContainsKey("GeroMod6")) Item(null,null,true);
                 foreach (var m in published.Where(m=>!local.ContainsKey(m.Repo))) Item(null,m,false);
             }
             else foreach (var mod in installed)

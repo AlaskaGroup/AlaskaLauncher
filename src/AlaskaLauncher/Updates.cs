@@ -12,7 +12,6 @@ public partial class MainWindow
     bool checking, downloadingUpdate;
     int updatePercent;
     string? updateReadyPath, updateReadyVersion;
-    bool updateHandoffStarted;
 
     static bool IsPortableInstall => File.Exists(Path.Combine(AppContext.BaseDirectory, "portable.flag"));
 
@@ -57,18 +56,12 @@ public partial class MainWindow
     void OnFirstRender(object? sender, EventArgs e)
     {
         ContentRendered -= OnFirstRender;
+        EnsureOfficialBundle("LarpCity");
+        EnsureOfficialBundle("Vodka");
 #if !VISUAL_CHECK
-        if (p.CheckLauncherUpdates) _ = CheckLauncherLaterAsync();
-#endif
-    }
-
-#if !VISUAL_CHECK
-    async Task CheckLauncherLaterAsync()
-    {
-        await Task.Delay(TimeSpan.FromSeconds(3));
         if (p.CheckLauncherUpdates) CheckLauncher();
-    }
 #endif
+    }
 
     async void CheckLauncher(string? localFile = null)
     {
@@ -121,7 +114,7 @@ public partial class MainWindow
             checking = false;
             RefreshUpdateControls();
         }
-        if (available is { } item && CanInstallLauncherUpdate && p.DownloadLauncherUpdates)
+        if (available is { } item && CanInstallLauncherUpdate)
             BeginDownload(item);
     }
 
@@ -133,6 +126,7 @@ public partial class MainWindow
         updatePercent = 0;
         updateStatus = null;
         RefreshUpdateControls();
+        var ready = false;
         try
         {
             var progress = new Progress<int>(value =>
@@ -143,6 +137,7 @@ public partial class MainWindow
             var path = await LauncherUpdateDownloader.DownloadAsync(item, Root, progress);
             updateReadyPath = path;
             updateReadyVersion = item.Version;
+            ready = true;
             Log("Launcher update " + item.Version + " downloaded and verified.", ConsoleLevel.Info);
         }
         catch (Exception ex)
@@ -155,6 +150,15 @@ public partial class MainWindow
             downloadingUpdate = false;
             RefreshUpdateControls();
         }
+        if (ready) AutoInstallReadyUpdate(item);
+    }
+
+    void AutoInstallReadyUpdate(LauncherUpdate item)
+    {
+        if (!UpdateIsReady(item) || !CanInstallLauncherUpdate || busy || playing) return;
+        try { Idle(); }
+        catch (IOException) { return; }
+        InstallUpdate(item);
     }
 
     void AddUpdateActions(WrapPanel target, LauncherUpdate item)
@@ -204,13 +208,13 @@ public partial class MainWindow
             Edit();
             if (!CanInstallLauncherUpdate) throw new IOException(T("Automatic update is not available for this copy."));
             if (!UpdateIsReady(item)) throw new IOException(T("Update is not downloaded yet."));
-            StartUpdateHelper(item, relaunch: true);
+            StartUpdateHelper(item);
             Close();
         }
         catch (Exception ex) { Error(ex); }
     }
 
-    void StartUpdateHelper(LauncherUpdate item, bool relaunch)
+    void StartUpdateHelper(LauncherUpdate item)
     {
         var helperDirectory = Path.Combine(Root, "updates", item.Number.ToString());
         Directory.CreateDirectory(helperDirectory);
@@ -229,28 +233,9 @@ public partial class MainWindow
             "--version " + Quote(item.Version),
             "--sha256 " + Quote(item.InstallerFile.Sha256),
             "--log " + Quote(log));
-        if (!relaunch) args += " --no-launch";
         var start = new ProcessStartInfo(helper) { UseShellExecute = true, Arguments = args, WorkingDirectory = helperDirectory };
         var helperProcess = Process.Start(start) ?? throw new IOException("Could not start the updater.");
-        updateHandoffStarted = true;
-        Log("Launcher update " + item.Version + " handed to the updater. PID " + helperProcess.Id +
-            (relaunch ? "" : " (install on exit)"), ConsoleLevel.Info);
-    }
-
-    bool TryInstallUpdateOnExit()
-    {
-        if (updateHandoffStarted || !p.InstallLauncherUpdates) return false;
-        if (available is not { } item || !CanInstallLauncherUpdate || !UpdateIsReady(item)) return false;
-        try
-        {
-            StartUpdateHelper(item, relaunch: false);
-            return true;
-        }
-        catch (Exception ex)
-        {
-            Log("Could not start launcher update on exit: " + ex.Message, ConsoleLevel.Warn);
-            return false;
-        }
+        Log("Launcher update " + item.Version + " handed to the updater. PID " + helperProcess.Id, ConsoleLevel.Info);
     }
 
     static string Quote(string value) => "\"" + value.Replace("\"", "\\\"") + "\"";
@@ -286,7 +271,6 @@ public partial class MainWindow
             Edit(); Save();
             if (!Ask(staged + " ?")) return;
             Process.Start(new ProcessStartInfo(staged) { UseShellExecute = false, WorkingDirectory = Path.GetDirectoryName(staged)!, ArgumentList = { "--after", Environment.ProcessId.ToString() } });
-            updateHandoffStarted = true;
             Close();
         }));
     }

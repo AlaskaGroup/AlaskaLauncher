@@ -4,25 +4,62 @@ public partial class MainWindow
 {
     readonly PortwatchClient catalog = new();
     PortwatchCatalog? feed;
-    ModLibrary ModsStore => new(Runner, Idle);
     static string BundleFile => Path.Combine(AppContext.BaseDirectory, "GeroMod6.zip");
+    ModLibrary ModsStoreFor(string port)
+    {
+        var folder = PortFolder(port);
+        var target = port switch
+        {
+            "Vodka" => new PortwatchRunner("vodka", "Vodka", Path.Combine(folder, "vodka.exe"), Path.Combine(folder, "mods")),
+            "Victory" => new PortwatchRunner("victory", "VIctory Bogdy", Path.Combine(folder, "victory-amd.exe"), Path.Combine(folder, "mods")),
+            _ => new PortwatchRunner("larpcity", "LarpCity", Path.Combine(folder, "bin", "larp.exe"), Path.Combine(folder, "mods"))
+        };
+        return new ModLibrary(folder, Idle, target);
+    }
     static Bundle? Trusted() => File.Exists(BundleFile) && File.Exists(BundleFile + ".json") ?
         JsonSerializer.Deserialize<Bundle>(File.ReadAllText(BundleFile + ".json")) : null;
-    bool Compatible(Bundle? b) => Installed && VersionTag != "" && LarpCityBuild.InstalledPlatform(Runner) != null &&
-        b != null && b.Build == Build && b.GameVersion == "1.0.2.1" && GameOk &&
-        FileVersionInfo.GetVersionInfo(GameExe).FileVersion?.Replace(", ", ".") == b.GameVersion;
-    void TryBundle(bool manual)
+    bool GeroCompatible(string port, Bundle? b)
+    {
+        if (b == null || b.GameVersion != "1.0.2.1" || !GameOk ||
+            FileVersionInfo.GetVersionInfo(GameExe).FileVersion?.Replace(", ", ".") != b.GameVersion) return false;
+        return port switch
+        {
+            "LarpCity" => Installed && VersionTag != "" && LarpCityBuild.InstalledPlatform(Runner) != null && b.Build == Build,
+            "Vodka" => ManagedRunners.Installed(Root, "Vodka"),
+            _ => false
+        };
+    }
+    void TryBundle(string port, bool manual)
     {
         var b = Trusted();
-        if (!manual && ModsStore.BundleRemoved) return;
-        if (Compatible(b)) ModsStore.Install(BundleFile, b!.Version, b, Build);
+        var store = ModsStoreFor(port);
+        if (!manual && store.BundleRemoved) return;
+        if (GeroCompatible(port, b)) store.Install(BundleFile, b!.Version, b, b.Build);
         else if (manual) throw new IOException(T("No compatible bundle."));
     }
-    bool PreviewMod(string paths) => Dispatcher.Invoke(() => Ask(T("Install these files?") + "\n" + paths));
-    void Profiles(List<Plugin> mods)
+    void EnsureOfficialBundle(string port)
     {
-        var path = Path.Combine(Runner, ".alaska-mods", "profiles.json");
+        try
+        {
+            var b = Trusted();
+            if (b == null || !GeroCompatible(port, b)) return;
+            var store = ModsStoreFor(port);
+            if (store.BundleRemoved) return;
+            var installed = store.List().FirstOrDefault(m => m.BuiltIn);
+            if (installed != null && installed.Version == b.Version && installed.Build == b.Build) return;
+            store.Install(BundleFile, b.Version, b, b.Build);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
+        {
+            Log("GeroMod6 setup for " + port + " skipped: " + ex.Message, ConsoleLevel.Warn);
+        }
+    }
+    bool PreviewMod(string paths) => Dispatcher.Invoke(() => Ask(T("Install these files?") + "\n" + paths));
+    void Profiles(string port, List<Plugin> mods)
+    {
+        var path = Path.Combine(PortFolder(port), ".alaska-mods", "profiles.json");
         var profiles = File.Exists(path) ? JsonSerializer.Deserialize<Dictionary<string, Dictionary<string, bool>>>(File.ReadAllText(path)) ?? new() : new();
+        var store = ModsStoreFor(port);
         var box = new TextBox { MaxLength = 32, Width = 170 };
         var row = Row(box, Btn(T("Save profile"), () =>
         {
@@ -36,17 +73,18 @@ public partial class MainWindow
         foreach (var pair in profiles) row.Children.Add(Btn(pair.Key, () =>
         {
             Edit();
-            if (pair.Value.GetValueOrDefault("GeroMod6") && !Compatible(Trusted())) throw new IOException("GeroMod6 / 1.0.2.1");
-            ModsStore.Profile(pair.Value, Build); Go(page);
+            if (pair.Value.GetValueOrDefault("GeroMod6") && !GeroCompatible(port, Trusted())) throw new IOException("GeroMod6 / 1.0.2.1");
+            store.Profile(pair.Value, Trusted()?.Build ?? Build); Go(page);
         }));
         Add(Card(Label(T("Mod profiles")), row));
     }
     void Import(string? replace = null)
     {
-        RequireRunner(); Edit();
+        var port = selectedPort;
+        RequirePort(port); Edit();
         if (Pick("Mod|*.zip;*.dll;*.asi;*.luau") is not { } file) return;
         if (!Ask(T("Native mods can run code. Trust this package?") + "\n" + file)) return;
-        TaskRun(Path.GetFileName(file), token => Task.Run(() => ModsStore.Install(file, "Local", replace: replace, preview: PreviewMod), token));
+        TaskRun(Path.GetFileName(file), token => Task.Run(() => ModsStoreFor(port).Install(file, "Local", replace: replace, preview: PreviewMod), token));
     }
     string modFilter = "", modQuery = "", catalogFilter = "", catalogQuery = "";
     bool profilesOpen, fetching, catalogFailed;
@@ -60,8 +98,11 @@ public partial class MainWindow
         finally { fetching = false; if (page is "Mods" or "AddMods" && IsLoaded) modRefresh?.Invoke(); }
     }
 
-    void FetchMod(PortwatchMod m) => TaskRun(m.Name, async token =>
+    void FetchMod(PortwatchMod m, string? port = null)
     {
+        var targetPort = port ?? selectedPort;
+        TaskRun(m.Name, async token =>
+        {
         var assets = await catalog.ReleasesAsync(m, token);
         var a = assets.FirstOrDefault(x => Path.GetExtension(x.Name).ToLowerInvariant() is ".zip" or ".dll" or ".asi" or ".luau");
         if (a == null || Path.GetFileName(a.Name) != a.Name || a.Name.Contains(':')) throw new IOException(T("No supported asset."));
@@ -70,8 +111,9 @@ public partial class MainWindow
         var dest = Path.Combine(Directory.CreateDirectory(Path.Combine(Root, "downloads", Guid.NewGuid().ToString("N"))).FullName, a.Name);
         download.Position = 0;
         await using (var file = File.Create(dest)) await download.CopyToAsync(file, token);
-        await Task.Run(() => ModsStore.Install(dest, a.Tag, replace: m.Repo, preview: PreviewMod), token);
-    });
+            await Task.Run(() => ModsStoreFor(targetPort).Install(dest, a.Tag, replace: m.Repo, preview: PreviewMod), token);
+        });
+    }
 
     readonly SaveBackupStore backups = new(Path.Combine(Root, "backups", "saves"));
     void Backup(bool manual, string port)
@@ -107,8 +149,6 @@ public partial class MainWindow
                 "\n\n" + from + "\n→ " + to + "\n\n" +
                 T("This replaces every save in the target port. A backup of its previous saves is kept. The source saves stay in place.");
             if (!Ask(message, T("Migrate saves"))) return;
-            p.SavesPort = target;
-            Save();
             TaskRun(T("Migrate saves"), token => Task.Run(() =>
                 SaveMigration.Migrate(from, to, backups, PortTitle(source), PortTitle(target), token), token));
         }

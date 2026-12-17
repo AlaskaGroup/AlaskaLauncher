@@ -15,16 +15,13 @@ internal sealed class Preferences
     public string Game { get; set; } = "";
     public string RunnerKey { get; set; } = "";
     public string Port { get; set; } = "LarpCity";
-    public string SettingsPort { get; set; } = "";
-    public string SavesPort { get; set; } = "";
+    public string SelectedPort { get; set; } = "";
     public bool UseVodka { get; set; }
     public string Folder { get; set; } = "";
     public bool Classic { get; set; } = true;
     public int LayoutRevision { get; set; }
     public bool DiscordEnabled { get; set; } = true;
     public bool CheckLauncherUpdates { get; set; } = true;
-    public bool DownloadLauncherUpdates { get; set; } = true;
-    public bool InstallLauncherUpdates { get; set; } = true;
     public bool Maximized { get; set; }
     public bool Compact { get; set; }
     public string Language { get; set; } = "en";
@@ -61,8 +58,7 @@ internal sealed class Preferences
                 p.Schema = 1;
                 if (p.RunnerKey is not ("NVIDIA" or "AMD" or "ARC")) p.RunnerKey = "";
                 if (p.Port is not ("LarpCity" or "Vodka" or "Victory")) p.Port = p.UseVodka ? "Vodka" : "LarpCity";
-                if (p.SettingsPort is not ("LarpCity" or "Vodka" or "Victory")) p.SettingsPort = "";
-                if (p.SavesPort is not ("LarpCity" or "Vodka" or "Victory")) p.SavesPort = "";
+                if (p.SelectedPort is not ("LarpCity" or "Vodka" or "Victory")) p.SelectedPort = "";
                 p.UseVodka = p.Port == "Vodka";
                 p.Classic = true;
                 if (p.LayoutRevision == 0) { p.Compact = false; p.LayoutRevision = 1; }

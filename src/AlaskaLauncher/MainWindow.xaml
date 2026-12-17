@@ -30,6 +30,11 @@
                 </ScrollViewer>
             </DockPanel>
         </Grid>
+        <Border x:Name="PortSwitcher" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,26,20"
+                Padding="10,5,8,5" Background="{StaticResource Panel}" BorderBrush="{StaticResource Edge}"
+                BorderThickness="1" CornerRadius="10" Visibility="Collapsed" Panel.ZIndex="20">
+            <StackPanel x:Name="PortSwitcherContent" Orientation="Horizontal" VerticalAlignment="Center" />
+        </Border>
         <Border x:Name="WindowBar" VerticalAlignment="Top" Height="46" Padding="12,0,12,0">
             <Grid>
                 <Button x:Name="CollapseRail" HorizontalAlignment="Left" VerticalAlignment="Center" WindowChrome.IsHitTestVisibleInChrome="True" Background="Transparent" Padding="9" Click="ToggleSidebar">

@@ -80,8 +80,6 @@ public partial class MainWindow
         Section(T("Launcher updates"),
             Option("rotate","AlaskaLauncher   v"+ReleaseLine.Current,Btn(T("Release notes"),()=>Go("Changelog"))),
             Option("rotate",T("Check on startup"),Switch(p.CheckLauncherUpdates,T("Check on startup"),()=>Change(()=>p.CheckLauncherUpdates=!p.CheckLauncherUpdates))),
-            Option("download",T("Download updates automatically"),Switch(p.DownloadLauncherUpdates,T("Download updates automatically"),()=>Change(()=>p.DownloadLauncherUpdates=!p.DownloadLauncherUpdates))),
-            Option("rotate",T("Install updates automatically on exit"),Switch(p.InstallLauncherUpdates,T("Install updates automatically on exit"),()=>Change(()=>p.InstallLauncherUpdates=!p.InstallLauncherUpdates))),
             updateControls);
         RefreshUpdateControls();
         Updates();
@@ -110,16 +108,17 @@ public partial class MainWindow
     }
     void SavesList()
     {
-        var port = SavesPortChoice;
+        var port = selectedPort;
         var savesPath = PortSavesPath(port);
         var bar=Row(Btn(T("Refresh"),()=>Go(page)),Btn(T("Import"),()=>{if(Pick("ZIP|*.zip") is { } path)Restore(path, port);}));
         var entries=new System.Windows.Controls.Primitives.UniformGrid { Columns=2 };
         entries.SizeChanged+=(_,e)=>entries.Columns=e.NewSize.Width<620 ? 1 : 2;
         var scan = Directory.Exists(savesPath) ? SaveScanner.Scan(savesPath) : null;
-        var targets = InstalledPorts().Where(x => x != port).ToList();
-        if (targets.Count > 0)
+        var sources = InstalledPorts().Where(x => x != port)
+            .Where(x => { var path = PortSavesPath(x); return Directory.Exists(path) && SaveScanner.Scan(path).HasSaves; }).ToList();
+        if (sources.Count > 0 && PortInstalled(port))
         {
-            var migrate = ChoiceButton(T("Migrate…"), targets.Select(x => (x, PortTitle(x))), target => MigrateSaves(port, target));
+            var migrate = ChoiceButton(T("Migrate from…"), sources.Select(x => (x, PortTitle(x))), source => MigrateSaves(source, port));
             migrate.Width=150;
             migrate.Padding=new(12,7,12,7);
             migrate.Margin=new(0,4,0,4);
@@ -128,13 +127,6 @@ public partial class MainWindow
         }
         if (scan?.HasSaves == true)
             bar.Children.Add(Btn(T("Back up"),()=>TaskRun("ZIP",token=>Task.Run(()=>Backup(true, port),token)),true));
-        var ports = Row();
-        foreach (var choice in SavePorts())
-        {
-            var pill = Pill(PortTitle(choice), () => Change(() => p.SavesPort = choice), choice == port);
-            pill.Margin = new(0,3,6,3);
-            ports.Children.Add(pill);
-        }
         var slots = (scan?.Slots ?? []).ToLookup(slot => slot.Container, StringComparer.OrdinalIgnoreCase);
         var names = Enumerable.Range(0,16).Select(i => $"SARC{i:D4}")
             .Union(slots.Select(group => group.Key),StringComparer.OrdinalIgnoreCase);
@@ -155,7 +147,7 @@ public partial class MainWindow
                     BorderThickness=new(1),CornerRadius=new(10),Margin=new(4),Padding=new(12,6,8,6),Child=row });
             }
         }
-        var pane=Card(Split(Row(Heading(PortTitle(port),20),ports),bar),
+        var pane=Card(Split(Heading(PortTitle(port),20),bar),
             Txt(string.Format(T("Local saves and backups for {0}."),PortTitle(port)),13,"Soft"),entries);
         Add(Columns(pane,FolderCard((T("Saves"),savesPath),(T("Backup history"),Path.Combine(Root,"backups","saves"))),2.2,1));
         BackupPage(port);

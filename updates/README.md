@@ -31,11 +31,10 @@ A launcher a `latest` release `latest.json` assetjét tölti le.
 
 5. Ellenőrizd, hogy a fenti `latest.json` cím böngészőből elérhető.
 
-A launcher ezután magától ellenőriz, letölti a Setupot, és ellenőrzi a méretét és SHA-256
-hash-ét. Ha elkészült, az „Újraindítás és frissítés” gombbal azonnal telepíthető és a launcher
-újraindul. Alapértelmezés szerint a letöltött frissítés a launcher következő bezárásakor
-automatikusan települ, újraindítás nélkül; ez a Beállításokban kikapcsolható. A Setup admin
-jogosultságot kér, ezért a Windows UAC ablaka megjelenik.
+A launcher indulásakor magától ellenőriz, letölti a Setupot, és ellenőrzi a méretét és SHA-256
+hash-ét. Ha új verzió van, bezárja magát, telepíti a frissítést, majd elindítja az új launchert.
+A Beállításokban a „Check on startup” kikapcsolható; a kézi ellenőrzés továbbra is elérhető.
+A Setup admin jogosultságot kér, ezért a Windows UAC ablaka megjelenik.
 
 ## Fejlesztéshez
 

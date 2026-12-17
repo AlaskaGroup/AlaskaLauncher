@@ -56,6 +56,7 @@ public partial class MainWindow
             throw new InvalidOperationException("Output console level classification failed");
         p.DiscordEnabled = false;
         p.CheckLauncherUpdates = false;
+        p.SelectedPort = "LarpCity";
         foreach (var port in PortKeys)
         {
             portChecked[port]=DateTime.UtcNow;
@@ -247,9 +248,9 @@ public partial class MainWindow
                                     Descendants<Button>(dialog).Single(b=>b.IsCancel).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                                 },DispatcherPriority.ApplicationIdle);
                                 Descendants<Button>(Body).First(b=>Equals(b.Content,T("Delete"))).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-                                if (ModsStore.List().Count!=6) throw new InvalidOperationException("Cancel failed");
+                                if (ModsStoreFor(selectedPort).List().Count!=6) throw new InvalidOperationException("Cancel failed");
                             }
-                            else if (Buttons("Install")!=6 || Buttons("Delete")!=0) throw new InvalidOperationException("Catalog actions");
+                            else if (Buttons("Install")!=7 || Buttons("Delete")!=0) throw new InvalidOperationException("Catalog actions");
                             var search=Descendants<TextBox>(Body).Single();
                             search.Text=route=="Mods" ? "Photo Mode" : "Clear Skies";
                             if (Buttons(route=="Mods" ? "Delete" : "Install")!=1) throw new InvalidOperationException("Mod search");

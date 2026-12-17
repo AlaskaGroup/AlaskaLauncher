@@ -37,6 +37,7 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         InstallFixture();
+        selectedPort = PortKeys.Contains(p.SelectedPort) ? p.SelectedPort : ActivePort;
 
         // Publish the launcher activity as soon as the process starts, before any navigation.
         Log("Starting AlaskaLauncher " + ReleaseLine.Current, ConsoleLevel.Start);
@@ -49,7 +50,6 @@ public partial class MainWindow : Window
             if (busy || playing) { e.Cancel = true; Notice(T("Finish the operation or game first.")); return; }
             if (WindowState == WindowState.Normal) { p.Width = Width; p.Height = Height; }
             try { Save(); } catch (Exception ex) { Notice(ex.Message); }
-            TryInstallUpdateOnExit();
         };
         Closed += (_, _) => discord.Dispose();
         Loaded += (_, _) => Go("Home");
@@ -171,6 +171,7 @@ public partial class MainWindow : Window
                 case "Changelog": ChangeLogPage(); break;
                 default: AccountPage(); break;
             }
+            UpdatePortSwitcher();
             AnimatePageEntrance();
         }
         catch (Exception ex) { Error(ex); }

@@ -260,6 +260,28 @@ try
     Check(mods.BundleRemoved && !mods.List().Any(m=>m.BuiltIn) && !File.Exists(conflict),"confirmed bundle removal");
     mods.Install(zip,"2",trust,"test");
     Check(!mods.BundleRemoved && Official().Enabled,"manual bundle reinstall");
+    var vodkaFolder = Directory.CreateDirectory(Path.Combine(temp, "vodka-mod-fixture")).FullName;
+    File.WriteAllText(Path.Combine(vodkaFolder, "vodka.exe"), "");
+    var vodkaTarget = new PortwatchRunner("vodka", "Vodka", Path.Combine(vodkaFolder, "vodka.exe"), Path.Combine(vodkaFolder, "mods"));
+    var vodkaMods = new ModLibrary(vodkaFolder, () => { }, vodkaTarget);
+    vodkaMods.Install(file, "1");
+    Check(File.Exists(Path.Combine(vodkaFolder, "mods", "Test.dll")), "per-port mod target installs into the selected runner");
+    var repoRoot = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", ".."));
+    var shippedZip = Path.Combine(repoRoot, "src", "AlaskaLauncher", "GeroMod6.zip");
+    if (!File.Exists(shippedZip)) throw new Exception("shipped GeroMod6 bundle missing");
+    var shipped = System.Text.Json.JsonSerializer.Deserialize<Bundle>(File.ReadAllText(shippedZip + ".json"))!;
+    var shippedFolder = Path.Combine(temp, "gero-port");
+    var shippedMods = new ModLibrary(shippedFolder, () => { });
+    shippedMods.Install(shippedZip, shipped.Version, shipped, shipped.Build);
+    var shippedPlugin = shippedMods.List().Single(x => x.BuiltIn);
+    Check(File.Exists(Path.Combine(shippedFolder, "mods", "GeroMod6.asi")) &&
+          File.Exists(Path.Combine(shippedFolder, "mods", "ViceHook.dll")) &&
+          File.Exists(Path.Combine(shippedFolder, "mods", "GeroMod6Stuff", "banner.png")), "shipped GeroMod6 bundle installs three files");
+    shippedMods.Toggle(shippedPlugin, shipped.Build);
+    Check(!shippedMods.List().Single(x => x.BuiltIn).Enabled && !File.Exists(Path.Combine(shippedFolder, "mods", "GeroMod6.asi")),
+        "shipped GeroMod6 can be disabled");
+    shippedMods.Toggle(shippedMods.List().Single(x => x.BuiltIn), shipped.Build);
+    Check(shippedMods.List().Single(x => x.BuiltIn).Enabled, "shipped GeroMod6 can be enabled");
     var current = Version.Parse(ReleaseLine.Current);
     var next = new Version(current.Major, current.Minor, current.Build + 1);
     var otherLine = new Version(current.Major, current.Minor + 1, 0);

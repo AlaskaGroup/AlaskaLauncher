@@ -2,8 +2,7 @@ namespace AlaskaLauncher;
 
 public partial class MainWindow
 {
-    static readonly string[] SettingsPortOrder = ["LarpCity", "Vodka", "Victory"];
-    static readonly string[] SavePortOrder = ["LarpCity", "Vodka", "Victory"];
+    static readonly string[] PortOrder = ["LarpCity", "Vodka", "Victory"];
 
     bool PortInstalled(string port) => port switch
     {
@@ -12,41 +11,36 @@ public partial class MainWindow
         _ => false
     };
 
-    List<string> InstalledPorts() => SettingsPortOrder.Where(PortInstalled).ToList();
+    List<string> InstalledPorts() => PortOrder.Where(PortInstalled).ToList();
 
     string PortFolder(string port) => port == "LarpCity" ? Runner : ManagedRunners.Folder(Root, port);
     string PortDataDir(string port) => PortPaths.Data(port, PortFolder(port));
     string PortSavesPath(string port) => PortPaths.Saves(PortDataDir(port));
     string PortSettingsPath(string port) => PortPaths.Settings(PortDataDir(port));
 
-    string EditorPort
+    void SelectPort(string port)
     {
-        get
-        {
-            var ports = InstalledPorts();
-            if (ports.Contains(p.SettingsPort)) return p.SettingsPort;
-            if (ports.Contains(ActivePort)) return ActivePort;
-            return ports.FirstOrDefault() ?? (SettingsPortOrder.Contains(p.SettingsPort) ? p.SettingsPort : ActivePort);
-        }
+        if (!PortKeys.Contains(port)) return;
+        selectedPort = port;
+        if (p.SelectedPort != port) { p.SelectedPort = port; Save(); }
+        Go(page);
     }
 
-    string SavesPortChoice
+    void UpdatePortSwitcher()
     {
-        get
-        {
-            if (SavePortOrder.Contains(p.SavesPort) &&
-                (PortInstalled(p.SavesPort) || Directory.Exists(PortSavesPath(p.SavesPort)))) return p.SavesPort;
-            if (PortInstalled(ActivePort) || Directory.Exists(PortSavesPath(ActivePort))) return ActivePort;
-            return InstalledPorts().FirstOrDefault() ?? (SavePortOrder.Contains(p.SavesPort) ? p.SavesPort : "LarpCity");
-        }
-    }
-
-    List<string> SavePorts()
-    {
-        var ports = SavePortOrder.Where(port => PortInstalled(port) || Directory.Exists(PortSavesPath(port))).ToList();
-        var selected = SavesPortChoice;
-        if (!ports.Contains(selected)) ports.Add(selected);
-        return ports;
+        var show = page is "Saves" or "Mods" or "AddMods" or "Game" or "Keys";
+        PortSwitcher.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+        if (!show) return;
+        PortSwitcherContent.Children.Clear();
+        var label = Txt(T("Port"), 12, "Soft");
+        label.VerticalAlignment = VerticalAlignment.Center;
+        label.Margin = new Thickness(0, 0, 6, 0);
+        PortSwitcherContent.Children.Add(label);
+        var picker = ChoiceButton(PortTitle(selectedPort), PortKeys.Select(x => (x, PortTitle(x))), SelectPort, 190);
+        picker.Width = 165;
+        picker.Margin = new Thickness(0);
+        picker.Padding = new Thickness(10, 5, 10, 5);
+        PortSwitcherContent.Children.Add(picker);
     }
 
     string VodkaBindingsFile

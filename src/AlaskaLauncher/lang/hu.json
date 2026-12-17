@@ -559,5 +559,7 @@
   "Update download failed.": "A frissítés letöltése sikertelen.",
   "Automatic update is not available for this copy.": "Ennél a példánynál nem elérhető az automatikus frissítés.",
   "Update is not downloaded yet.": "A frissítés még nincs letöltve.",
-  "Install updates automatically on exit": "Frissítések automatikus telepítése kilépéskor"
+  "Install updates automatically on exit": "Frissítések automatikus telepítése kilépéskor",
+  "Port": "Port",
+  "Migrate from…": "Átmigrálás innen…"
 }
