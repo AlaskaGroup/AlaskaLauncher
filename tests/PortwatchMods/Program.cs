@@ -52,6 +52,7 @@ Check(!catalog.Mods[1].CanCheckRelease, "Launcher offered as a mod.");
 Check((mod with { Name = "Kerosene" }).BuiltIn == null, "A display name selected a built-in command.");
 Check((mod with { Repo = "Sumo1433/SumoNoir-Achievements" }).BuiltIn == "SumoNoir Achievements", "Achievements should use its own installer.");
 Check((mod with { Repo = "kunaiss/GTA-6-Custom-Radio-Station" }).BuiltIn == "Custom Radio", "Radio should use its own installer.");
+Check((mod with { Repo = "joeplenty/menyoo-dx12" }).CanCheckRelease, "Menyoo release is available to the launcher's installer.");
 Check(!(mod with { Host = "gitlab.com" }).CanCheckRelease, "Unrecognized forge treated as GitHub.");
 Check(PortwatchCatalog.Parse(file, default) is { SnapshotOnly: true, Mods.Count: 2 }, "Snapshot fallback.");
 Check(PortwatchCatalog.Parse(default, live).Mods.Count == 4, "Live-only feed.");
