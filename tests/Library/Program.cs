@@ -282,6 +282,26 @@ try
         "shipped GeroMod6 can be disabled");
     shippedMods.Toggle(shippedMods.List().Single(x => x.BuiltIn), shipped.Build);
     Check(shippedMods.List().Single(x => x.BuiltIn).Enabled, "shipped GeroMod6 can be enabled");
+    var registered = Directory.CreateDirectory(Path.Combine(temp, "registered-mod")).FullName;
+    Directory.CreateDirectory(Path.Combine(registered, "mods", "extra"));
+    File.WriteAllText(Path.Combine(registered, "mods", "first.txt"), "one");
+    File.WriteAllText(Path.Combine(registered, "mods", "extra", "second.txt"), "two");
+    var registeredMods = new ModLibrary(registered, () => { });
+    registeredMods.Register("repo/test-mod", "v1", new[] { "first.txt", "extra/second.txt" });
+    Check(registeredMods.List().Single().Files.Count == 2, "register existing mod files");
+    File.WriteAllText(Path.Combine(registered, "mods", "first.txt"), "one-updated");
+    registeredMods.Relink(registeredMods.List().Single(), "v2", new[] { "first.txt", "extra/second.txt" });
+    Check(registeredMods.List().Single() is { Version: "v2", Enabled: true }, "relink updated mod hashes");
+    registeredMods.Toggle(registeredMods.List().Single(), "");
+    Check(!registeredMods.List().Single().Enabled, "toggle registered mod");
+    registeredMods.Toggle(registeredMods.List().Single(), "");
+    Check(File.Exists(Path.Combine(registered, "mods", "first.txt")), "re-enable registered mod");
+    var menyooShape = Path.Combine(temp, "menyoo-shape.zip");
+    using (var z = ZipFile.Open(menyooShape, ZipArchiveMode.Create))
+        foreach (var name in new[] { "Menyoo-Pkg/scripts/install.ps1", "Menyoo-Pkg/bins/both/MenyooDX12.dll", "Menyoo-Pkg/Install-Menyoo.cmd" })
+            z.CreateEntry(name);
+    Check(MenyooInstaller.IsArchive(menyooShape), "recognize Menyoo release");
+    Check(!MenyooInstaller.IsArchive(zip), "ignore ordinary mod package");
     var current = Version.Parse(ReleaseLine.Current);
     var next = new Version(current.Major, current.Minor, current.Build + 1);
     var otherLine = new Version(current.Major, current.Minor + 1, 0);

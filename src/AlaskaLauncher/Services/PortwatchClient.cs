@@ -20,7 +20,10 @@ internal sealed class PortwatchClient
 {
     private const int MaxBytes = 128 * 1024 * 1024;
     // The outer handler answers a release check from GitHub's release pages when the API's request limit is used up.
-    private static readonly HttpClient Shared = new(new GitHubRateLimitHandler(new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false }));
+    private static readonly HttpClient Shared = new(new GitHubRateLimitHandler(new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false }))
+    {
+        Timeout = Timeout.InfiniteTimeSpan
+    };
     private readonly HttpClient _http;
     internal PortwatchClient(HttpClient? http = null) => _http = http ?? Shared;
 
@@ -102,7 +105,7 @@ internal sealed class PortwatchClient
             throw new InvalidDataException("Invalid release file.");
         var url = new Uri($"https://github.com/{asset.Repo}/releases/download/{Uri.EscapeDataString(asset.Tag)}/{Uri.EscapeDataString(asset.Name)}");
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
-        timeout.CancelAfter(TimeSpan.FromMinutes(3));
+        timeout.CancelAfter(TimeSpan.FromMinutes(15));
         using var response = await AssetResponseAsync(url, timeout.Token).ConfigureAwait(false);
         response.EnsureSuccessStatusCode();
         if (response.Content.Headers.ContentLength is long length && length != asset.Size)

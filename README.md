@@ -84,9 +84,11 @@ Changes are saved to the selected port's runner files. Some LarpCity settings ha
 
 ## Mods and changelog
 
-The Mods page shows the installed mods of the selected port. Search by name, filter by enabled state, open the Portwatch catalog for new mods or import a local mod. Direct installation depends on a supported release asset.
+The Mods page shows the installed mods of the selected port. Search by name, filter by enabled state, open the Portwatch catalog for new mods or import a local mod. Installed catalog entries are marked **Installed** in Add mods and open the Mods page for switching on or off or removal.
 
-**GeroMod6** is bundled with the launcher. It appears in Mods on Vodka and on supported LarpCity builds, where it can be switched on or off but cannot be deleted. Delete for other mods opens a confirmation with the registered files; the launcher moves unchanged files into the runner's `.alaska-mods/history` folder, and modified files block removal.
+**Menyoo DX12** is installed without a manual custom setup: the downloaded release is unpacked by the official Menyoo installer in its non-interactive mods mode, with both the trainer and Co-Op included. The files stay in the selected runner's `mods` folder and can be switched on or off or removed from Mods like any other installed mod.
+
+**GeroMod6** is bundled with the launcher. It appears in Mods on LarpCity and Vodka, where it can be switched on or off but cannot be deleted. Delete for other mods opens a confirmation with the registered files; the launcher moves unchanged files into the runner's `.alaska-mods/history` folder, and modified files block removal.
 
 The Changelog page lists releases from newest to oldest. Select a version to scroll to it, or scroll through the notes.
 

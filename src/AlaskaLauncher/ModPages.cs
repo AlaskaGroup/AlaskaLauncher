@@ -126,11 +126,22 @@ public partial class MainWindow
                 FrameworkElement control;
                 if (browse)
                 {
-                    var install=Btn(T("Install"),Install,true);
-                    install.IsEnabled=!busy && !playing && (official ? available : listing?.CanCheckRelease==true);
-                    if (!install.IsEnabled) install.ToolTip=T(official ? "No verified compatible GeroMod6 bundle available." : "No supported asset.");
-                    ToolTipService.SetShowOnDisabled(install,true);
-                    control=install;
+                    if (mod != null)
+                    {
+                        var installed=Btn(T("Installed"),()=>Go("Mods"));
+                        installed.IsEnabled=!busy && !playing;
+                        installed.Foreground=B("Mint");
+                        installed.ToolTip=T("Mods");
+                        control=installed;
+                    }
+                    else
+                    {
+                        var install=Btn(T("Install"),Install,true);
+                        install.IsEnabled=!busy && !playing && (official ? available : listing?.CanCheckRelease==true);
+                        if (!install.IsEnabled) install.ToolTip=T(official ? "No verified compatible GeroMod6 bundle available." : "No supported asset.");
+                        ToolTipService.SetShowOnDisabled(install,true);
+                        control=install;
+                    }
                 }
                 else
                 {
@@ -189,8 +200,10 @@ public partial class MainWindow
             }
             if (browse)
             {
-                if (port is "LarpCity" or "Vodka" && bundle!=null && !local.ContainsKey("GeroMod6")) Item(null,null,true);
-                foreach (var m in published.Where(m=>!local.ContainsKey(m.Repo))) Item(null,m,false);
+                if (port is "LarpCity" or "Vodka" && bundle!=null) Item(local.GetValueOrDefault("GeroMod6"),null,true);
+                foreach (var m in published) Item(local.GetValueOrDefault(m.Repo),m,false);
+                foreach (var mod in installed.Where(m=>!m.BuiltIn && !published.Any(p=>p.Repo.Equals(m.Id,StringComparison.OrdinalIgnoreCase))))
+                    Item(mod,null,false);
             }
             else foreach (var mod in installed)
                 Item(mod,published.FirstOrDefault(m=>m.Repo.Equals(mod.Id,StringComparison.OrdinalIgnoreCase)),mod.BuiltIn);

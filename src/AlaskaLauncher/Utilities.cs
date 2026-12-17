@@ -24,7 +24,7 @@ public partial class MainWindow
             FileVersionInfo.GetVersionInfo(GameExe).FileVersion?.Replace(", ", ".") != b.GameVersion) return false;
         return port switch
         {
-            "LarpCity" => Installed && VersionTag != "" && LarpCityBuild.InstalledPlatform(Runner) != null && b.Build == Build,
+            "LarpCity" => Installed,
             "Vodka" => ManagedRunners.Installed(Root, "Vodka"),
             _ => false
         };

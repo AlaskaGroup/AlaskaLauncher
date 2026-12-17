@@ -25,6 +25,48 @@ internal sealed class ModLibrary(string runner, Action idle, PortwatchRunner? ta
     string Index => Path.Combine(Root, "registry.json");
     public List<Plugin> List() => File.Exists(Index) ? JsonSerializer.Deserialize<List<Plugin>>(File.ReadAllText(Index))
         ?? throw new InvalidDataException("Invalid mod index.") : [];
+    Dictionary<string,string> MapFiles(IEnumerable<string> files, IEnumerable<Plugin> all, string? owner)
+    {
+        var map = new Dictionary<string, string>(Ignore);
+        foreach (var raw in files)
+        {
+            var name = raw.Replace('\\', '/');
+            if (name.StartsWith("bin/scripts/", StringComparison.OrdinalIgnoreCase) ||
+                name.StartsWith("bin/plugins/", StringComparison.OrdinalIgnoreCase)) throw new InvalidDataException("Unsafe path.");
+            if (map.ContainsKey(name)) continue;
+            var path = Target(name, true);
+            if (!File.Exists(path)) throw new FileNotFoundException("Mod file is missing.", name);
+            if (all.Any(p => !Ignore.Equals(p.Id, owner) && p.Files.Keys.Any(file => Ignore.Equals(file, name))))
+                throw new IOException("Another mod owns " + name);
+            map.Add(name, Hash(path));
+        }
+        return map;
+    }
+    public void Register(string id, string version, IEnumerable<string> files)
+    {
+        idle();
+        RunnerPackage.RequireRealFolder(Root);
+        Directory.CreateDirectory(Root);
+        var all = List();
+        if (all.Any(p => Ignore.Equals(p.Id, id))) throw new IOException("Mod already registered.");
+        var map = MapFiles(files, all, null);
+        if (map.Count == 0) throw new InvalidDataException("No mod files.");
+        all.Add(new Plugin(id, version, true, map, DateTime.UtcNow));
+        Preferences.Write(Index, all);
+    }
+    public void Relink(Plugin existing, string version, IEnumerable<string> files)
+    {
+        idle();
+        RunnerPackage.RequireRealFolder(Root);
+        if (!existing.Enabled) throw new IOException("Disabled mod cannot be relinked.");
+        var all = List();
+        var at = all.FindIndex(p => Ignore.Equals(p.Id, existing.Id) && p.Updated == existing.Updated && p.Enabled == existing.Enabled);
+        if (at < 0) throw new IOException("Mod changed. Refresh first.");
+        var map = MapFiles(files, all, existing.Id);
+        if (map.Count == 0) throw new InvalidDataException("No mod files.");
+        all[at] = existing with { Version = version, Files = map, Updated = DateTime.UtcNow };
+        Preferences.Write(Index, all);
+    }
     string Target(string name, bool active)
     {
         var normalized = name.Replace('\\', '/');
@@ -91,6 +133,11 @@ internal sealed class ModLibrary(string runner, Action idle, PortwatchRunner? ta
     {
         idle();
         RunnerPackage.RequireRealFolder(Root);
+        if (trusted == null && MenyooInstaller.IsArchive(package))
+        {
+            MenyooInstaller.Install(runner, this, package, version);
+            return;
+        }
         var stage = Directory.CreateDirectory(Path.Combine(Root, Guid.NewGuid().ToString("N"))).FullName;
         var id = trusted != null ? "GeroMod6" : replace ?? Path.GetFileNameWithoutExtension(package);
         if (trusted == null && Ignore.Equals(id, "GeroMod6")) throw new IOException("Protected mod.");
