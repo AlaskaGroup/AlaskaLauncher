@@ -82,12 +82,42 @@ public partial class MainWindow
                 RunnerPackage.RequireRealFolder(folder);
                 if (!ManagedRunners.Installed(Root,"Vodka")) throw new IOException(T("Not installed"));
                 ManagedRunners.Sync(folder,p.Game);
-                start = new ProcessStartInfo(Path.Combine(folder,"vodka.exe")) {
+                var mods = ModsStoreFor("Vodka");
+                var installedMods = mods.List();
+                if (!p.Safe) mods.CheckEnabledFiles(installedMods);
+                var coop = !p.Safe && installedMods.Any(m => m.Id.Equals(CoopInstaller.Id, StringComparison.OrdinalIgnoreCase) && m.Enabled);
+                var coopExe = Path.Combine(folder,"vodka-coop.exe");
+                if (coop && !File.Exists(coopExe)) throw new IOException(T("4PlayersCoop is missing. Reinstall it from Mods."));
+                start = new ProcessStartInfo(coop ? coopExe : Path.Combine(folder,"vodka.exe")) {
                     UseShellExecute=false, CreateNoWindow=true, WorkingDirectory=folder,
                     RedirectStandardOutput=true, RedirectStandardError=true,
                     StandardOutputEncoding=System.Text.Encoding.UTF8, StandardErrorEncoding=System.Text.Encoding.UTF8,
                     ArgumentList={"run",GameExe,"--execute","--console","series-s"}
                 };
+                if (coop)
+                {
+                    start.ArgumentList.Add("--");
+                    start.ArgumentList.Add("-skipToIIS");
+                    var dataDir = PortPaths.Data("Vodka",folder);
+                    var local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+                    var cacheDir = Directory.Exists(Path.Combine(folder,"cache")) ? Path.Combine(folder,"cache") : Path.Combine(local,"larp","cache");
+                    Directory.CreateDirectory(dataDir);
+                    Directory.CreateDirectory(cacheDir);
+                    Directory.CreateDirectory(Path.Combine(folder,"runtime","logs"));
+                    start.Environment["LARP_GAME_DIR"]=p.Game;
+                    start.Environment["LARP_DATA_DIR"]=dataDir;
+                    start.Environment["LARP_CACHE_DIR"]=cacheDir;
+                    if (File.Exists(VodkaBindingsFile)) start.Environment["LARP_MNK_BINDINGS"]=VodkaBindingsFile;
+                    if (Directory.Exists(Path.Combine(folder,"shader-replace"))) start.Environment["LARP_SHADER_REPLACE"]=Path.Combine(folder,"shader-replace");
+                    start.Environment["LARP_NO_MODS"]="1";
+                    start.Environment["LARP_DUALSENSE"]="auto";
+                    start.Environment["LARP_DS_TRIGGERS"]="0";
+                    start.Environment["LARP_DS_HAPTICS"]="0";
+                    start.Environment["LARP_LOG"]="info";
+                    start.Environment["NO_COLOR"]="1";
+                    start.Environment["VICTORY_SCRIPTHOOK"]="1";
+                    start.Environment["VICTORY_SCRIPTHOOK_DIR"]=Path.Combine(folder,"runtime");
+                }
                 foreach (var (name, path) in new (string Name, string Path)[] {
                     ("LARP_DLSS_PATH", Path.Combine(folder,"dlss")),
                     ("LARP_STREAMLINE_DIR", Path.Combine(folder,"streamline")),

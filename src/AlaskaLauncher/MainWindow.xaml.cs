@@ -133,7 +133,8 @@ public partial class MainWindow : Window
     void Change(Action change) { change(); Save(); Go(page); }
     void Idle()
     {
-        if (Process.GetProcessesByName("vodka").Length > 0) throw new IOException(T("Close Vodka first."));
+        if (Process.GetProcessesByName("vodka").Length > 0 || Process.GetProcessesByName("vodka-coop").Length > 0 ||
+            Process.GetProcessesByName("vodka-launcher").Length > 0) throw new IOException(T("Close Vodka first."));
         if (Process.GetProcessesByName("victory-amd").Length > 0) throw new IOException(T("Close VIctory Bogdy first."));
         if (playing || Process.GetProcessesByName("larp").Length > 0) throw new IOException(T("Close LarpCity first."));
     }

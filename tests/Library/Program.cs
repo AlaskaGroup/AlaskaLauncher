@@ -296,6 +296,26 @@ try
     Check(!registeredMods.List().Single().Enabled, "toggle registered mod");
     registeredMods.Toggle(registeredMods.List().Single(), "");
     Check(File.Exists(Path.Combine(registered, "mods", "first.txt")), "re-enable registered mod");
+    var coopRunner = Directory.CreateDirectory(Path.Combine(temp, "coop-runner")).FullName;
+    File.WriteAllText(Path.Combine(coopRunner, "vodka.exe"), "");
+    var coopStore = new ModLibrary(coopRunner, () => { },
+        new PortwatchRunner("vodka", "Vodka", Path.Combine(coopRunner, "vodka.exe"), Path.Combine(coopRunner, "mods")));
+    var coopZip = Path.Combine(temp, "coop-shape.zip");
+    using (var z = ZipFile.Open(coopZip, ZipArchiveMode.Create))
+        foreach (var name in CoopInstaller.Files) z.CreateEntry(name);
+    Check(CoopInstaller.IsArchive(coopZip), "recognize 4PlayersCoop release");
+    coopStore.Install(coopZip, "v2.0.0");
+    Check(coopStore.List().Single() is { Id: "vyksav/4PlayersCoop", Enabled: true } coop &&
+          coop.RootFiles?.Count == CoopInstaller.Files.Length && coop.Files.Count == 0, "install co-op host files beside Vodka");
+    coopStore.CheckEnabledFiles(coopStore.List());
+    coopStore.Toggle(coopStore.List().Single(), "");
+    Check(!File.Exists(Path.Combine(coopRunner, "vodka-coop.exe")) &&
+          File.Exists(Path.Combine(coopRunner, ".alaska-mods", "disabled-root", "vodka-coop.exe")), "toggle co-op host root files");
+    coopStore.Toggle(coopStore.List().Single(), "");
+    Check(File.Exists(Path.Combine(coopRunner, "vodka-coop.exe")), "re-enable co-op host");
+    coopStore.Remove(coopStore.List().Single());
+    Check(!File.Exists(Path.Combine(coopRunner, "vodka-coop.exe")) && File.Exists(Path.Combine(coopRunner, "vodka.exe")),
+        "remove co-op host without touching Vodka");
     var menyooShape = Path.Combine(temp, "menyoo-shape.zip");
     using (var z = ZipFile.Open(menyooShape, ZipArchiveMode.Create))
         foreach (var name in new[] { "Menyoo-Pkg/scripts/install.ps1", "Menyoo-Pkg/bins/both/MenyooDX12.dll", "Menyoo-Pkg/Install-Menyoo.cmd" })

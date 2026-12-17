@@ -561,5 +561,6 @@
   "Update is not downloaded yet.": "Das Update wurde noch nicht heruntergeladen.",
   "Install updates automatically on exit": "Updates beim Beenden automatisch installieren",
   "Port": "Port",
-  "Migrate from…": "Migrieren von…"
+  "Migrate from…": "Migrieren von…",
+  "4PlayersCoop is missing. Reinstall it from Mods.": "4PlayersCoop fehlt. Installiere es im Bereich Mods erneut."
 }

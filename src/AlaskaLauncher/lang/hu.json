@@ -561,5 +561,6 @@
   "Update is not downloaded yet.": "A frissítés még nincs letöltve.",
   "Install updates automatically on exit": "Frissítések automatikus telepítése kilépéskor",
   "Port": "Port",
-  "Migrate from…": "Átmigrálás innen…"
+  "Migrate from…": "Átmigrálás innen…",
+  "4PlayersCoop is missing. Reinstall it from Mods.": "A 4PlayersCoop hiányzik. Telepítsd újra a Mods oldalon."
 }

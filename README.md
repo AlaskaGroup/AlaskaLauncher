@@ -88,6 +88,8 @@ The Mods page shows the installed mods of the selected port. Search by name, fil
 
 **Menyoo DX12** is installed without a manual custom setup: the downloaded release is unpacked by the official Menyoo installer in its non-interactive mods mode, with both the trainer and Co-Op included. The files stay in the selected runner's `mods` folder and can be switched on or off or removed from Mods like any other installed mod.
 
+**4PlayersCoop** is installed automatically for Vodka as well: its host files are placed beside `vodka.exe`. While it is enabled, **Play** starts the co-op host (`vodka-coop.exe`) with the co-op environment; switching it off in Mods launches the normal Vodka runner again. Release v2.0.0 targets VODKA v0.7.3 and GTA VI 1.0.2.1.
+
 **GeroMod6** is bundled with the launcher. It appears in Mods on LarpCity and Vodka, where it can be switched on or off but cannot be deleted. Delete for other mods opens a confirmation with the registered files; the launcher moves unchanged files into the runner's `.alaska-mods/history` folder, and modified files block removal.
 
 The Changelog page lists releases from newest to oldest. Select a version to scroll to it, or scroll through the notes.

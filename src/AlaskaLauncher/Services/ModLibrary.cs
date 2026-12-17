@@ -5,7 +5,8 @@ using System.Text.Json;
 
 namespace AlaskaLauncher.Services;
 
-internal record Plugin(string Id, string Version, bool Enabled, Dictionary<string, string> Files, DateTime Updated, string? Build = null)
+internal record Plugin(string Id, string Version, bool Enabled, Dictionary<string, string> Files, DateTime Updated, string? Build = null,
+    Dictionary<string, string>? RootFiles = null)
 {
     public bool BuiltIn => Id.Equals("GeroMod6", StringComparison.OrdinalIgnoreCase);
 }
@@ -42,7 +43,22 @@ internal sealed class ModLibrary(string runner, Action idle, PortwatchRunner? ta
         }
         return map;
     }
-    public void Register(string id, string version, IEnumerable<string> files)
+    Dictionary<string,string> MapRootFiles(IEnumerable<string> files, IEnumerable<Plugin> all, string? owner)
+    {
+        var map = new Dictionary<string, string>(Ignore);
+        foreach (var raw in files)
+        {
+            var name = ValidateName(raw);
+            if (map.ContainsKey(name)) continue;
+            var path = RootTarget(name, true);
+            if (!File.Exists(path)) throw new FileNotFoundException("Mod file is missing.", name);
+            if (all.Any(p => !Ignore.Equals(p.Id, owner) && p.RootFiles?.Keys.Any(file => Ignore.Equals(file, name)) == true))
+                throw new IOException("Another mod owns " + name);
+            map.Add(name, Hash(path));
+        }
+        return map;
+    }
+    public void Register(string id, string version, IEnumerable<string> files, IEnumerable<string>? rootFiles = null)
     {
         idle();
         RunnerPackage.RequireRealFolder(Root);
@@ -50,11 +66,12 @@ internal sealed class ModLibrary(string runner, Action idle, PortwatchRunner? ta
         var all = List();
         if (all.Any(p => Ignore.Equals(p.Id, id))) throw new IOException("Mod already registered.");
         var map = MapFiles(files, all, null);
-        if (map.Count == 0) throw new InvalidDataException("No mod files.");
-        all.Add(new Plugin(id, version, true, map, DateTime.UtcNow));
+        var root = MapRootFiles(rootFiles ?? [], all, null);
+        if (map.Count + root.Count == 0) throw new InvalidDataException("No mod files.");
+        all.Add(new Plugin(id, version, true, map, DateTime.UtcNow, RootFiles: root.Count == 0 ? null : root));
         Preferences.Write(Index, all);
     }
-    public void Relink(Plugin existing, string version, IEnumerable<string> files)
+    public void Relink(Plugin existing, string version, IEnumerable<string> files, IEnumerable<string>? rootFiles = null)
     {
         idle();
         RunnerPackage.RequireRealFolder(Root);
@@ -63,15 +80,28 @@ internal sealed class ModLibrary(string runner, Action idle, PortwatchRunner? ta
         var at = all.FindIndex(p => Ignore.Equals(p.Id, existing.Id) && p.Updated == existing.Updated && p.Enabled == existing.Enabled);
         if (at < 0) throw new IOException("Mod changed. Refresh first.");
         var map = MapFiles(files, all, existing.Id);
-        if (map.Count == 0) throw new InvalidDataException("No mod files.");
-        all[at] = existing with { Version = version, Files = map, Updated = DateTime.UtcNow };
+        var root = rootFiles == null ? existing.RootFiles : MapRootFiles(rootFiles, all, existing.Id);
+        if (map.Count + (root?.Count ?? 0) == 0) throw new InvalidDataException("No mod files.");
+        all[at] = existing with { Version = version, Files = map, RootFiles = root, Updated = DateTime.UtcNow };
         Preferences.Write(Index, all);
     }
-    string Target(string name, bool active)
+    static string ValidateName(string name)
     {
         var normalized = name.Replace('\\', '/');
         if (normalized.Split('/').Any(s => s is "" or "." or ".." || s.Contains(':') || s.EndsWith(' ') || s.EndsWith('.')))
             throw new InvalidDataException("Unsafe path.");
+        return normalized;
+    }
+    string RootTarget(string name, bool active)
+    {
+        var path = Path.Combine(active ? runner : Path.Combine(Root, "disabled-root"), ValidateName(name));
+        RunnerPackage.RequireRealFolder(Path.GetDirectoryName(path)!);
+        if (new FileInfo(path).LinkTarget != null) throw new IOException("Linked plugin.");
+        return path;
+    }
+    string Target(string name, bool active)
+    {
+        var normalized = ValidateName(name);
         var external = normalized.StartsWith("bin/scripts/") || normalized.StartsWith("bin/plugins/");
         var path = Path.Combine(active ? (external ? runner : Path.Combine(runner, "mods")) : Path.Combine(Root, "disabled"), normalized);
         RunnerPackage.RequireRealFolder(Path.GetDirectoryName(path)!);
@@ -89,6 +119,10 @@ internal sealed class ModLibrary(string runner, Action idle, PortwatchRunner? ta
         foreach (var mod in mods.Where(m => m.Enabled))
             foreach (var file in mod.Files.Keys)
                 if (!File.Exists(Target(file, true)))
+                    throw new MissingModFileException(mod.Id, file);
+        foreach (var mod in mods.Where(m => m.Enabled))
+            foreach (var file in mod.RootFiles?.Keys ?? Enumerable.Empty<string>())
+                if (!File.Exists(RootTarget(file, true)))
                     throw new MissingModFileException(mod.Id, file);
     }
 
@@ -133,6 +167,12 @@ internal sealed class ModLibrary(string runner, Action idle, PortwatchRunner? ta
     {
         idle();
         RunnerPackage.RequireRealFolder(Root);
+        if (trusted == null && CoopInstaller.IsArchive(package))
+        {
+            if (target?.Build != "vodka") throw new IOException("4PlayersCoop v2.0.0 requires VODKA v0.7.3.");
+            CoopInstaller.Install(runner, this, package, version);
+            return;
+        }
         if (trusted == null && MenyooInstaller.IsArchive(package))
         {
             MenyooInstaller.Install(runner, this, package, version);
@@ -234,12 +274,30 @@ internal sealed class ModLibrary(string runner, Action idle, PortwatchRunner? ta
                     if (Hash(path) != hash) throw new IOException("Modified file. Back it up and move it first: " + path);
                     Move(path, Path.Combine(previous, name));
                 }
+            if (old != null)
+                foreach (var (name, hash) in old.RootFiles ?? [])
+                {
+                    var path = RootTarget(name, old.Enabled);
+                    if (!File.Exists(path))
+                    {
+                        if (stage != null || next == null) continue;
+                        throw new MissingModFileException(old.Id, name);
+                    }
+                    if (Hash(path) != hash) throw new IOException("Modified file. Back it up and move it first: " + path);
+                    Move(path, Path.Combine(previous, "root", name));
+                }
             if (next != null)
             {
                 foreach (var name in next.Files.Keys)
                 {
                     if (all.Any(x => x.Files.Keys.Contains(name, Ignore))) throw new IOException("Another mod owns " + name);
                     Move(Path.Combine(stage ?? previous, name), Target(name, Active(next, name)));
+                }
+                foreach (var name in next.RootFiles?.Keys ?? Enumerable.Empty<string>())
+                {
+                    if (all.Any(x => x.RootFiles?.Keys.Any(file => Ignore.Equals(file, name)) == true))
+                        throw new IOException("Another mod owns " + name);
+                    Move(Path.Combine(stage ?? previous, "root", name), RootTarget(name, next.Enabled));
                 }
                 all.Add(next);
             }
