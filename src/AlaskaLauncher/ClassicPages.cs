@@ -83,7 +83,10 @@ public partial class MainWindow
             updateControls);
         RefreshUpdateControls();
         Updates();
-        Section(T("Launch options"),Option("screwdriver-wrench",T("Hardware"),Btn(T("Tools"),()=>Go("Tools")),Hardware()));
+        Section(T("Launch options"),
+            Option("gamepad",T("Skip game intro"),Switch(p.SkipGameIntro,T("Skip game intro"),()=>Change(()=>p.SkipGameIntro=!p.SkipGameIntro)), "LarpCity · Vodka"),
+            Option("clock",T("Skip launcher splash screens"),Switch(p.SkipSplash,T("Skip launcher splash screens"),()=>Change(()=>p.SkipSplash=!p.SkipSplash))),
+            Option("screwdriver-wrench",T("Hardware"),Btn(T("Tools"),()=>Go("Tools")),Hardware()));
         LaunchEditor();
 
         Add(Logo(260));

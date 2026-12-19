@@ -23,7 +23,7 @@
   <ItemGroup><EmbeddedResource Include="runtimes.json" LogicalName="Data/runtimes.json" /></ItemGroup>
   <ItemGroup>
     <PackageReference Include="Markdig" Version="1.6.0" />
-    <Content Include="lang/*.json;OFL.txt;FontAwesome-LICENSE.txt;Markdig-LICENSE.txt;GeroMod6.zip;GeroMod6.zip.json" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="lang/*.json;GameIcon.png;OFL.txt;FontAwesome-LICENSE.txt;Markdig-LICENSE.txt;GeroMod6.zip;GeroMod6.zip.json;GeroMod6-VehicleForge-Local.zip" CopyToOutputDirectory="PreserveNewest" />
     <EmbeddedResource Include="lang/*.json" LogicalName="lang/%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>

@@ -16,12 +16,19 @@ public partial class MainWindow
         };
         return new ModLibrary(folder, Idle, target);
     }
-    static Bundle? Trusted() => File.Exists(BundleFile) && File.Exists(BundleFile + ".json") ?
-        JsonSerializer.Deserialize<Bundle>(File.ReadAllText(BundleFile + ".json")) : null;
+    static Bundle? Trusted(string port)
+    {
+        try
+        {
+            return File.Exists(BundleFile) && File.Exists(BundleFile + ".json") ?
+                JsonSerializer.Deserialize<Bundle>(File.ReadAllText(BundleFile + ".json"))?.ForPort(port) : null;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException) { return null; }
+    }
     bool GeroCompatible(string port, Bundle? b)
     {
-        if (b == null || b.GameVersion != "1.0.2.1" || !GameOk ||
-            FileVersionInfo.GetVersionInfo(GameExe).FileVersion?.Replace(", ", ".") != b.GameVersion) return false;
+        if (b == null || b.GameVersion != "1.0.2.1" || !GameOk) return false;
+        if (GameFinder.GameVersion(GameExe) != b.GameVersion) return false;
         return port switch
         {
             "LarpCity" => Installed,
@@ -29,29 +36,30 @@ public partial class MainWindow
             _ => false
         };
     }
-    void TryBundle(string port, bool manual)
+    void InstallBundle(string port)
     {
-        var b = Trusted();
+        var b = Trusted(port);
         var store = ModsStoreFor(port);
-        if (!manual && store.BundleRemoved) return;
-        if (GeroCompatible(port, b)) store.Install(BundleFile, b!.Version, b, b.Build);
-        else if (manual) throw new IOException(T("No compatible bundle."));
+        if (GeroCompatible(port, b)) store.Install(BundleFile, b!.Version, b, b.Build,
+            preview: paths => Dispatcher.Invoke(() => Ask(T("Install the bundled GeroMod6? Replaced files are backed up in .alaska-mods/history.") + "\n\n" + paths)));
+        else throw new IOException(T("No compatible bundle."));
     }
-    void EnsureOfficialBundle(string port)
+    string? EnsureOfficialBundle(string port, string? inactiveFolder = null)
     {
         try
         {
-            var b = Trusted();
-            if (b == null || !GeroCompatible(port, b)) return;
-            var store = ModsStoreFor(port);
-            if (store.BundleRemoved) return;
-            var installed = store.List().FirstOrDefault(m => m.BuiltIn);
-            if (installed != null && installed.Version == b.Version && installed.Build == b.Build) return;
-            store.Install(BundleFile, b.Version, b, b.Build);
+            var b = Trusted(port);
+            if (b == null || !PortInstalled(port)) return null;
+            var store = inactiveFolder == null ? ModsStoreFor(port) : new ModLibrary(inactiveFolder, Idle);
+            // Inactive runners only receive updates to previously managed copies.
+            if ((inactiveFolder == null && GeroCompatible(port, b)) || store.List().Any(m => m.BuiltIn && m.Build != null))
+                store.EnsureBundle(BundleFile, b);
+            return null;
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or JsonException)
         {
             Log("GeroMod6 setup for " + port + " skipped: " + ex.Message, ConsoleLevel.Warn);
+            return ex.Message;
         }
     }
     bool PreviewMod(string paths) => Dispatcher.Invoke(() => Ask(T("Install these files?") + "\n" + paths));
@@ -73,8 +81,8 @@ public partial class MainWindow
         foreach (var pair in profiles) row.Children.Add(Btn(pair.Key, () =>
         {
             Edit();
-            if (pair.Value.GetValueOrDefault("GeroMod6") && !GeroCompatible(port, Trusted())) throw new IOException("GeroMod6 / 1.0.2.1");
-            store.Profile(pair.Value, Trusted()?.Build ?? Build); Go(page);
+            if (pair.Value.GetValueOrDefault("GeroMod6") && !GeroCompatible(port, Trusted(port))) throw new IOException("GeroMod6 / 1.0.2.1");
+            store.Profile(pair.Value, Trusted(port)?.Build ?? Build); Go(page);
         }));
         Add(Card(Label(T("Mod profiles")), row));
     }
@@ -104,8 +112,14 @@ public partial class MainWindow
         TaskRun(m.Name, async token =>
         {
         var assets = await catalog.ReleasesAsync(m, token);
-        var a = assets.FirstOrDefault(x => Path.GetExtension(x.Name).ToLowerInvariant() is ".zip" or ".dll" or ".asi" or ".luau");
+        var a = PortwatchClient.PickPrimaryAsset(m, assets);
         if (a == null || Path.GetFileName(a.Name) != a.Name || a.Name.Contains(':')) throw new IOException(T("No supported asset."));
+        var existing = ModsStoreFor(targetPort).List().FirstOrDefault(x=>x.Id.Equals(m.Repo,StringComparison.OrdinalIgnoreCase));
+        if (existing != null && !PortwatchMod.IsUpgrade(existing.Version,a.Tag))
+        {
+            Log(m.Name+" · "+T("Up to date"), ConsoleLevel.Info);
+            return;
+        }
         if (!Ask($"https://github.com/{m.Repo}   /   {a.Tag}\n{a.Label}\nSHA-256   {a.Sha256}\n" + T("Native code. Confirm compatibility and trust before installation."))) throw new OperationCanceledException();
         using var download = await catalog.DownloadAsync(a, null, token);
         var dest = Path.Combine(Directory.CreateDirectory(Path.Combine(Root, "downloads", Guid.NewGuid().ToString("N"))).FullName, a.Name);

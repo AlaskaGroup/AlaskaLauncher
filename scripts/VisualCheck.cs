@@ -8,6 +8,8 @@ public partial class MainWindow
 {
     [System.Runtime.InteropServices.DllImport("user32.dll", EntryPoint="GetWindowTextW", CharSet=System.Runtime.InteropServices.CharSet.Unicode)]
     static extern int ReadCaption(nint handle, System.Text.StringBuilder text, int length);
+    [System.Runtime.InteropServices.DllImport("user32.dll", EntryPoint="SendMessageW")]
+    static extern nint ReadIcon(nint window, uint message, nuint kind, nint data);
     static readonly string OutputRoot = Environment.GetEnvironmentVariable("ALASKA_VISUAL_DIR")
         ?? (Environment.GetEnvironmentVariable("GITHUB_ACTIONS") == "true"
             ? Path.Combine(Environment.CurrentDirectory, "artifacts")
@@ -89,6 +91,94 @@ public partial class MainWindow
         {
             try
             {
+                if (Environment.GetEnvironmentVariable("ALASKA_CHECK_GERO") == "1")
+                {
+                    if (!File.Exists(Path.Combine(AppContext.BaseDirectory,"portable.flag")))
+                        throw new InvalidOperationException("GeroMod6 checks require an isolated portable build");
+                    var vodka = ManagedRunners.Folder(Root,"Vodka");
+                    if (Directory.Exists(vodka)) throw new InvalidOperationException("Expected a fresh Vodka fixture");
+                    Directory.CreateDirectory(vodka);
+                    File.WriteAllText(Path.Combine(vodka,"vodka.exe"),"");
+                    File.WriteAllText(Path.Combine(vodka,".alaska-package.json"),"[]");
+                    var gameFolder=Directory.CreateDirectory(Output("gero-game")).FullName;
+                    var imageBytes=new byte[0x58+240];
+                    "MZ"u8.CopyTo(imageBytes);
+                    imageBytes[0x3c]=0x40;
+                    "PE"u8.CopyTo(imageBytes.AsSpan(0x40));
+                    BitConverter.GetBytes((ushort)0x8664).CopyTo(imageBytes,0x44);
+                    imageBytes[0x54]=240;
+                    BitConverter.GetBytes((ushort)0x20b).CopyTo(imageBytes,0x58);
+                    File.WriteAllBytes(Path.Combine(gameFolder,GameFinder.ExeName),imageBytes);
+                    File.WriteAllText(Path.Combine(gameFolder,"MicrosoftGame.Config"),"<Game><Identity Version='1.0.2.1'/></Game>");
+                    foreach (var port in new[]{"LarpCity","Vodka"})
+                    {
+                        p.Game="";
+                        selectedPort = port;
+                        var store = ModsStoreFor(port);
+                        var mods = Path.Combine(PortFolder(port),"mods");
+                        Directory.CreateDirectory(mods);
+                        void CheckCard(string route, string state)
+                        {
+                            Go(route);
+                            UpdateLayout();
+                            if (Descendants<TextBlock>(Body).Count(t=>t.Text=="GeroMod6")!=1)
+                                throw new InvalidOperationException($"{port} {route} {state}");
+                        }
+                        CheckCard("Mods","available");
+                        File.WriteAllText(Path.Combine(mods,"GeroMod6.asi"),"manual");
+                        CheckCard("Mods","manual");
+                        if (!Descendants<TextBlock>(Body).Any(t=>t.Text==T("Missing mod file")))
+                            throw new InvalidOperationException("Incomplete installation not detected");
+                        File.Delete(Path.Combine(mods,"GeroMod6.asi"));
+                        p.Game=gameFolder;
+                        var bundle=Trusted(port)!;
+                        CheckCard("Mods","managed");
+                        if (Descendants<Button>(Body).Any(b=>Equals(b.Content,T("Update"))))
+                            throw new InvalidOperationException(port+" offered a redundant mod update");
+                        if (!store.BundleComplete(store.List().Single()) ||
+                            !Descendants<TextBlock>(Body).Any(t=>t.Text==T("Installed")+" · F12"))
+                            throw new InvalidOperationException(port+" auto-install failed");
+                        CheckCard("AddMods","managed");
+                        if (!Descendants<Button>(Body).Any(b=>Equals(b.Content,T("Installed"))))
+                            throw new InvalidOperationException(port+" installed action missing");
+                        store.Toggle(store.List().Single(),bundle.Build);
+                        CheckCard("Mods","disabled");
+                    }
+                    using var host = Process.GetCurrentProcess();
+                    var end = new TaskCompletionSource();
+                    var captionReady = new TaskCompletionSource();
+                    var iconBytes = GameCaption.WindowIconBytes();
+                    var frame = BitmapFrame.Create(new MemoryStream(iconBytes));
+                    var rgba = new FormatConvertedBitmap(frame, PixelFormats.Bgra32, null, 0);
+                    var samplePixel = new byte[4];
+                    foreach(var (x,y,alpha) in new[]{(0,0,0),(100,450,0),(500,500,0),(100,100,255),(200,450,255),(500,450,255)})
+                    {
+                        rgba.CopyPixels(new Int32Rect(x,y,1,1),samplePixel,4,0);
+                        if(samplePixel[3]!=alpha)throw new InvalidOperationException("Game icon transparency");
+                    }
+                    var monitor = GameCaption.Watch(host,end.Task,captionReady);
+                    var hidden = new Window { Title="Americas Launcher | 60 fps", ShowInTaskbar=false };
+                    var hwnd = new System.Windows.Interop.WindowInteropHelper(hidden).EnsureHandle();
+                    var result = new System.Text.StringBuilder(150);
+                    for (int i=0; i<30; ++i)
+                    {
+                        await Task.Delay(10);
+                        ReadCaption(hwnd,result,result.Capacity);
+                        if (result.ToString()=="AlaskaLauncher | 60 fps") break;
+                    }
+                    if (result.ToString()!="AlaskaLauncher | 60 fps")
+                        throw new InvalidOperationException("Hidden game title: "+result);
+                    for(int i=0;i<100 && (ReadIcon(hwnd,127,0,0)==0 || ReadIcon(hwnd,127,1,0)==0);i++)
+                        await Task.Delay(10);
+                    if(ReadIcon(hwnd,127,0,0)==0 || ReadIcon(hwnd,127,1,0)==0)
+                        throw new InvalidOperationException("Missing game window icon");
+                    hidden.Close();
+                    end.SetResult();
+                    await monitor;
+                    File.WriteAllText(Output("gero-ok.txt"),"LarpCity, Vodka, update buttons and pre-show title and icons passed");
+                    Application.Current.Shutdown();
+                    return;
+                }
                 // Verify a secondary game window without relying on MainWindowHandle.
                 using (var fixture = Process.GetCurrentProcess())
                 {

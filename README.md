@@ -53,6 +53,7 @@ A Windows launcher for GTA VI ports. Install and update **LarpCity**, **Vodka** 
 | **Saves** | Show the saves of the selected port, back up, import, restore, and migrate the whole save tree into it from another installed port. |
 | **Automatic backups** | The active port's saves are backed up while you play and after the game exits. Backup history keeps each backup's source. |
 | **Mods** | The Mods page follows the selected port. Browse the Portwatch catalog, import local mods, search, enable, disable or remove mods; the bundled GeroMod6 is available on Vodka and supported LarpCity builds and cannot be deleted. |
+| **Custom vehicle previews** | Vehicles → Custom Vehicles in GeroMod6 includes the Patriot (Hummer) Limo and BF Ramp Buggy with a studio view and a head-on front view. See [custom vehicles](docs/custom-vehicles.md). |
 | **Discord Rich Presence** | Shows the game and launcher activity on Discord. |
 | **Launcher updates** | At startup it checks GitHub Releases; a newer Setup is downloaded, verified, installed and the launcher restarts automatically. |
 | **Languages** | English, Deutsch and Magyar. |
@@ -82,6 +83,8 @@ Vodka saves are read from its data folder beside the runner when present, otherw
 
 Changes are saved to the selected port's runner files. Some LarpCity settings have presets for quality, balanced rendering and lower texture detail.
 
+The **Resolution** choice includes 2560x1080 as well. LarpCity reads it from its `settings.ini`; VODKA applies its output size at launch, so the launcher passes `LARP_RESOLUTION` and clears it for `default`. Sizes outside VODKA's own list use its built-in VI-Ultrawide patches through `ultrawide/uw-options.ini` (other options there are kept). The port chosen in the shared bottom-right selector is also the port the home **Play** button launches.
+
 ## Mods and changelog
 
 The Mods page shows the installed mods of the selected port. Search by name, filter by enabled state, open the Portwatch catalog for new mods or import a local mod. Installed catalog entries are marked **Installed** in Add mods and open the Mods page for switching on or off or removal.
@@ -92,7 +95,15 @@ The Mods page shows the installed mods of the selected port. Search by name, fil
 
 **GeroMod6** is bundled with the launcher. It appears in Mods on LarpCity and Vodka, where it can be switched on or off but cannot be deleted. Delete for other mods opens a confirmation with the registered files; the launcher moves unchanged files into the runner's `.alaska-mods/history` folder, and modified files block removal.
 
+Native mod packages are installed only into the **selected port's `mods` folder**. A package may be a release ZIP or a single DLL, ASI or Luau file. `mods/`, `plugins/` and `bin/plugins/` wrappers are mapped into that same folder, Luau scripts go under `mods/scripts`, and installers, executables, documentation and unrelated release components in the archive are skipped rather than blocking the installation. Nothing is written into the game folder, beside the runner executable or into another port.
+
+The bundled `GeroMod6-VehicleForge-Local.zip` source projects are installed automatically at startup into `%LOCALAPPDATA%\VehicleForge\Projects\GeroMod6-VehicleForge-Local`, and a changed archive in a newer launcher replaces that folder. They are Vehicle Forge Studio source projects (`patriot` and `icedcreamvan` `.vehicle` + `.glb` files), not compiled game packages; see [custom vehicles](docs/custom-vehicles.md) for the remaining Vehicle Forge compile step.
+
+Vodka uses [ViceHook 0.15.0](https://github.com/0x000NULL/vicehook/releases/tag/v0.15.0) to draw the menu inside the game frame in fullscreen. The launcher defaults to `in_frame=1` under `[overlay]` in Vodka's `mods/ViceHook.ini`. An explicit `in_frame=0` keeps the separate window. Restart the game after changing this setting. LarpCity retains its original DLL. When repackaging, keep the default DLL in `GeroMod6/ViceHook.dll`, the Vodka DLL in `GeroMod6/Vodka/ViceHook.dll` and the accompanying license and notice files.
+
 The Changelog page lists releases from newest to oldest. Select a version to scroll to it, or scroll through the notes.
+
+See [CHANGELOG.md](CHANGELOG.md) for the written v0.3.0 release summary.
 
 ## Launcher updates
 

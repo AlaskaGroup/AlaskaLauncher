@@ -22,6 +22,8 @@ internal sealed class Preferences
     public int LayoutRevision { get; set; }
     public bool DiscordEnabled { get; set; } = true;
     public bool CheckLauncherUpdates { get; set; } = true;
+    public bool SkipGameIntro { get; set; }
+    public bool SkipSplash { get; set; }
     public bool Maximized { get; set; }
     public bool Compact { get; set; }
     public string Language { get; set; } = "en";
@@ -33,6 +35,7 @@ internal sealed class Preferences
     public int Minutes { get; set; } = 10;
     public bool Safe { get; set; }
     public bool Hdr { get; set; }
+    public Dictionary<string,string> PendingResolution { get; set; } = new();
     public double Scale { get; set; } = 1;
     public double Width { get; set; } = 1440;
     public double Height { get; set; } = 900;

@@ -32,6 +32,16 @@ internal sealed record PortwatchMod(string Id, string Name, string Repo, string 
     public bool CanCheckRelease => Host == "github.com" && Category != "launchers" && BuiltIn == null
         && !Repo.Equals("letilav0/VISE", StringComparison.OrdinalIgnoreCase); // Loader setup replaces files beside the executable.
 
+    internal static bool IsUpgrade(string? installed, string? candidate)
+    {
+        static System.Version? Parse(string? tag)
+        {
+            if (!System.Version.TryParse(tag?.Trim().TrimStart('v','V').Split('+')[0], out var v)) return null;
+            return new(v.Major, v.Minor, Math.Max(v.Build,0), Math.Max(v.Revision,0));
+        }
+        return Parse(installed) is { } current && Parse(candidate) is { } next && next > current;
+    }
+
     public bool Matches(string search, string? category, string? build)
     {
         if (category != null && Category != category && !Also.Contains(category)) return false;

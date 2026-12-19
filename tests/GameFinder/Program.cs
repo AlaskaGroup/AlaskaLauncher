@@ -44,6 +44,19 @@ try
     Check(GameFinder.ExeIn(Path.Combine(root.FullName, "Games", "thirty-two")) == null, "a 32-bit file is not the game");
 
     var second = Put(Image(0x20B, 0x8664), "other");
+    var config = Path.Combine(root.FullName, "other", "MicrosoftGame.Config");
+    Check(GameFinder.GameVersion(second) == null, "unknown game version");
+    File.WriteAllText(config, "<Game><Identity Version='1.0.2.1'/></Game>");
+    Check(GameFinder.GameVersion(second) == "1.0.2.1", "Xbox identity without Windows version");
+    File.WriteAllText(config, "<Game><Identity Version='1.0.3.0'/></Game>");
+    Check(GameFinder.GameVersion(second) == "1.0.3.0", "different game version");
+    var image = Image(0x20B, 0x8664);
+    BitConverter.GetBytes(0x6AF783D4).CopyTo(image, 0x48);
+    File.WriteAllBytes(second, image);
+    Check(GameFinder.GameVersion(second) != "1.0.2.1", "timestamp alone cannot identify the game");
+    BitConverter.GetBytes(0x0B06D000).CopyTo(image, 0x90);
+    File.WriteAllBytes(second, image);
+    Check(GameFinder.GameVersion(second) == "1.0.2.1", "Vodka PE identity takes priority");
     found = GameFinder.Search(new[] { root.FullName }, CancellationToken.None);
     Check(found.Count == 2 && found[0] == second, "two copies, the nearest first");
 

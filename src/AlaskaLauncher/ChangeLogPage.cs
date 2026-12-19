@@ -7,6 +7,7 @@ public partial class MainWindow
 
         (string version, string note)[] entries =
         [
+            ("0.3.0", T("Resolution, image previews, a working GeroMod6 weather menu, persistent favourites and automatic Vehicle Forge projects.")),
             ("0.2.0", T("A new release with new ports, a refreshed interface and a built-in console.")),
             ("0.1.0", T("First development build")),
         ];
@@ -62,6 +63,20 @@ public partial class MainWindow
             var copy=Txt(note,16,"Ink",true);
             copy.Margin=new(0,12,0,6);
             section.Children.Add(copy);
+            if (version=="0.3.0")
+            {
+                foreach (var feature in new[]{
+                    "Resolution now takes effect at launch: VODKA receives LARP_RESOLUTION, while sizes outside its list (including 2560x1080) use the built-in ultrawide patches. The shared port selector also sets the port Play starts.",
+                    "GeroMod6 weather presets use the tested native call and work; Clear skies, Sunny, Overcast, Fog, Rain, Thunderstorm and Hurricane are available.",
+                    "GeroMod6 favourites are saved to settings.ini and restored on the next launch.",
+                    "Infinite ammo now also covers grenades and throwables, launchers and the Proximity Mine.",
+                    "GeroMod6 clothing previews are images instead of a 3D character; custom vehicle cards have front views.",
+                    "The bundled GeroMod6-VehicleForge-Local source projects are installed and updated automatically in Vehicle Forge's Projects folder.",
+                    "Native mods are installed only in the selected port's mods folder; large packages work, the main release asset is chosen automatically and the false custom-setup error is gone.",
+                    "Since 0.2.0: Menyoo DX12 and 4PlayersCoop install automatically, GeroMod6 gets the Vodka in-frame overlay, game intro and launcher splash can be skipped, and the game window has its own icon and caption.",
+                    "Also included: game version detection (PE and MicrosoftGame.Config), mod update offers only for newer versions, and the shared, remembered port selection."})
+                    section.Children.Add(Txt("•   " + T(feature), 14, "Soft"));
+            }
             if (version=="0.2.0")
             {
                 foreach (var feature in new[]{

@@ -236,7 +236,7 @@ public partial class MainWindow
             p.UseVodka=true;
             p.SelectedPort=selectedPort="Vodka";
             Save();
-            TryBundle("Vodka", false);
+            EnsureOfficialBundle("Vodka");
         });
     }
 

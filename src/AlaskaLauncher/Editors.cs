@@ -139,6 +139,24 @@ public partial class MainWindow
                 BorderBrush = B("Edge"), BorderThickness = new(0,0,0,1) };
             entries.Add((key,$"{key} {title} {detail}",tile));
         }
+        var resolution = config.LastOrDefault(r => r.Key == "resolution");
+        var resolutionPreset = CnfSettings.Picture.First(d => d.Key == "resolution");
+        var selectedSize = p.PendingResolution.GetValueOrDefault(port) ?? resolution?.Value ?? "default";
+        var sizes = resolutionPreset.Values.Concat(resolution?.Setting?.Values ?? []).DistinctBy(x => x.Value);
+        var picker = ChoiceButton(T(selectedSize), sizes.Select(x => (x.Value,T(x.Text))), size =>
+        {
+            RequirePort(port);
+            // Let the first-run recommendations finish before applying a manual size.
+            if (!File.Exists(settings)) Change(() => p.PendingResolution[port] = size);
+            else
+            {
+                Snapshot(settings);
+                CnfIni.Save(settings, resolution?.Section ?? "picture", "resolution", size, resolution?.Value);
+                Change(() => p.PendingResolution.Remove(port));
+            }
+        });
+        picker.IsEnabled = PortInstalled(port);
+        AddRow("resolution", T("Resolution"), T("Lower resolutions use less video memory."), picker, resolutionPreset.Hint);
         if (larp)
             AddRow("hdr","HDR",T("HDR10 output requires Windows HDR."),
                 ChoiceButton(p.Hdr ? T("On") : T("Off"), [("1",T("On")),("0",T("Off"))], v => Change(() => p.Hdr = v == "1")), "AlaskaLauncher / HDR");
@@ -165,6 +183,7 @@ public partial class MainWindow
                 if (!rows.Any(x => x.Key == m.Key)) rows.Add(new("", m.Key, "", m));
             foreach (var r in rows)
             {
+                if (r.Key == "resolution") continue;
                 if (filename == "controls.ini" && (r.Key == "profile" || LarpCityBindings.Actions.Any(a => a.Key == r.Key || a.Aliases.Contains(r.Key)))) continue;
                 var def = filename == "settings.ini" ? Definition(r) : r.Setting ?? missing.FirstOrDefault(x => x.Key == r.Key);
                 void SaveValue(string v)
@@ -193,7 +212,6 @@ public partial class MainWindow
                 var hint = r.Key switch
                 {
                     "console" => T("Series S uses less memory. Series X favors detail."),
-                    "resolution" => T("Lower resolutions use less video memory."),
                     "display_mode" => T("Switch between windowed and fullscreen modes."),
                     "exposure" => T("Adjust the brightness of the picture."),
                     "stretch" => T("Fill the window even if the aspect ratio changes."),
@@ -224,6 +242,7 @@ public partial class MainWindow
     static CnfSetting? Definition(CnfIni.Row row) => row.Setting ?? CnfSettings.Picture.Concat(CnfSettings.Untested).FirstOrDefault(x => x.Key == row.Key);
     void Keys()
     {
+        var geroKey = Services.GeroHotkey.Read();
         var port = selectedPort;
         AddGameTabs(true);
         if (port != "LarpCity")
@@ -255,7 +274,7 @@ public partial class MainWindow
         var summary = Label("");
         void Show(string key)
         {
-            list.Children.Clear(); summary.Text = key == "F12" ? "GeroMod6    /    F12" : key;
+            list.Children.Clear(); summary.Text = key == geroKey ? $"GeroMod6    /    {geroKey}" : key;
             foreach (var a in actions.Where(a => key == "" || bindings.Value(a).Split(',', StringSplitOptions.TrimEntries).Contains(key, StringComparer.OrdinalIgnoreCase)))
             {
                 var field = new TextBox { Width = 180, Text = bindings.Value(a) };
@@ -289,7 +308,7 @@ public partial class MainWindow
                 var b = Btn(k, () => Show(k)); b.Padding = new(10, 7, 10, 7); b.MinWidth = k=="SPACE" ? 160 : 44;
                 if (actions.Any(a => bindings.Value(a).Split(',', StringSplitOptions.TrimEntries).Contains(k, StringComparer.OrdinalIgnoreCase)))
                     b.Foreground = B(k.Length == 1 && "WASD".Contains(k) ? "Info" : "Mint");
-                if (k == "F12") b.Foreground = B("Warn");
+                if (k == geroKey) b.Foreground = B("Warn");
                 row.Children.Add(b);
             }
             board.Children.Add(row);

@@ -2,6 +2,7 @@
 bin/
 obj/
 artifacts/
+/GeroMod6-VehicleForge-Local.zip
 
 # Local IDE and temporary files
 .vs/

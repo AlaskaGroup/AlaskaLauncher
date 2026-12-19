@@ -29,12 +29,24 @@ public partial class MainWindow
     void Mods(bool browse)
     {
         var port=selectedPort;
-        EnsureOfficialBundle(port);
+        var bundleError=EnsureOfficialBundle(port);
         var store=ModsStoreFor(port);
         var portReady=PortInstalled(port);
         var installed=portReady ? store.List() : [];
-        var bundle=Trusted();
+        var bundle=Trusted(port);
+        bool supportsBundle=port is "LarpCity" or "Vodka";
+        bool localBundle=supportsBundle && !installed.Any(m=>m.BuiltIn) && store.LocalBundlePresent;
         bool available=GeroCompatible(port,bundle);
+        bool complete=supportsBundle && store.BundleComplete(installed.FirstOrDefault(m=>m.BuiltIn));
+        bool coop=port=="Vodka" && installed.Any(m=>m.Enabled && m.Id.Equals(CoopInstaller.Id,StringComparison.OrdinalIgnoreCase));
+        string BundleStatus()
+        {
+            if (!portReady) return port+" · "+T("Not installed");
+            if (bundle==null) return T("No verified compatible GeroMod6 bundle available.");
+            if (!GameOk) return T("Choose the folder containing game_scarlett_master.exe");
+            if (!available) return T("Game version")+" "+(GameFinder.GameVersion(GameExe) ?? "?")+" · "+T("Required version")+" 1.0.2.1";
+            return T("Not installed");
+        }
         var search=SearchBox(double.NaN);
         search.Text=browse ? catalogQuery : modQuery;
         search.Padding=new(12,9,38,9);
@@ -94,6 +106,7 @@ public partial class MainWindow
             status.Text=catalogFailed ? T("Catalog unavailable. Try refreshing.") :
                 browse ? T("Native mods can run code. Only install packages you trust.") :
                 p.Safe ? "LARP_NO_MODS = 1   ·   "+T("Disabled") : "";
+            if (bundleError!=null) status.Text="GeroMod6 · "+bundleError;
             status.Visibility=status.Text.Length==0 ? Visibility.Collapsed : Visibility.Visible;
             grid.Children.Clear();
             var published=feed?.Mods.Where(m=>m.Category!="launchers").ToArray() ?? [];
@@ -103,16 +116,21 @@ public partial class MainWindow
                 var name=official ? "GeroMod6" : listing?.Name ?? mod!.Id;
                 if (listing!=null ? !listing.Matches(query,browse && catalogFilter!="" ? catalogFilter : null,null)
                     : (browse && catalogFilter!="") || !name.Contains(query,StringComparison.OrdinalIgnoreCase)) return;
-                if (!browse && modFilter!="" && mod!.Enabled!=(modFilter=="on")) return;
+                bool manual=official && localBundle;
+                bool on=mod?.Enabled ?? manual;
+                if (!browse && modFilter!="" && ((mod==null && !manual) || on!=(modFilter=="on"))) return;
                 var description=official ? T("Built-in   /   Official AlaskaLauncher mod") : listing?.Description;
+                if (official)
+                    description=complete ? T("Installed")+" · "+(manual ? T("Local installation") :
+                        !on || p.Safe ? T("Disabled") : coop ? T("Inactive in co-op") : !available ? BundleStatus() : Services.GeroHotkey.Read()) :
+                        manual || mod!=null ? T("Missing mod file") : BundleStatus();
                 if (string.IsNullOrWhiteSpace(description)) description=mod!=null ? T("Imported by you") : listing!.Author;
-                var version=mod?.Version ?? (official ? bundle?.Version : listing?.Version);
-                if (string.IsNullOrWhiteSpace(version) || version=="Local") version=mod!=null ? T("Local") : "—";
-                bool on=mod?.Enabled==true;
+                var version=manual ? T("Local") : mod?.Version ?? (official ? bundle?.Version : listing?.Version);
+                if (string.IsNullOrWhiteSpace(version) || version=="Local") version=mod!=null || manual ? T("Local") : "—";
                 void Install()
                 {
                     if (!portReady) { BrowseVersions(port);return; }
-                    if (official) TaskRun("GeroMod6",token=>Task.Run(()=>TryBundle(port,true),token));
+                    if (official) TaskRun("GeroMod6",token=>Task.Run(()=>InstallBundle(port),token));
                     else if (listing?.CanCheckRelease==true) FetchMod(listing,port);
                     else if (mod!=null) Import(mod.Id);
                 }
@@ -124,9 +142,9 @@ public partial class MainWindow
                     actions.Children.Add(link);
                 }
                 FrameworkElement control;
-                if (browse)
+                if (browse || mod==null)
                 {
-                    if (mod != null)
+                    if (mod != null && (!official || complete))
                     {
                         var installed=Btn(T("Installed"),()=>Go("Mods"));
                         installed.IsEnabled=!busy && !playing;
@@ -136,8 +154,8 @@ public partial class MainWindow
                     }
                     else
                     {
-                        var install=Btn(T("Install"),Install,true);
-                        install.IsEnabled=!busy && !playing && (official ? available : listing?.CanCheckRelease==true);
+                        var install=Btn(T(manual || mod!=null ? (complete ? "Manage" : "Repair") : "Install"),Install,true);
+                        install.IsEnabled=!busy && !playing && (official ? available || !portReady : listing?.CanCheckRelease==true);
                         if (!install.IsEnabled) install.ToolTip=T(official ? "No verified compatible GeroMod6 bundle available." : "No supported asset.");
                         ToolTipService.SetShowOnDisabled(install,true);
                         control=install;
@@ -147,16 +165,20 @@ public partial class MainWindow
                 {
                     var toggle=Switch(on,name,()=>{
                         Edit();
-                        if (official && !on && !GeroCompatible(port,Trusted())) throw new IOException("GeroMod6 / 1.0.2.1");
+                        if (official && !on && !GeroCompatible(port,Trusted(port))) throw new IOException("GeroMod6 / 1.0.2.1");
                         store.Toggle(mod!,mod!.Build ?? Build); Go(page);
                     });
                     toggle.IsEnabled=!busy && !playing && (!official || on || available);
                     toggle.ToolTip=T(on ? "Disable" : "Enable");
                     control=toggle;
-                    var update=Btn(T("Update"),Install);
-                    update.IsEnabled=!busy && !playing && (!official || available);
-                    update.Padding=new(8,4,8,4);
-                    actions.Children.Add(update);
+                    var nextVersion = official ? bundle?.Version : listing?.CanCheckRelease == true ? listing.Version : null;
+                    if (PortwatchMod.IsUpgrade(mod!.Version,nextVersion) && (!official || available))
+                    {
+                        var update=Btn(T("Update"),Install);
+                        update.IsEnabled=!busy && !playing;
+                        update.Padding=new(8,4,8,4);
+                        actions.Children.Add(update);
+                    }
                     if (!official && listing?.CanCheckRelease==true)
                         actions.Children.Add(IconButton("upload",T("Update from file"),()=>Import(mod!.Id)));
                 }
@@ -198,14 +220,14 @@ public partial class MainWindow
                 InteractiveCard(modCard,null,1.014,on ? Accent : B("Edge"));
                 grid.Children.Add(modCard);
             }
+            if (supportsBundle) Item(local.GetValueOrDefault("GeroMod6"),null,true);
             if (browse)
             {
-                if (port is "LarpCity" or "Vodka" && bundle!=null) Item(local.GetValueOrDefault("GeroMod6"),null,true);
-                foreach (var m in published) Item(local.GetValueOrDefault(m.Repo),m,false);
+                foreach (var m in published.Where(m=>!m.Repo.Equals("GeroMod6",StringComparison.OrdinalIgnoreCase))) Item(local.GetValueOrDefault(m.Repo),m,false);
                 foreach (var mod in installed.Where(m=>!m.BuiltIn && !published.Any(p=>p.Repo.Equals(m.Id,StringComparison.OrdinalIgnoreCase))))
                     Item(mod,null,false);
             }
-            else foreach (var mod in installed)
+            else foreach (var mod in installed.Where(m=>!m.BuiltIn))
                 Item(mod,published.FirstOrDefault(m=>m.Repo.Equals(mod.Id,StringComparison.OrdinalIgnoreCase)),mod.BuiltIn);
             empty.Text=fetching && browse ? T("Loading…") : T("No matching mods.");
             empty.Visibility=grid.Children.Count==0 ? Visibility.Visible : Visibility.Collapsed;

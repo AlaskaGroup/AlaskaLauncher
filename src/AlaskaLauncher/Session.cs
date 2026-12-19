@@ -48,20 +48,21 @@ public partial class MainWindow
         if (int.TryParse(options.LastOrDefault(r => r.Key == "frame_rate")?.Value, out var fps) && fps is >= 1 and <= 1000)
             env["LARP_FRAME_RATE"] = fps.ToString();
         start.Arguments = LaunchOptionsService.ComposeArgs(arguments, opts);
+        if (p.SkipGameIntro) start.Arguments = LaunchOptionsService.WithSkipIntro(start.Arguments);
         LaunchOptionsService.Apply(env, LaunchOptionsService.ResolveEnv(opts, Runner, p.Game, GameExe, Notice));
         env["LARP_GAME_DIR"] = p.Game;
         if (p.Safe) env["LARP_NO_MODS"] = "1";
         foreach (var pair in new LarpCityHdr(p.Hdr).Environment()) env[pair.Key] = pair.Value;
     }
-    async Task MonitorSession(Process process, Window logo)
+    async Task MonitorSession(Task exit, Task ready, Task caption, Window? logo)
     {
         var port = ActivePort;
         var saves = PortSavesPath(port);
-        var exit = process.WaitForExitAsync();
-        var ready = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var caption = GameCaption.Watch(process, exit, ready);
-        await Task.WhenAny(exit, Task.WhenAll(Task.Delay(1200), ready.Task), Task.Delay(15000));
-        if (logo.IsVisible) logo.Close();
+        if (logo != null)
+        {
+            await Task.WhenAny(exit, Task.WhenAll(Task.Delay(1200), ready), Task.Delay(15000));
+            if (logo.IsVisible) logo.Close();
+        }
         while (!exit.IsCompleted)
         {
             await Task.WhenAny(exit, Task.Delay(TimeSpan.FromMinutes(Math.Clamp(p.Minutes, 1, 120))));

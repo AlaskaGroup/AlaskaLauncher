@@ -94,6 +94,19 @@ public static partial class LaunchOptionsService
         return string.IsNullOrWhiteSpace(launchArgs) ? extra : launchArgs.TrimEnd() + " " + extra;
     }
 
+    internal static string WithSkipIntro(string args)
+    {
+        // Runner flags precede "--", game flags follow it. Leave quoted paths intact.
+        var tokens = Regex.Matches(args, @"""[^""]*""|\S+");
+        bool game = false;
+        foreach (Match token in tokens)
+        {
+            if (token.Value == "--") game = true;
+            if (game && token.Value.Equals("-skipToIIS", StringComparison.OrdinalIgnoreCase)) return args;
+        }
+        return args.TrimEnd() + (game ? " " : " -- ") + "-skipToIIS";
+    }
+
     /// <summary>
     /// The environment variables to apply, with placeholders filled in. A variable that cannot be used (bad
     /// name, unreadable file, too long, a null character) is left out with a warning. A null value means "remove".

@@ -1,16 +1,27 @@
 using System.IO;
 using System.IO.Compression;
+using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text.Json;
 
 namespace AlaskaLauncher.Services;
 
 internal record Plugin(string Id, string Version, bool Enabled, Dictionary<string, string> Files, DateTime Updated, string? Build = null,
-    Dictionary<string, string>? RootFiles = null)
+    Dictionary<string, string>? RootFiles = null, string? BundleHash = null)
 {
     public bool BuiltIn => Id.Equals("GeroMod6", StringComparison.OrdinalIgnoreCase);
 }
-internal record Bundle(string Version, string Build, string GameVersion, string Sha256);
+internal record Bundle(string Version, string Build, string GameVersion, string Sha256, string? VodkaBuild = null,
+    bool VodkaInFrame = false)
+{
+    internal bool UsesVodkaOverlay => VodkaInFrame && VodkaBuild != null && Build == VodkaBuild;
+    public Bundle? ForPort(string port) => port switch
+    {
+        "Vodka" when !string.IsNullOrWhiteSpace(VodkaBuild) => this with { Build = VodkaBuild },
+        "LarpCity" => this,
+        _ => null
+    };
+}
 
 internal sealed class MissingModFileException(string mod, string file)
     : IOException($"Missing mod file: {mod} / {file}")
@@ -94,7 +105,8 @@ internal sealed class ModLibrary(string runner, Action idle, PortwatchRunner? ta
     }
     string RootTarget(string name, bool active)
     {
-        var path = Path.Combine(active ? runner : Path.Combine(Root, "disabled-root"), ValidateName(name));
+        var path = Path.GetFullPath(Path.Combine(active ? runner : Path.Combine(Root, "disabled-root"),
+            ValidateName(name).Replace('/', Path.DirectorySeparatorChar)));
         RunnerPackage.RequireRealFolder(Path.GetDirectoryName(path)!);
         if (new FileInfo(path).LinkTarget != null) throw new IOException("Linked plugin.");
         return path;
@@ -103,7 +115,8 @@ internal sealed class ModLibrary(string runner, Action idle, PortwatchRunner? ta
     {
         var normalized = ValidateName(name);
         var external = normalized.StartsWith("bin/scripts/") || normalized.StartsWith("bin/plugins/");
-        var path = Path.Combine(active ? (external ? runner : Path.Combine(runner, "mods")) : Path.Combine(Root, "disabled"), normalized);
+        var path = Path.GetFullPath(Path.Combine(active ? (external ? runner : Path.Combine(runner, "mods")) : Path.Combine(Root, "disabled"),
+            normalized.Replace('/', Path.DirectorySeparatorChar)));
         RunnerPackage.RequireRealFolder(Path.GetDirectoryName(path)!);
         if (new FileInfo(path).LinkTarget != null) throw new IOException("Linked plugin.");
         return path;
@@ -151,6 +164,45 @@ internal sealed class ModLibrary(string runner, Action idle, PortwatchRunner? ta
     }
     string SkipBundle => Path.Combine(Root,"skip-bundle");
     public bool BundleRemoved => File.Exists(SkipBundle);
+    internal bool LocalBundlePresent => File.Exists(Target("GeroMod6.asi", true));
+    static readonly string[] CoreFiles = ["GeroMod6.asi", "ViceHook.dll", "GeroMod6Stuff/banner.png"];
+    const string Cards = "GeroMod6Stuff/Cards/";
+    const string VodkaHook = "GeroMod6/Vodka/ViceHook.dll";
+
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode)]
+    static extern uint GetPrivateProfileInt(string section, string key, int fallback, string path);
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    static extern bool WritePrivateProfileString(string section, string key, string value, string path);
+
+    void EnsureVodkaOverlay()
+    {
+        // ViceHook reads this file beside its DLL. It is editable and must not be
+        // tracked as an immutable mod file or a key rebind would block upgrades.
+        string ini = Target("ViceHook.ini", true);
+        if (GetPrivateProfileInt("overlay", "in_frame", -1, ini) != uint.MaxValue) return;
+        idle();
+        if (!WritePrivateProfileString("overlay", "in_frame", "1", ini) ||
+            GetPrivateProfileInt("overlay", "in_frame", 0, ini) != 1)
+            throw new IOException("Could not enable the Vodka overlay in " + ini);
+    }
+    internal bool BundleComplete(Plugin? plugin) =>
+        CoreFiles.All(name =>
+            File.Exists(Target(name, plugin == null || Active(plugin, name))));
+    internal void EnsureBundle(string package, Bundle bundle)
+    {
+        if (BundleRemoved) return;
+        var old = List().FirstOrDefault(m => m.BuiltIn);
+        if (old != null && old.Version == bundle.Version && old.Build == bundle.Build &&
+            Ignore.Equals(old.BundleHash, bundle.Sha256) &&
+            CoreFiles.All(old.Files.ContainsKey) && BundleComplete(old) &&
+            old.Files.Keys.Where(k => k.StartsWith(Cards, StringComparison.Ordinal))
+                .All(k => File.Exists(Target(k, Active(old, k)))))
+        {
+            if (bundle.UsesVodkaOverlay) EnsureVodkaOverlay();
+            return;
+        }
+        Install(package, bundle.Version, bundle, bundle.Build);
+    }
     public void Remove(Plugin p, bool confirmedBundle = false)
     {
         if (p.BuiltIn && !confirmedBundle) throw new IOException("Protected mod.");
@@ -202,7 +254,7 @@ internal sealed class ModLibrary(string runner, Action idle, PortwatchRunner? ta
                 if (name.StartsWith("mods/")) name = name[5..];
                 if (Ignore.Equals(Path.GetFileName(name), "GeroMod6.asi") || Ignore.Equals(Path.GetFileName(name), "ViceHook.dll")
                     || name.StartsWith("GeroMod6Stuff/", StringComparison.OrdinalIgnoreCase)) throw new IOException("Reserved component.");
-                if (!Ignore.Equals(Target(name, true), path)) throw new IOException("Ambiguous plugin path.");
+                if (!Ignore.Equals(Target(name, true), path)) throw new IOException("Ambiguous plugin path: " + name);
                 var dest = Path.Combine(stage, name);
                 Directory.CreateDirectory(Path.GetDirectoryName(dest)!);
                 using (var output = File.Open(dest, FileMode.CreateNew, FileAccess.Write)) stream.CopyTo(output);
@@ -218,12 +270,20 @@ internal sealed class ModLibrary(string runner, Action idle, PortwatchRunner? ta
                 if (e.Name == "" || e.Name.EndsWith(".txt", StringComparison.OrdinalIgnoreCase)) continue;
                 if ((remaining -= e.Length) < 0) throw new InvalidDataException("Package exceeds 256 MiB.");
                 string name = e.FullName;
+                if (name == VodkaHook)
+                {
+                    if (!trusted.VodkaInFrame) throw new InvalidDataException("Unexpected Vodka component.");
+                    if (!trusted.UsesVodkaOverlay) continue;
+                    name = "ViceHook.dll";
+                }
+                else if (trusted.UsesVodkaOverlay && name == "GeroMod6/ViceHook.dll") continue;
                 if (name.StartsWith("GeroMod6/")) name = name[9..];
-                if (name is not ("GeroMod6.asi" or "ViceHook.dll" or "GeroMod6Stuff/banner.png"))
+                if (!CoreFiles.Contains(name) && !System.Text.RegularExpressions.Regex.IsMatch(name,
+                    @"\AGeroMod6Stuff/Cards/card_[a-f0-9]{20}\.png\z"))
                     throw new InvalidDataException("Unexpected file in trusted bundle.");
                 var dest = Path.Combine(stage, name);
                 VerifiedZip.Extract(e, dest, new byte[81920]);
-                if (name != "GeroMod6Stuff/banner.png")
+                if (name is "GeroMod6.asi" or "ViceHook.dll")
                 {
                     using var dll = File.OpenRead(dest);
                     ModPackage.CheckDll(dll, true);
@@ -231,19 +291,40 @@ internal sealed class ModLibrary(string runner, Action idle, PortwatchRunner? ta
                 files.Add(name, Hash(dest));
             }
         }
-        if (files.Count == 0 || trusted != null && !files.Keys.Order().SequenceEqual(new[] { "GeroMod6.asi", "GeroMod6Stuff/banner.png", "ViceHook.dll" }.Order()))
+        if (files.Count == 0 || trusted != null && !CoreFiles.All(files.ContainsKey))
             throw new InvalidDataException("Unexpected package contents.");
-        if (preview != null && !preview(string.Join("\n", files.Select(f => Target(f.Key, old?.Enabled ?? true) + "  SHA256 " + f.Value))))
+        var cardCount = trusted == null ? 0 : files.Count - CoreFiles.Length;
+        if (preview != null)
         {
-            Directory.Delete(stage, true);
-            throw new OperationCanceledException();
+            // Large texture packs (thousands of files) would otherwise create one UI
+            // element per file. Show the first entries and the remaining count.
+            var listed = files.Where(f => trusted == null || !f.Key.StartsWith(Cards, StringComparison.Ordinal))
+                .Select(f => Target(f.Key, old == null || Active(old, f.Key)) + "  SHA256 " + f.Value).ToList();
+            const int previewLimit = 30;
+            var summary = string.Join("\n", listed.Take(previewLimit));
+            if (listed.Count > previewLimit) summary += $"\n…  +{listed.Count - previewLimit} files";
+            if (cardCount > 0) summary += $"\n{Cards}  ({cardCount} PNG)";
+            if (!preview(summary))
+            {
+                Directory.Delete(stage, true);
+                throw new OperationCanceledException();
+            }
         }
-        Apply(old, new(id, version, old?.Enabled ?? true, files, DateTime.UtcNow, trusted?.Build), stage);
+        try
+        {
+            Apply(old, new(id, version, old?.Enabled ?? true, files, DateTime.UtcNow, trusted?.Build,
+                BundleHash: trusted?.Sha256), stage, trusted != null && preview != null);
+        }
+        finally
+        {
+            if (Directory.Exists(stage)) Directory.Delete(stage, true);
+        }
         if (trusted != null && BundleRemoved) File.Delete(SkipBundle);
+        if (trusted?.UsesVodkaOverlay == true) EnsureVodkaOverlay();
     }
 
     // Move the old set aside first. Every move is reversible until the index commits.
-    void Apply(Plugin? old, Plugin? next, string? stage)
+    void Apply(Plugin? old, Plugin? next, string? stage, bool confirmedReplacement = false)
     {
         idle();
         RunnerPackage.RequireRealFolder(Root);
@@ -252,6 +333,7 @@ internal sealed class ModLibrary(string runner, Action idle, PortwatchRunner? ta
             throw new IOException("Mod changed. Refresh first.");
         var previous = Path.Combine(Root, "history", Guid.NewGuid().ToString("N"));
         var undo = new Stack<(string from, string to)>();
+        var retainedCards = new HashSet<string>(Ignore);
         void Move(string from, string to)
         {
             RunnerPackage.RequireRealFolder(Path.GetDirectoryName(to)!);
@@ -271,7 +353,16 @@ internal sealed class ModLibrary(string runner, Action idle, PortwatchRunner? ta
                         if (stage != null || next == null) continue;
                         throw new MissingModFileException(old.Id, name);
                     }
-                    if (Hash(path) != hash) throw new IOException("Modified file. Back it up and move it first: " + path);
+                    // A toggle only moves the ASI. Reuse matching previews on upgrades too.
+                    if (old.BuiltIn && next?.BuiltIn == true && name.StartsWith(Cards, StringComparison.Ordinal)
+                        && next.Files.TryGetValue(name, out var wanted) && wanted == hash &&
+                        (stage == null || Hash(path) == hash))
+                    {
+                        retainedCards.Add(name);
+                        continue;
+                    }
+                    if (Hash(path) != hash && !(confirmedReplacement && next!.Files.ContainsKey(name)))
+                        throw new IOException("Modified file. Back it up and move it first: " + path);
                     Move(path, Path.Combine(previous, name));
                 }
             if (old != null)
@@ -291,7 +382,16 @@ internal sealed class ModLibrary(string runner, Action idle, PortwatchRunner? ta
                 foreach (var name in next.Files.Keys)
                 {
                     if (all.Any(x => x.Files.Keys.Contains(name, Ignore))) throw new IOException("Another mod owns " + name);
-                    Move(Path.Combine(stage ?? previous, name), Target(name, Active(next, name)));
+                    if (retainedCards.Contains(name)) continue;
+                    var destination = Target(name, Active(next, name));
+                    if (stage != null && next.BuiltIn && File.Exists(destination))
+                    {
+                        // Adopt matching manual copies. Keep other files untouched until confirmed.
+                        if (Ignore.Equals(Hash(destination), next.Files[name])) continue;
+                        if (!confirmedReplacement) throw new IOException("Local GeroMod6 file differs: " + destination);
+                        Move(destination, Path.Combine(previous, "local", name));
+                    }
+                    Move(Path.Combine(stage ?? previous, name), destination);
                 }
                 foreach (var name in next.RootFiles?.Keys ?? Enumerable.Empty<string>())
                 {

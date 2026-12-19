@@ -1,4 +1,13 @@
 {
+  "Skip game intro": "Játékbevezető átugrása",
+  "Skip launcher splash screens": "A launcher betöltőképernyőinek átugrása",
+  "Repair": "Javítás",
+  "Game version": "Játékverzió",
+  "Required version": "Szükséges verzió",
+  "Inactive in co-op": "Kooperatív módban inaktív",
+  "Install the bundled GeroMod6? Replaced files are backed up in .alaska-mods/history.": "Telepíted a launcherhez mellékelt GeroMod6-ot? A lecserélt fájlok mentése a .alaska-mods/history mappába kerül.",
+  "Local installation": "Helyi telepítés",
+  "Requires a compatible game (1.0.2.1) and the bundled package.": "Az 1.0.2.1-es játékverzió és a mellékelt modcsomag szükséges.",
   "Confirm": "Megerősítés",
   "No": "Nem",
   "Yes": "Igen",
@@ -562,5 +571,15 @@
   "Install updates automatically on exit": "Frissítések automatikus telepítése kilépéskor",
   "Port": "Port",
   "Migrate from…": "Átmigrálás innen…",
-  "4PlayersCoop is missing. Reinstall it from Mods.": "A 4PlayersCoop hiányzik. Telepítsd újra a Mods oldalon."
+  "4PlayersCoop is missing. Reinstall it from Mods.": "A 4PlayersCoop hiányzik. Telepítsd újra a Mods oldalon.",
+  "Resolution, image previews, a working GeroMod6 weather menu, persistent favourites and automatic Vehicle Forge projects.": "Felbontás, képes előnézetek, működő GeroMod6 időjárás-menü, tartós kedvencek és automatikus Vehicle Forge projektek.",
+  "Resolution now takes effect at launch: VODKA receives LARP_RESOLUTION, while sizes outside its list (including 2560x1080) use the built-in ultrawide patches. The shared port selector also sets the port Play starts.": "A felbontás most már induláskor érvényesül: a VODKA a LARP_RESOLUTION változót kapja, a listáján kívüli méretek (köztük a 2560x1080) pedig a beépített ultrawide patcheket használják. A közös portválasztó azt a portot is beállítja, amelyet a Play elindít.",
+  "GeroMod6 weather presets use the tested native call and work; Clear skies, Sunny, Overcast, Fog, Rain, Thunderstorm and Hurricane are available.": "A GeroMod6 időjárás-beállításai a tesztelt natív hívást használják és működnek; a Clear skies, Sunny, Overcast, Fog, Rain, Thunderstorm és Hurricane érhető el.",
+  "GeroMod6 favourites are saved to settings.ini and restored on the next launch.": "A GeroMod6 kedvencei a settings.ini fájlba mentődnek, és a következő indításnál visszatöltődnek.",
+  "Infinite ammo now also covers grenades and throwables, launchers and the Proximity Mine.": "Az Infinite ammo most már a gránátokra, a dobható fegyverekre, a rakétavetőkre és a Proximity Mine-ra is vonatkozik.",
+  "GeroMod6 clothing previews are images instead of a 3D character; custom vehicle cards have front views.": "A GeroMod6 ruhapreviews képek, nem 3D karakter; a custom járművek kártyáinak előnézete elölnézetet is mutat.",
+  "The bundled GeroMod6-VehicleForge-Local source projects are installed and updated automatically in Vehicle Forge's Projects folder.": "A mellékelt GeroMod6-VehicleForge-Local forrásprojektek automatikusan települnek és frissülnek a Vehicle Forge Projects mappájában.",
+  "Native mods are installed only in the selected port's mods folder; large packages work, the main release asset is chosen automatically and the false custom-setup error is gone.": "A natív modok csak a kiválasztott port mods mappájába települnek; a nagy csomagok működnek, a fő kiadási fájl automatikusan kiválasztódik, és eltűnt a hamis custom-setup hibaüzenet.",
+  "Since 0.2.0: Menyoo DX12 and 4PlayersCoop install automatically, GeroMod6 gets the Vodka in-frame overlay, game intro and launcher splash can be skipped, and the game window has its own icon and caption.": "A 0.2.0 óta: a Menyoo DX12 és a 4PlayersCoop automatikusan települ, a GeroMod6 megkapta a Vodka in-frame overlayt, az intro és a launcher splash átugorható, a játékablaknak saját ikonja és felirata van.",
+  "Also included: game version detection (PE and MicrosoftGame.Config), mod update offers only for newer versions, and the shared, remembered port selection.": "Továbbá: játékverzió-felismerés (PE és MicrosoftGame.Config), modfrissítési ajánlat csak újabb verziókhoz, valamint a közös, megjegyzett portválasztó."
 }

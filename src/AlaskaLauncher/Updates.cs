@@ -58,7 +58,23 @@ public partial class MainWindow
         ContentRendered -= OnFirstRender;
         EnsureOfficialBundle("LarpCity");
         EnsureOfficialBundle("Vodka");
+        foreach (var key in ManagedRunners.Keys)
+        {
+            var folder = ManagedRunners.Folder(Root, key);
+            if (ManagedRunners.Installed(Root, key) && !folder.Equals(Runner, StringComparison.OrdinalIgnoreCase))
+                EnsureOfficialBundle("LarpCity", folder);
+        }
 #if !VISUAL_CHECK
+        try
+        {
+            var local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+            if (VehicleForgeLocal.Ensure(local, Path.Combine(AppContext.BaseDirectory, VehicleForgeLocal.PackageName)))
+                Log("GeroMod6 Vehicle Forge source projects installed or updated: " + VehicleForgeLocal.InstallFolder(local), ConsoleLevel.Info);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
+        {
+            Log("GeroMod6 Vehicle Forge source projects could not be installed: " + ex.Message, ConsoleLevel.Warn);
+        }
         if (p.CheckLauncherUpdates) CheckLauncher();
 #endif
     }

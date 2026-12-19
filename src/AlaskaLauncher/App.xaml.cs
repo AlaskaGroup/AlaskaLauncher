@@ -17,6 +17,12 @@ public partial class App : Application
         try { if (!instance.WaitOne(0)) { Shutdown(); return; } }
         catch (AbandonedMutexException) { }
         base.OnStartup(e);
+        if (Services.Preferences.Load(AlaskaLauncher.MainWindow.Config).SkipSplash)
+        {
+            MainWindow = new MainWindow();
+            MainWindow.Show();
+            return;
+        }
         var splash = new LoadingWindow(true);
         splash.ContentRendered += ShowLauncher;
         splash.Show();

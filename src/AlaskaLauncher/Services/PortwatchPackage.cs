@@ -8,63 +8,19 @@ namespace AlaskaLauncher.Services;
 
 internal sealed record PortwatchRunner(string Build, string Name, string Exe, string? Mods, bool AllowPlugins = true)
 {
-    // VISE loads plugins/scripts next to the executable. A runner's mods directory may be elsewhere.
+    // Every native mod is installed into the selected runner's mods folder. The launcher
+    // must never write into the game folder, next to the runner executable or another port.
     internal string Destination(string relative)
     {
-        if (!Path.IsPathFullyQualified(Exe) || !File.Exists(Exe))
-            throw new IOException("The selected runner is no longer installed.");
-        string bin = Path.GetDirectoryName(Exe)!;
-        string? mods = Mods;
-        bool vise = File.Exists(Path.Combine(bin, "vise.ini")) && File.Exists(Path.Combine(bin, "vise_core.dll"));
-        bool viceHook = mods != null && File.Exists(Path.Combine(mods, "ViceHook.dll"));
-        int slash = relative.IndexOf('/');
-        string area = slash < 0 ? "" : relative[..slash].ToLowerInvariant();
-        string name = relative[(slash + 1)..];
-        string ext = Path.GetExtension(name).ToLowerInvariant();
-        // Proxy DLLs belong beside the executable and often replace a loader. Never infer a mods layout for them.
-        if (Path.GetFileName(name).ToLowerInvariant() is "hid.dll" or "dinput8.dll" or "dxgi.dll" or "d3d12.dll"
-            or "d3d11.dll" or "winmm.dll" or "version.dll" or "xinput1_3.dll" or "xinput1_4.dll" or "dsound.dll"
-            or "winhttp.dll" or "wininet.dll" or "vcruntime140.dll" or "d3dcompiler_47.dll" or "vise_core.dll")
-            throw Manual();
-        if (area == "")
-        {
-            area = ext switch
-            {
-                ".dll" => "mods",
-                ".asi" when vise && !viceHook => "plugins",
-                ".asi" when viceHook && !vise => "mods",
-                ".asi" => throw new InvalidDataException("This ASI needs a single identifiable loader. Check the creator’s instructions for VISE or ViceHook."),
-                ".luau" => "scripts",
-                _ => throw Manual()
-            };
-        }
-        if (ext == ".luau" && area != "scripts" || ext == ".asi" && area == "scripts" || ext == ".dll" && area != "mods")
-            throw Manual();
-        string folder;
-        if (area == "mods")
-        {
-            if (mods == null || !Path.IsPathFullyQualified(mods) ||
-                !Path.GetFileName(mods).Equals("mods", StringComparison.OrdinalIgnoreCase))
-                throw new IOException("This runner has no dedicated mods folder. Check its settings or use the creator’s instructions.");
-            if (ext == ".asi" && !viceHook) throw new InvalidDataException("This package needs ViceHook in the runner’s mods folder.");
-            folder = mods;
-        }
-        else if (area is "plugins" or "scripts")
-        {
-            if (!AllowPlugins) throw Manual();
-            if (!vise || ext == ".luau" && !File.Exists(Path.Combine(bin, "plugins", "vise-luau.asi")))
-                throw new InvalidDataException("Install VISE with the required plugins in this runner first.");
-            folder = Path.Combine(bin, area);
-        }
-        else throw Manual();
-        string root = Path.GetFullPath(folder);
-        string target = Path.GetFullPath(Path.Combine(root, name));
-        if (!target.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)) throw Manual();
+        if (string.IsNullOrEmpty(Mods) || !Path.IsPathFullyQualified(Mods) ||
+            !Path.GetFileName(Mods).Equals("mods", StringComparison.OrdinalIgnoreCase))
+            throw new IOException("This runner has no dedicated mods folder.");
+        string root = Path.GetFullPath(Mods);
+        string target = Path.GetFullPath(Path.Combine(root, relative.Replace('/', Path.DirectorySeparatorChar)));
+        if (!target.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
+            throw new InvalidDataException("The archive contains a path outside the mods folder.");
         return target;
     }
-
-    internal static InvalidDataException Manual() =>
-        new("This package needs a custom setup. Open the creator’s page for installation instructions.");
 }
 
 /// <summary>Inspect the entire release in temporary files before asking to create anything under a runner.</summary>
@@ -85,11 +41,23 @@ internal sealed class PortwatchPackage : IDisposable
     }
     internal IEnumerable<string> Paths => _parts.Select(p => p.Target);
     internal bool UsesModsFolder => _runner.Mods != null &&
-        Paths.Any(path => path.StartsWith(_runner.Mods + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase));
-    private const long ExpandedLimit = 192L * 1024 * 1024;
+        Paths.All(path => path.StartsWith(Path.GetFullPath(_runner.Mods) + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase));
+    private const long ExpandedLimit = 512L * 1024 * 1024;
+    private const int MaxFiles = 12000;
+    private const int MaxEntries = 20000;
     private static readonly StringComparer IgnoreCase = StringComparer.OrdinalIgnoreCase;
     private static readonly Regex Device = new(@"^(?:con|prn|aux|nul|conin\$|conout\$|com[0-9¹²³]|lpt[0-9¹²³])(?:\.|$)",
         RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
+    // Folders which carry the same meaning inside a package. They are never a wrapper name.
+    private static readonly HashSet<string> ContentRoots = new(StringComparer.OrdinalIgnoreCase)
+        { "mods", "plugins", "scripts", "bin", "larp", "source", "src", "licenses", "license", "docs", "doc", "third_party", "third-party", "phone-apps" };
+    private static readonly HashSet<string> IgnoredRoots = new(StringComparer.OrdinalIgnoreCase)
+        { "source", "src", "licenses", "license", "docs", "doc", "third_party", "third-party", "phone-apps", "__macosx", ".git" };
+    private static readonly HashSet<string> BlockedExtensions = new(StringComparer.OrdinalIgnoreCase)
+        { ".exe", ".com", ".cmd", ".bat", ".ps1", ".psm1", ".psd1", ".msi", ".msp", ".scr", ".lnk", ".url", ".vbs", ".vbe",
+          ".wsf", ".wsh", ".reg", ".inf", ".jar", ".py", ".pyw", ".sh", ".pif", ".cpl", ".msc", ".pdb", ".lib", ".exp", ".ilk",
+          ".obj", ".o", ".a", ".so", ".dylib", ".elf" };
+    private static readonly HashSet<string> CodeExtensions = new(StringComparer.OrdinalIgnoreCase) { ".dll", ".asi", ".luau", ".lua" };
 
     public void Dispose()
     {
@@ -118,29 +86,25 @@ internal sealed class PortwatchPackage : IDisposable
             }
             else
             {
-                if (file.Length > ExpandedLimit || assetName != Path.GetFileName(assetName)) throw PortwatchRunner.Manual();
+                if (file.Length > ExpandedLimit || assetName != Path.GetFileName(assetName))
+                    throw new InvalidDataException("The release file is not a valid mod package.");
                 ValidatePath(assetName);
-                package.Add(assetName, output => file.CopyTo(output));
+                package.Add(ScriptName(assetName), output => file.CopyTo(output));
             }
-            // Every data folder must accompany an entry point in the same area. A lone nested
-            // DLL or an unrelated configuration directory is not an installable mod.
-            var roots = package._parts.Select(p => Area(p.Relative)).Distinct().ToArray();
-            if (roots.Length == 0 || roots.Any(area => !package._parts.Any(p =>
-                    Area(p.Relative) == area && IsCode(p.Relative) && p.Relative.Count(c => c == '/') <= 1)))
-                throw PortwatchRunner.Manual();
+            if (package._parts.Count == 0) throw new InvalidDataException("No installable mod files were found in the package.");
             token.ThrowIfCancellationRequested();
             return package;
         }
         catch { package.Dispose(); throw; }
     }
 
-    private static string Area(string path)
-    {
-        int slash = path.IndexOf('/');
-        return slash < 0 ? "" : path[..slash].ToLowerInvariant();
-    }
+    // ViceHook reads VISE Luau scripts from scripts/ inside the mods folder. Keep that
+    // layout for loose scripts and for scripts the archive stored outside that folder.
+    private static string ScriptName(string relative) =>
+        Path.GetExtension(relative).ToLowerInvariant() is ".luau" or ".lua" &&
+        !relative.StartsWith("scripts/", StringComparison.OrdinalIgnoreCase) ? "scripts/" + relative : relative;
 
-    private static bool IsCode(string path) => Path.GetExtension(path).ToLowerInvariant() is ".dll" or ".asi" or ".luau";
+    private static bool IsCode(string path) => CodeExtensions.Contains(Path.GetExtension(path));
 
     private static void ValidatePath(string path)
     {
@@ -151,14 +115,30 @@ internal sealed class PortwatchPackage : IDisposable
             throw new InvalidDataException("The archive contains an unsafe file name.");
     }
 
+    private static bool Documentation(string path)
+    {
+        if (path.Contains('/')) return false;
+        var name = Path.GetFileNameWithoutExtension(path);
+        return Path.GetExtension(path).Equals(".md", StringComparison.OrdinalIgnoreCase) ||
+            name.StartsWith("readme", StringComparison.OrdinalIgnoreCase) || name.StartsWith("license", StringComparison.OrdinalIgnoreCase) ||
+            name.StartsWith("licence", StringComparison.OrdinalIgnoreCase) || name.StartsWith("notice", StringComparison.OrdinalIgnoreCase) ||
+            name.StartsWith("changelog", StringComparison.OrdinalIgnoreCase) || name.StartsWith("change-log", StringComparison.OrdinalIgnoreCase) ||
+            name.StartsWith("changes", StringComparison.OrdinalIgnoreCase) || name.StartsWith("credits", StringComparison.OrdinalIgnoreCase) ||
+            name.StartsWith("third_party", StringComparison.OrdinalIgnoreCase) || name.StartsWith("third-party", StringComparison.OrdinalIgnoreCase) ||
+            name.StartsWith("contributing", StringComparison.OrdinalIgnoreCase) || name.StartsWith("copying", StringComparison.OrdinalIgnoreCase) ||
+            name.Equals("install", StringComparison.OrdinalIgnoreCase) || name.Equals("uninstall", StringComparison.OrdinalIgnoreCase) ||
+            name.StartsWith("sha256", StringComparison.OrdinalIgnoreCase);
+    }
+
     private static List<(ZipArchiveEntry Entry, string Relative)> SelectFiles(ZipArchive zip)
     {
-        if (zip.Entries.Count > 512) throw new InvalidDataException("Too many files in the mod archive.");
+        if (zip.Entries.Count > MaxEntries) throw new InvalidDataException("Too many files in the mod archive.");
         var files = new List<(ZipArchiveEntry Entry, string Path)>();
         long total = 0;
         foreach (var entry in zip.Entries)
         {
             string path = entry.FullName.Replace('\\', '/');
+            while (path.StartsWith("./", StringComparison.Ordinal)) path = path[2..];
             bool directory = path.EndsWith('/');
             ValidatePath(directory ? path[..^1] : path);
             int type = (entry.ExternalAttributes >> 16) & 0xf000;
@@ -168,35 +148,46 @@ internal sealed class PortwatchPackage : IDisposable
             total += entry.Length;
             if (!directory) files.Add((entry, path));
         }
+        if (files.Count == 0) throw new InvalidDataException("The mod archive is empty.");
 
         // A release often has one versioned wrapper folder. Never flatten arbitrary subdirectories.
-        string prefix = files.Count == 0 ? "" : files[0].Path.Split('/')[0] + "/";
-        if (prefix.ToLowerInvariant() is "bin/" or "mods/" or "plugins/" or "scripts/" or "larp/" ||
-            !files.All(x => x.Path.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) ||
-            !files.Any(x => Area(x.Path[prefix.Length..]) is "bin" or "mods" or "plugins" or "scripts" or "larp"))
-            prefix = "";
+        string first = files[0].Path.Split('/')[0];
+        if (!ContentRoots.Contains(first) && files.All(x => x.Path.StartsWith(first + "/", StringComparison.OrdinalIgnoreCase)))
+            if (files.Any(x => !x.Path[(first.Length + 1)..].Contains('/') && IsCode(x.Path[(first.Length + 1)..]) ||
+                               ContentRoots.Contains(x.Path[(first.Length + 1)..].Split('/')[0])))
+                files = files.Select(x => (x.Entry, x.Path[(first.Length + 1)..])).ToList();
+
+        // Packages laid out for a port's mods folder keep only that folder. Installers,
+        // readmes and phone-app tools beside it are not part of the game mod.
+        string mods = files.Any(x => x.Path.StartsWith("larp/mods/", StringComparison.OrdinalIgnoreCase)) ? "larp/mods/" :
+            files.Any(x => x.Path.StartsWith("mods/", StringComparison.OrdinalIgnoreCase)) ? "mods/" : "";
+        if (mods.Length > 0)
+            files = files.Where(x => x.Path.StartsWith(mods, StringComparison.OrdinalIgnoreCase))
+                .Select(x => (x.Entry, x.Path[mods.Length..])).ToList();
 
         var result = new List<(ZipArchiveEntry, string)>();
-        foreach (var (entry, path) in files)
+        foreach (var (entry, raw) in files)
         {
-            var relative = path[prefix.Length..];
-            var first = relative.Split('/')[0].ToLowerInvariant();
-            if (relative.Contains('/') && first is "source" or "src" or "licenses" or "docs") continue;
-            if (!relative.Contains('/') && (first.EndsWith(".md", StringComparison.Ordinal) ||
-                Path.GetExtension(first) is "" or ".txt" && Path.GetFileNameWithoutExtension(first) is
-                    "license" or "readme" or "changelog" or "notice" or "third_party_notices")) continue;
-            if (first == "bin")
+            var relative = raw;
+            if (mods.Length == 0)
             {
-                if (!relative.Contains('/') || Area(relative[4..]) is not ("plugins" or "scripts")) throw PortwatchRunner.Manual();
-                relative = relative[4..];
+                if (relative.StartsWith("larp/", StringComparison.OrdinalIgnoreCase)) relative = relative[5..];
+                if (relative.StartsWith("bin/", StringComparison.OrdinalIgnoreCase)) relative = relative[4..];
+                if (relative.StartsWith("larp/", StringComparison.OrdinalIgnoreCase)) relative = relative[5..];
             }
-            if (relative.StartsWith("larp/mods/", StringComparison.OrdinalIgnoreCase)) relative = relative[5..];
-            if (!IsCode(relative) && Path.GetExtension(relative).ToLowerInvariant() is not
-                (".ini" or ".json" or ".toml" or ".cfg" or ".txt" or ".png" or ".dds" or ".wav"))
-                throw PortwatchRunner.Manual();
-            if (result.Count >= 256) throw new InvalidDataException("Too many files to install.");
+            if (relative.Length == 0) continue;
+            var top = relative.Split('/')[0];
+            if (IgnoredRoots.Contains(top)) continue;
+            if (BlockedExtensions.Contains(Path.GetExtension(relative))) continue;
+            if (mods.Length == 0 && relative.StartsWith("plugins/", StringComparison.OrdinalIgnoreCase))
+                relative = relative[8..];
+            if (Documentation(relative)) continue;
+            relative = ScriptName(relative);
+            if (result.Count >= MaxFiles) throw new InvalidDataException("Too many files to install.");
+            if (relative.Length == 0) continue;
             result.Add((entry, relative));
         }
+        if (result.Count == 0) throw new InvalidDataException("No installable mod files were found in the package.");
         return result;
     }
 
@@ -209,7 +200,13 @@ internal sealed class PortwatchPackage : IDisposable
             FileAccess.ReadWrite, FileShare.None, 81920, FileOptions.DeleteOnClose);
         _parts.Add(new(relative, target, file));
         extract(file);
-        if (file.Length == 0) throw new InvalidDataException("A mod file is empty.");
+        if (file.Length == 0)
+        {
+            if (IsCode(relative)) throw new InvalidDataException("A mod file is empty.");
+            _parts.RemoveAt(_parts.Count - 1);
+            file.Dispose();
+            return;
+        }
         file.Position = 0;
         switch (Path.GetExtension(relative).ToLowerInvariant())
         {
@@ -218,11 +215,11 @@ internal sealed class PortwatchPackage : IDisposable
                 ModPackage.CheckDll(file, requireX64: true);
                 break;
             case ".luau":
-                if (file.Length > 4 * 1024 * 1024) throw PortwatchRunner.Manual();
+                if (file.Length > 4 * 1024 * 1024) throw new InvalidDataException("The script is too large.");
                 using (var reader = new StreamReader(file, new UTF8Encoding(false, true), false, leaveOpen: true))
                 {
                     string text = reader.ReadToEnd().TrimStart();
-                    if (text.Length == 0 || text.Contains('\0') || text.StartsWith('<')) throw PortwatchRunner.Manual();
+                    if (text.Length == 0 || text.Contains('\0') || text.StartsWith('<')) throw new InvalidDataException("The script is not valid Luau source.");
                 }
                 break;
         }

@@ -1,4 +1,13 @@
 {
+  "Skip game intro": "Spielintro überspringen",
+  "Skip launcher splash screens": "Launcher-Startbilder überspringen",
+  "Repair": "Reparieren",
+  "Game version": "Spielversion",
+  "Required version": "Erforderliche Version",
+  "Inactive in co-op": "Im Koop-Modus inaktiv",
+  "Install the bundled GeroMod6? Replaced files are backed up in .alaska-mods/history.": "Mitgeliefertes GeroMod6 installieren? Ersetzte Dateien werden unter .alaska-mods/history gesichert.",
+  "Local installation": "Lokale Installation",
+  "Requires a compatible game (1.0.2.1) and the bundled package.": "Benötigt Spielversion 1.0.2.1 und das mitgelieferte Mod-Paket.",
   "Confirm": "Bestätigen",
   "No": "Nein",
   "Yes": "Ja",
@@ -562,5 +571,15 @@
   "Install updates automatically on exit": "Updates beim Beenden automatisch installieren",
   "Port": "Port",
   "Migrate from…": "Migrieren von…",
-  "4PlayersCoop is missing. Reinstall it from Mods.": "4PlayersCoop fehlt. Installiere es im Bereich Mods erneut."
+  "4PlayersCoop is missing. Reinstall it from Mods.": "4PlayersCoop fehlt. Installiere es im Bereich Mods erneut.",
+  "Resolution, image previews, a working GeroMod6 weather menu, persistent favourites and automatic Vehicle Forge projects.": "Auflösung, Bildvorschauen, ein funktionierendes GeroMod6-Wettermennü, dauerhafte Favoriten und automatische Vehicle-Forge-Projekte.",
+  "Resolution now takes effect at launch: VODKA receives LARP_RESOLUTION, while sizes outside its list (including 2560x1080) use the built-in ultrawide patches. The shared port selector also sets the port Play starts.": "Die Auflösung wird jetzt beim Start angewendet: VODKA erhält LARP_RESOLUTION; Größen außerhalb seiner Liste (einschließlich 2560x1080) nutzen die eingebauten Ultrawide-Patches. Die gemeinsame Portauswahl legt auch den Port fest, den Play startet.",
+  "GeroMod6 weather presets use the tested native call and work; Clear skies, Sunny, Overcast, Fog, Rain, Thunderstorm and Hurricane are available.": "Die GeroMod6-Wettervoreinstellungen verwenden den getesteten nativen Aufruf und funktionieren; Clear skies, Sunny, Overcast, Fog, Rain, Thunderstorm und Hurricane stehen zur Verfügung.",
+  "GeroMod6 favourites are saved to settings.ini and restored on the next launch.": "GeroMod6-Favoriten werden in settings.ini gespeichert und beim nächsten Start wiederhergestellt.",
+  "Infinite ammo now also covers grenades and throwables, launchers and the Proximity Mine.": "Unendliche Munition gilt jetzt auch für Granaten und Wurfwaffen, Werfer und die Proximity Mine.",
+  "GeroMod6 clothing previews are images instead of a 3D character; custom vehicle cards have front views.": "Die GeroMod6-Kleidungsvorschauen sind Bilder statt einer 3D-Figur; die Karten der eigenen Fahrzeuge haben Frontansichten.",
+  "The bundled GeroMod6-VehicleForge-Local source projects are installed and updated automatically in Vehicle Forge's Projects folder.": "Die mitgelieferten GeroMod6-VehicleForge-Local-Quellprojekte werden automatisch im Projects-Ordner von Vehicle Forge installiert und aktualisiert.",
+  "Native mods are installed only in the selected port's mods folder; large packages work, the main release asset is chosen automatically and the false custom-setup error is gone.": "Native Mods werden nur im mods-Ordner des ausgewählten Ports installiert; große Pakete funktionieren, das Haupt-Release-Asset wird automatisch gewählt und die falsche Custom-Setup-Fehlermeldung ist weg.",
+  "Since 0.2.0: Menyoo DX12 and 4PlayersCoop install automatically, GeroMod6 gets the Vodka in-frame overlay, game intro and launcher splash can be skipped, and the game window has its own icon and caption.": "Seit 0.2.0: Menyoo DX12 und 4PlayersCoop werden automatisch installiert, GeroMod6 erhält das Vodka-In-Frame-Overlay, Spielintro und Launcher-Splash können übersprungen werden und das Spielfenster hat ein eigenes Symbol und einen eigenen Titel.",
+  "Also included: game version detection (PE and MicrosoftGame.Config), mod update offers only for newer versions, and the shared, remembered port selection.": "Außerdem: Spielversion-Erkennung (PE und MicrosoftGame.Config), Mod-Updates nur für neuere Versionen und die gemeinsame, gespeicherte Portauswahl."
 }

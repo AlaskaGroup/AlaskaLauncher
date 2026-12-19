@@ -20,6 +20,8 @@ public partial class MainWindow
         p.Game = Path.GetDirectoryName(exe)!;
         Save();
         ManagedRunners.SyncAll(Root, p.Game);
+        EnsureOfficialBundle("Vodka");
+        EnsureOfficialBundle("LarpCity");
         Go(page);
     }
     void Locate()
@@ -84,7 +86,14 @@ public partial class MainWindow
                 ManagedRunners.Sync(folder,p.Game);
                 var mods = ModsStoreFor("Vodka");
                 var installedMods = mods.List();
-                if (!p.Safe) mods.CheckEnabledFiles(installedMods);
+                if (!p.Safe)
+                {
+                    mods.CheckEnabledFiles(installedMods);
+                    if (installedMods.Any(m => m.BuiltIn && m.Enabled) &&
+                        (Trusted(port) is not { } bundle || !GeroCompatible(port, bundle) ||
+                         installedMods.Any(m => m.BuiltIn && m.Enabled && m.Build != bundle.Build)))
+                        throw new IOException(T("GeroMod6 compatibility changed. Disable it or launch without mods."));
+                }
                 var coop = !p.Safe && installedMods.Any(m => m.Id.Equals(CoopInstaller.Id, StringComparison.OrdinalIgnoreCase) && m.Enabled);
                 var coopExe = Path.Combine(folder,"vodka-coop.exe");
                 if (coop && !File.Exists(coopExe)) throw new IOException(T("4PlayersCoop is missing. Reinstall it from Mods."));
@@ -94,10 +103,13 @@ public partial class MainWindow
                     StandardOutputEncoding=System.Text.Encoding.UTF8, StandardErrorEncoding=System.Text.Encoding.UTF8,
                     ArgumentList={"run",GameExe,"--execute","--console","series-s"}
                 };
-                if (coop)
+                if (coop || p.SkipGameIntro)
                 {
                     start.ArgumentList.Add("--");
                     start.ArgumentList.Add("-skipToIIS");
+                }
+                if (coop)
+                {
                     var dataDir = PortPaths.Data("Vodka",folder);
                     var local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
                     var cacheDir = Directory.Exists(Path.Combine(folder,"cache")) ? Path.Combine(folder,"cache") : Path.Combine(local,"larp","cache");
@@ -127,6 +139,11 @@ public partial class MainWindow
                     if (Directory.Exists(path) || File.Exists(path)) start.Environment[name]=path;
                 if (File.Exists(Path.Combine(folder,"SDL3.dll"))) start.Environment["LARP_SDL_PATH"]=folder;
                 if (p.Safe) start.Environment["LARP_NO_MODS"]="1";
+                else if (!coop && installedMods.Any(m=>m.BuiltIn && m.Enabled))
+                {
+                    start.Environment.Remove("LARP_NO_MODS");
+                    start.Environment.TryAdd("LARP_MODS_DIR",Path.Combine(folder,"mods"));
+                }
             }
             else if (victory)
             {
@@ -198,15 +215,37 @@ public partial class MainWindow
                     var store = ModsStoreFor(port);
                     var mods = store.List();
                     store.CheckEnabledFiles(mods);
-                    if (mods.Any(m => m.BuiltIn && m.Enabled && (m.Build != Build || !GeroCompatible(port, Trusted()))))
+                    if (mods.Any(m => m.BuiltIn && m.Enabled && (m.Build != Build || !GeroCompatible(port, Trusted(port)))))
                         throw new IOException(T("GeroMod6 compatibility changed. Disable it or launch without mods."));
                 }
                 if (p.Folder == "" && p.RunnerKey != "") ManagedRunners.Sync(Runner, p.Game);
                 Configure(start, console);
                 start.Environment["LARP_DISPLAY_MODE"] = displayMode;
             }
+            if (p.PendingResolution.TryGetValue(port, out var size))
+            {
+                var file = PortSettingsPath(port);
+                var row = Read(file).LastOrDefault(r => r.Key == "resolution");
+                RunnerPackage.RequireRealFolder(Path.GetDirectoryName(file)!);
+                Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+                CnfIni.Save(file, row?.Section ?? "picture", "resolution", size, row?.Value);
+                p.PendingResolution.Remove(port);
+                Save();
+            }
+            if (vodka)
+            {
+                // VODKA ignores a resolution line in settings.ini: its Resolution option is
+                // applied at launch through LARP_RESOLUTION (and the built-in ultrawide
+                // patches for sizes outside its own list, such as 2560x1080).
+                var chosenResolution = Read(PortSettingsPath("Vodka")).LastOrDefault(r => r.Key == "resolution")?.Value;
+                VodkaResolution.Apply(start, ManagedRunners.Folder(Root, "Vodka"), chosenResolution,
+                    message => Log("Vodka resolution: " + message, ConsoleLevel.Warn));
+            }
             Log("Starting " + PortTitle(port), ConsoleLevel.Start);
             using var process = Process.Start(start) ?? throw new IOException(Exe);
+            var exit = process.WaitForExitAsync();
+            var ready = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var caption = GameCaption.Watch(process, exit, ready);
             var stdout = PumpOutputAsync(process.StandardOutput);
             var stderr = PumpOutputAsync(process.StandardError);
             playing = true;
@@ -214,15 +253,15 @@ public partial class MainWindow
             p.Last = DateTime.UtcNow;
             SetGameActivity(true);
             Go(page);
-            var logo = new LoadingWindow(false) { Owner = this };
+            var logo = p.SkipSplash ? null : new LoadingWindow(false) { Owner = this };
             try
             {
-                logo.Show();
-                await MonitorSession(process, logo);
+                logo?.Show();
+                await MonitorSession(exit, ready.Task, caption, logo);
             }
             finally
             {
-                if (logo.IsVisible) logo.Close();
+                if (logo?.IsVisible == true) logo.Close();
                 SetGameActivity(false);
             }
             await Task.WhenAny(Task.WhenAll(stdout, stderr), Task.Delay(TimeSpan.FromSeconds(2)));
@@ -325,7 +364,7 @@ public partial class MainWindow
                 throw;
             }
             Activate(key);
-            TryBundle("LarpCity", false);
+            EnsureOfficialBundle("LarpCity");
         });
     }
 

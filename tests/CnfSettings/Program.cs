@@ -30,8 +30,18 @@ var setting = rows[0].Setting!;
 Check(setting.Label == "Future setting" && setting.Values.Select(c => c.Value).SequenceEqual(["default", "-1.5", "+0.25", "ultra quality", "6x"]), "Preserve tokens from a future release");
 Check(rows[1].Setting!.Values.Select(c => c.Value).SequenceEqual(["default", "-2", "-1", "0", "1", "2", "3", "4"]), "Expand numeric ranges");
 Check(rows[3].Setting!.Values[0] == ("default", "default (off)"), "Store the underlying default token");
+Check(CnfSettings.Picture.Single(x => x.Key == "resolution").Values.Contains(("2560x1080", "2560x1080 (UW)")),
+    "The resolution list includes 2560x1080 ultrawide");
 
 var path = Path.GetTempFileName();
+try
+{
+    CnfIni.Save(path, "picture", "resolution", "1920x1080", null);
+    CnfIni.Save(path, "picture", "resolution", "default", "1920x1080");
+    var size = CnfIni.Rows(File.ReadAllText(path)).Single(r => r.Key == "resolution");
+    Check(size.Section == "picture" && size.Value == "default", "Resolution reset");
+}
+finally { File.WriteAllText(path, ""); }
 try
 {
     var before = fixture.ReplaceLineEndings("\r\n");

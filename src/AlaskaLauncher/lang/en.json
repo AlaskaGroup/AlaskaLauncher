@@ -1,4 +1,13 @@
 {
+  "Skip game intro": "Skip game intro",
+  "Skip launcher splash screens": "Skip launcher splash screens",
+  "Repair": "Repair",
+  "Game version": "Game version",
+  "Required version": "Required version",
+  "Inactive in co-op": "Inactive in co-op",
+  "Install the bundled GeroMod6? Replaced files are backed up in .alaska-mods/history.": "Install the bundled GeroMod6? Replaced files are backed up in .alaska-mods/history.",
+  "Local installation": "Local installation",
+  "Requires a compatible game (1.0.2.1) and the bundled package.": "Requires a compatible game (1.0.2.1) and the bundled package.",
   "Confirm": "Confirm",
   "No": "No",
   "Yes": "Yes",
@@ -562,5 +571,15 @@
   "Install updates automatically on exit": "Install updates automatically on exit",
   "Port": "Port",
   "Migrate from…": "Migrate from…",
-  "4PlayersCoop is missing. Reinstall it from Mods.": "4PlayersCoop is missing. Reinstall it from Mods."
+  "4PlayersCoop is missing. Reinstall it from Mods.": "4PlayersCoop is missing. Reinstall it from Mods.",
+  "Resolution, image previews, a working GeroMod6 weather menu, persistent favourites and automatic Vehicle Forge projects.": "Resolution, image previews, a working GeroMod6 weather menu, persistent favourites and automatic Vehicle Forge projects.",
+  "Resolution now takes effect at launch: VODKA receives LARP_RESOLUTION, while sizes outside its list (including 2560x1080) use the built-in ultrawide patches. The shared port selector also sets the port Play starts.": "Resolution now takes effect at launch: VODKA receives LARP_RESOLUTION, while sizes outside its list (including 2560x1080) use the built-in ultrawide patches. The shared port selector also sets the port Play starts.",
+  "GeroMod6 weather presets use the tested native call and work; Clear skies, Sunny, Overcast, Fog, Rain, Thunderstorm and Hurricane are available.": "GeroMod6 weather presets use the tested native call and work; Clear skies, Sunny, Overcast, Fog, Rain, Thunderstorm and Hurricane are available.",
+  "GeroMod6 favourites are saved to settings.ini and restored on the next launch.": "GeroMod6 favourites are saved to settings.ini and restored on the next launch.",
+  "Infinite ammo now also covers grenades and throwables, launchers and the Proximity Mine.": "Infinite ammo now also covers grenades and throwables, launchers and the Proximity Mine.",
+  "GeroMod6 clothing previews are images instead of a 3D character; custom vehicle cards have front views.": "GeroMod6 clothing previews are images instead of a 3D character; custom vehicle cards have front views.",
+  "The bundled GeroMod6-VehicleForge-Local source projects are installed and updated automatically in Vehicle Forge's Projects folder.": "The bundled GeroMod6-VehicleForge-Local source projects are installed and updated automatically in Vehicle Forge's Projects folder.",
+  "Native mods are installed only in the selected port's mods folder; large packages work, the main release asset is chosen automatically and the false custom-setup error is gone.": "Native mods are installed only in the selected port's mods folder; large packages work, the main release asset is chosen automatically and the false custom-setup error is gone.",
+  "Since 0.2.0: Menyoo DX12 and 4PlayersCoop install automatically, GeroMod6 gets the Vodka in-frame overlay, game intro and launcher splash can be skipped, and the game window has its own icon and caption.": "Since 0.2.0: Menyoo DX12 and 4PlayersCoop install automatically, GeroMod6 gets the Vodka in-frame overlay, game intro and launcher splash can be skipped, and the game window has its own icon and caption.",
+  "Also included: game version detection (PE and MicrosoftGame.Config), mod update offers only for newer versions, and the shared, remembered port selection.": "Also included: game version detection (PE and MicrosoftGame.Config), mod update offers only for newer versions, and the shared, remembered port selection."
 }

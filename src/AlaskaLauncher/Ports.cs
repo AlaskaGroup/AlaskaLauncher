@@ -22,7 +22,13 @@ public partial class MainWindow
     {
         if (!PortKeys.Contains(port)) return;
         selectedPort = port;
-        if (p.SelectedPort != port) { p.SelectedPort = port; Save(); }
+        // The choice in the shared selector is also the port the home Play button
+        // launches. Otherwise a setting edited here (resolution, mods, saves)
+        // would be applied to one port while Play still started another.
+        p.Port = port;
+        p.UseVodka = port == "Vodka";
+        p.SelectedPort = port;
+        Save();
         Go(page);
     }
 

@@ -98,6 +98,55 @@ internal sealed class PortwatchClient
         && !Regex.IsMatch(name, @"(?:^|[-_.])(sdk|linux|macos|android|ps5|arm64|win32|x86|source|sources|src|symbols|debug|developer|installer)(?:[-_.]|$)",
             RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
+    // A release can carry several components beside the mod itself (an importer, a
+    // loader for another port, an updater). Prefer the archive whose name is closest
+    // to the project's own name instead of installing whichever asset GitHub lists first.
+    internal static PortwatchAsset? PickPrimaryAsset(PortwatchMod mod, IEnumerable<PortwatchAsset> assets)
+    {
+        var candidates = assets.Where(a => Path.GetExtension(a.Name).ToLowerInvariant() is ".zip" or ".dll" or ".asi" or ".luau").ToArray();
+        if (candidates.Length <= 1) return candidates.FirstOrDefault();
+        static string Normalize(string text) => new(text.ToLowerInvariant().Where(char.IsLetterOrDigit).ToArray());
+        static int Distance(string a, string b)
+        {
+            var previous = new int[b.Length + 1];
+            var current = new int[b.Length + 1];
+            for (int j = 0; j <= b.Length; ++j) previous[j] = j;
+            for (int i = 1; i <= a.Length; ++i)
+            {
+                current[0] = i;
+                for (int j = 1; j <= b.Length; ++j)
+                    current[j] = Math.Min(Math.Min(current[j - 1] + 1, previous[j] + 1),
+                        previous[j - 1] + (char.ToLowerInvariant(a[i - 1]) == char.ToLowerInvariant(b[j - 1]) ? 0 : 1));
+                (previous, current) = (current, previous);
+            }
+            return previous[b.Length];
+        }
+        static double Similarity(string name, string asset)
+        {
+            int longest = Math.Max(name.Length, asset.Length);
+            return longest == 0 ? 0 : 1d - (double)Distance(name, asset) / longest;
+        }
+        var project = new[] { Normalize(mod.Name), Normalize(mod.Repo[(mod.Repo.LastIndexOf('/') + 1)..]) }
+            .Where(x => x.Length > 0).Distinct().ToArray();
+        var component = new Regex(@"(?:^|[-_. ])(update|patch|hotfix|fix|importer|source|sdk|devkit|template|example|sample|loader|revive|vise|pengvin|menyoo)(?:[-_. ]|$)", RegexOptions.IgnoreCase);
+        PortwatchAsset? best = null;
+        double bestScore = double.NegativeInfinity;
+        foreach (var asset in candidates)
+        {
+            var stem = Path.GetFileNameWithoutExtension(asset.Name);
+            var normalized = Normalize(stem);
+            double score = project.Length == 0 ? 0 : project.Max(name => Similarity(name, normalized));
+            if (component.IsMatch(stem)) score -= 0.08;
+            if (Path.GetExtension(asset.Name).Equals(".zip", StringComparison.OrdinalIgnoreCase)) score += 0.01;
+            if (score > bestScore || Math.Abs(score - bestScore) < 0.0001 && (best == null || asset.Name.Length < best.Name.Length))
+            {
+                bestScore = score;
+                best = asset;
+            }
+        }
+        return best;
+    }
+
     internal async Task<FileStream> DownloadAsync(PortwatchAsset asset, IProgress<long>? progress, CancellationToken token)
     {
         if (!Repository.IsMatch(asset.Repo) || !SafeSegment(asset.Tag) || !SupportedName(asset.Name) ||

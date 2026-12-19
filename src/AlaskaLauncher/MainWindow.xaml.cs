@@ -16,7 +16,7 @@ public partial class MainWindow : Window
 {
     static readonly string Root = Path.Combine(File.Exists(Path.Combine(AppContext.BaseDirectory, "portable.flag")) ?
         AppContext.BaseDirectory : Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AlaskaLauncher");
-    static readonly string Config = Path.Combine(Root, "config", "launcher.json");
+    internal static readonly string Config = Path.Combine(Root, "config", "launcher.json");
     readonly Preferences p = Preferences.Load(Config);
     string Runner => p.Folder != "" ? p.Folder : p.RunnerKey == "" ?
         Path.Combine(Root, "runners", "LarpCity") : ManagedRunners.Folder(Root, p.RunnerKey);
@@ -38,6 +38,15 @@ public partial class MainWindow : Window
         InitializeComponent();
         InstallFixture();
         selectedPort = PortKeys.Contains(p.SelectedPort) ? p.SelectedPort : ActivePort;
+        // Keep the remembered shared selection as the active launch port too. This
+        // also migrates configs saved before the shared selector changed the port.
+        if (PortKeys.Contains(p.SelectedPort) &&
+            (p.Port != selectedPort || p.UseVodka != (selectedPort == "Vodka")))
+        {
+            p.Port = selectedPort;
+            p.UseVodka = selectedPort == "Vodka";
+            Save();
+        }
 
         // Publish the launcher activity as soon as the process starts, before any navigation.
         Log("Starting AlaskaLauncher " + ReleaseLine.Current, ConsoleLevel.Start);
