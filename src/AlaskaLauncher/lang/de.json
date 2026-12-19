@@ -1,4 +1,8 @@
 {
+  "Custom vehicles": "Eigene Fahrzeuge",
+  "Source projects": "Quellprojekte",
+  "Native model keys": "Native Modellschlüssel",
+  "Native spawning requires a compatible Vehicle Forge runtime.": "Das Spawnen erfordert eine kompatible Vehicle-Forge-Laufzeit.",
   "Skip game intro": "Spielintro überspringen",
   "Skip launcher splash screens": "Launcher-Startbilder überspringen",
   "Repair": "Reparieren",

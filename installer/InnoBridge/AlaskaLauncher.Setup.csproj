@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <PlatformTarget>x64</PlatformTarget>
+    <AssemblyName>AlaskaLauncher.Setup</AssemblyName>
+    <ApplicationIcon>../../src/AlaskaLauncher/Assets/logo.ico</ApplicationIcon>
+    <AssemblyTitle>AlaskaLauncher Setup</AssemblyTitle>
+    <Product>AlaskaLauncher</Product>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <PublishSingleFile>true</PublishSingleFile>
+    <EnableCompressionInSingleFile>false</EnableCompressionInSingleFile>
+    <SelfContained>true</SelfContained>
+    <PublishTrimmed>true</PublishTrimmed>
+    <TrimMode>full</TrimMode>
+    <DebugType>none</DebugType>
+  </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="$(WizardPath)" LogicalName="Wizard.exe" Condition="'$(WizardPath)' != ''" />
+    <EmbeddedResource Include="$(WizardHashPath)" LogicalName="Wizard.sha256" Condition="'$(WizardHashPath)' != ''" />
+  </ItemGroup>
+</Project>

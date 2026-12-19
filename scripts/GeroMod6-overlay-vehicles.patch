@@ -1,0 +1,242 @@
+diff --git a/src/custom.h b/src/custom.h
+index fe69f8b..a602753 100644
+--- a/src/custom.h
++++ b/src/custom.h
+@@ -31,6 +31,8 @@ inline Art fallbackArt(const Model& model,bool weapon){
+     return Art::Car;
+ }
+ inline uint64_t installedKey(std::string_view id,std::string_view row){
++    if(row.substr(0,3)=="\xef\xbb\xbf")row.remove_prefix(3);
++    if(!row.empty()&&row.back()=='\r')row.remove_suffix(1);
+     auto tab=row.find('\t');
+     if(tab==row.npos)return 0;
+     auto model=row.substr(0,tab);
+diff --git a/src/overlay_layout.h b/src/overlay_layout.h
+new file mode 100644
+index 0000000..36c6deb
+--- /dev/null
++++ b/src/overlay_layout.h
+@@ -0,0 +1,19 @@
++#pragma once
++#include <algorithm>
++
++namespace OverlayLayout {
++constexpr float referenceWidth = 1820.f, referenceHeight = 1024.f;
++constexpr float minContentWidth = 706.f;
++
++// Scale both axes equally from the client height. On very narrow windows,
++// shrink uniformly to keep the menu and the widest side panel on screen.
++struct Viewport {
++    float width = referenceWidth, height = referenceHeight, scale = 1.f;
++    static Viewport from(float width, float height) {
++        if (!(width > 0 && height > 0)) return {};
++        return {width, height, std::min(height/referenceHeight, width/minContentWidth)};
++    }
++    float x(float value) const { return value*scale/width; }
++    float y(float value) const { return value*scale/height; }
++};
++}
+diff --git a/src/plugin.cpp b/src/plugin.cpp
+index 77515e4..e8556fd 100644
+--- a/src/plugin.cpp
++++ b/src/plugin.cpp
+@@ -6,6 +6,7 @@
+ #include "menu.h"
+ #include "controls.h"
+ #include "spawn.h"
++#include "overlay_layout.h"
+ #include <natives.h>
+ #include "browser.h"
+ #include <cstdio>
+@@ -21,6 +22,7 @@
+ namespace {
+ Menu menu;
+ HMODULE pluginModule{};
++std::map<std::string,bool> customSourceReady;
+ void loadCustomKeys(){
+     wchar_t path[32768];
+     const auto n=GetModuleFileNameW(pluginModule,path,32768);
+@@ -30,20 +32,36 @@ void loadCustomKeys(){
+     wchar_t local[32768]{};
+     auto length=GetEnvironmentVariableW(L"LOCALAPPDATA",local,32768);
+     std::ifstream index;
+-    if(length && length<32768)
+-        index.open(std::filesystem::path(local)/"VehicleForge"/"addons.tsv");
++    std::filesystem::path vehicleForgeRoot;
++    customSourceReady.clear();
++    if(length && length<32768) {
++        vehicleForgeRoot=std::filesystem::path(local)/"VehicleForge";
++        index.open(vehicleForgeRoot/"addons.tsv");
++    }
+     for(auto& car:customList){
+         std::string id(car.id);
+         wchar_t value[32]{};
+         if(n && n<32768)GetPrivateProfileStringW(L"Vehicles",std::wstring(id.begin(),id.end()).c_str(),L"",value,32,root.c_str());
+         std::wstring token(value);
+         car.key=parseVehicleKey(std::string(token.begin(),token.end()));
++        if(!vehicleForgeRoot.empty()) {
++            auto folder=vehicleForgeRoot/"Projects"/"GeroMod6-VehicleForge-Local"/id;
++            std::error_code error;
++            customSourceReady[id]=std::filesystem::is_regular_file(folder/(id+".vehicle"),error) &&
++                std::filesystem::is_regular_file(folder/(id+".glb"),error);
++        }
+     }
+     std::string row;
+     while(std::getline(index,row)){
+         for(auto& car:customList)if(!car.key)car.key=installedKey(car.id,row);
+     }
+ }
++const char* customVehicleStatus(const Model& model) {
++    if(std::string_view(model.id)=="dune4") return "3D model missing (textures only)";
++    auto ready=customSourceReady.find(model.id);
++    if(ready!=customSourceReady.end()&&ready->second) return "Source ready - native build needed";
++    return "Bundled source missing - open launcher";
++}
+ int banner = -1;
+ constexpr uint32_t white = 0xFFFFFFFF, black = 0x010409F0, glass = 0x030911B0;
+ DWORD menuKey=VK_F12;
+@@ -172,15 +190,53 @@ const Model* handleInput() {
+     return command;
+ }
+ 
+-// Layout units match a 1820 x 1024 viewport. ViceHook uses normalized coordinates.
+-constexpr float screenW = 1820, screenH = 1024, x0 = 24, y0 = 19, w = 344, rowH = 26;
++// Layout stays the same width at a given client height, including ultrawide.
++// Convert every axis using the actual game client, not the reference width.
++constexpr float x0 = 24, y0 = 19, w = 344, rowH = 26;
++constexpr float bannerH = 86;
++OverlayLayout::Viewport viewport;
++HWND overlayWindow{};
++bool gameClient(HWND window, RECT& rect) {
++    DWORD pid=0;
++    if(!window || !IsWindowVisible(window) || IsIconic(window)) return false;
++    GetWindowThreadProcessId(window,&pid);
++    if(pid!=GetCurrentProcessId()) return false;
++    wchar_t cls[64]{};
++    GetClassNameW(window,cls,64);
++    if(!wcscmp(cls,L"ConsoleWindowClass") || !wcscmp(cls,L"ViceHookOverlay")) return false;
++    return GetClientRect(window,&rect) && rect.right>0 && rect.bottom>0;
++}
++void updateViewport() {
++    RECT rect{};
++    HWND foreground=GetForegroundWindow();
++    if(gameClient(foreground,rect)) overlayWindow=foreground;
++    else if(!gameClient(overlayWindow,rect)) {
++        struct Candidate { HWND window{}; RECT rect{}; long long area=0; } best;
++        EnumWindows([](HWND window,LPARAM param)->BOOL {
++            RECT r{};
++            if(gameClient(window,r)) {
++                auto& candidate=*reinterpret_cast<Candidate*>(param);
++                long long area=static_cast<long long>(r.right)*r.bottom;
++                if(area>candidate.area) candidate={window,r,area};
++            }
++            return TRUE;
++        },reinterpret_cast<LPARAM>(&best));
++        if(!best.window) return;
++        overlayWindow=best.window;
++        rect=best.rect;
++    }
++    viewport=OverlayLayout::Viewport::from(float(rect.right),float(rect.bottom));
++}
+ constexpr uint32_t muted = 0xC0CAD6FF, accent = 0x43ADFFFF;
+ 
+ void box(float x, float y, float widthPx, float heightPx, uint32_t color) {
+-    drawRect(x/screenW, y/screenH, widthPx/screenW, heightPx/screenH, color);
++    drawRect(viewport.x(x), viewport.y(y), viewport.x(widthPx), viewport.y(heightPx), color);
+ }
+ void label(const char* text, float x, float y, float size, uint32_t color, int align = 0) {
+-    drawText(text, x/screenW, y/screenH, size/screenH, color, align);
++    drawText(text, viewport.x(x), viewport.y(y), viewport.y(size), color, align);
++}
++void imageBox(int texture,float x,float y,float width,float height) {
++    drawImage(texture,viewport.x(x),viewport.y(y),viewport.x(width),viewport.y(height),1.f);
+ }
+ 
+ void drawSwitch(float x, float y, bool on) {
+@@ -260,7 +316,7 @@ void preview(const Model& model) {
+         box(x,y,width,height,black);
+         // Fit the wider silhouette inside the same fixed preview slot.
+         const float h=missing?width*836.f/1882.f:height;
+-        if(image>=0)drawImage(image,x/screenW,(y+(height-h)/2)/screenH,width/screenW,h/screenH,1.f);
++        if(image>=0)imageBox(image,x,y+(height-h)/2,width,h);
+         else label("Image unavailable",x+width/2,y+64,13,muted,1);
+         y+=height;
+     }
+@@ -274,7 +330,7 @@ void preview(const Model& model) {
+     box(x+10,y+rowH,width-20,1,0xFFFFFF20);
+     label(model.id,x+10,y+rowH+5,std::min(13.f,360.f/std::max<size_t>(1,std::strlen(model.id))),muted);
+     if(browser.kind==Action::CustomCars && !model.key){
+-        label(std::string_view(model.id)=="dune4"?"3D model required (textures only)":"Install native Vehicle Forge package",x+10,y+2*rowH+5,12,accent);
++        label(customVehicleStatus(model),x+10,y+2*rowH+5,12,accent);
+         return;
+     }
+     if(browser.wardrobe()){
+@@ -346,7 +402,7 @@ void useModel(const Model& model, Ped ped) {
+     if(!browser.vehicles()) return storyItem(model,ped);
+     if(browser.kind==Action::CustomCars && !model.key){
+         loadCustomKeys();
+-        if(!model.key)return; // The card already explains the missing package.
++        if(!model.key){showNotification(customVehicleStatus(model));return;}
+     }
+     std::string group=model.group;
+     float distance=group=="Flyers" || group=="Trains" || group=="Boats yachts"?35.f:
+@@ -395,14 +451,20 @@ void profilePanel(bool apply) {
+ }
+ 
+ void render() {
++    updateViewport();
+     const auto& page = pages[menu.page];
+     constexpr float right = x0+w-10, center = x0+w/2;
+-    if (banner >= 0) drawImage(banner, x0/screenW, y0/screenH, w/screenW, 86/screenH, 1.f);
++    if (banner >= 0) {
++        // The bundled image is 3:1. Fit it into the fixed banner slot.
++        box(x0,y0,w,bannerH,black);
++        constexpr float imageWidth=3*bannerH;
++        imageBox(banner,center-imageWidth/2,y0,imageWidth,bannerH);
++    }
+     else {
+-        box(x0,y0,w,86,black);
++        box(x0,y0,w,bannerH,black);
+         label("GeroMod6",center,y0+22,36,accent,1);
+     }
+-    float y = y0 + 86;
++    float y = y0 + bannerH;
+     if(browser.active) return renderBrowser(y);
+     box(x0, y, w, rowH, black);
+     label(page.title, x0+10, y+6, 13, white);
+diff --git a/tests/navigation.cpp b/tests/navigation.cpp
+index d307254..81659c4 100644
+--- a/tests/navigation.cpp
++++ b/tests/navigation.cpp
+@@ -21,8 +21,23 @@ struct Fake {
+ #include "../src/reserve.h"
+ #include "../src/favorites.h"
+ #include "../src/weather.h"
++#include "../src/overlay_layout.h"
+ #include <map>
+ int main(){
++    auto hd=OverlayLayout::Viewport::from(1920,1080);
++    auto ultra=OverlayLayout::Viewport::from(2560,1080);
++    auto superwide=OverlayLayout::Viewport::from(3840,1080);
++    auto portrait=OverlayLayout::Viewport::from(540,1080);
++    auto equal=[](float a,float b){return std::abs(a-b)<.001f;};
++    assert(equal(hd.x(344)*hd.width,ultra.x(344)*ultra.width));
++    assert(equal(hd.x(344)*hd.width,superwide.x(344)*superwide.width));
++    for(auto view:{hd,ultra,superwide,portrait}){
++        assert(equal(view.x(344)*view.width,view.y(344)*view.height));
++        assert(equal(view.x(260)*view.width/(view.y(146)*view.height),260.f/146));
++        assert(equal(view.x(258)*view.width/(view.y(86)*view.height),3.f));
++        assert(view.x(706)<=1.00001f);
++    }
++    assert(OverlayLayout::Viewport::from(0,0).scale==1.f);
+     std::set<uint64_t> savedFavourites{0x1234ULL,0x0f0e0d0c0b0a0908ULL,0xa1b2c3d4ULL};
+     std::set<uint64_t> loadedFavourites;
+     Favorites::decode(Favorites::encode(savedFavourites)+",broken,12345678901234567",loadedFavourites);
+@@ -35,6 +50,7 @@ int main(){
+     assert(installedKey("patriot","gero_patriot\t31e0654506b89c1b\tLimo")==0x31e0654506b89c1bULL);
+     assert(!installedKey("dune4","gero_patriot\t31e0654506b89c1b\tLimo"));
+     assert(!installedKey("patriot","patriot\tbad"));
++    assert(installedKey("patriot","\xef\xbb\xbfgero_patriot\t31e0654506b89c1b\r")==0x31e0654506b89c1bULL);
+     struct Inventory {
+         std::map<uint32_t,int> amounts;
+         uint32_t ownedAmmo(uint32_t key){return amounts.count(key)?key:0;}

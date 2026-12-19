@@ -1,15 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-mkdir -p artifacts
-dest=$(mktemp -d "$PWD/artifacts/build-XXXXXXXX")
-dotnet publish src/AlaskaLauncher -r win-x64 --self-contained true -c Release -o "$dest"
-file "$dest/AlaskaLauncher.exe" | grep 'PE32+.*GUI.*x86-64'
-cp LICENSE README.md docs/UPSTREAM_FEATURE_PARITY.md "$dest"
-cd artifacts
-version=$(dotnet msbuild ../src/AlaskaLauncher -getProperty:Version)
-name=AlaskaLauncher-$version-win-x64.zip
-(cd "$dest" && zip -q -r "$name.tmp.zip" . -x '*.pdb')
-mv "$dest/$name.tmp.zip" "$name"
-unzip -tq "$name"
-sha256sum "$name" > "$name.sha256"
+case "$(uname -s)" in
+  MINGW*|MSYS*|CYGWIN*) ;;
+  *) echo 'Build the Windows Setup.exe and latest.json on Windows using installer/build-installer.ps1.' >&2; exit 1 ;;
+esac
+if command -v pwsh >/dev/null 2>&1; then
+  exec pwsh -NoProfile -File installer/build-installer.ps1 "$@"
+fi
+exec powershell.exe -NoProfile -ExecutionPolicy Bypass -File installer/build-installer.ps1 "$@"

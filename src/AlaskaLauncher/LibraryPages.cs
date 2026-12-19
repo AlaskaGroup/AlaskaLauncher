@@ -75,6 +75,7 @@ public partial class MainWindow
             if (!GameOk) throw new IOException(GameExe);
             var port = ActivePort;
             EnsureOfficialBundle(port);
+            if (!p.Safe && (port is "Vodka" or "LarpCity")) EnsureVehicleProjects();
             var vodka = port == "Vodka";
             var victory = port == "Victory";
             ProcessStartInfo start;

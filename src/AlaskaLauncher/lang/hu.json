@@ -1,4 +1,8 @@
 {
+  "Custom vehicles": "Egyedi járművek",
+  "Source projects": "Forrásprojektek",
+  "Native model keys": "Natív modellazonosítók",
+  "Native spawning requires a compatible Vehicle Forge runtime.": "A járművek létrehozásához kompatibilis Vehicle Forge futtatókörnyezet szükséges.",
   "Skip game intro": "Játékbevezető átugrása",
   "Skip launcher splash screens": "A launcher betöltőképernyőinek átugrása",
   "Repair": "Javítás",

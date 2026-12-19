@@ -1,4 +1,5 @@
 using System.IO.Compression;
+using System.Globalization;
 using System.Security.Cryptography;
 using System.Text.Json;
 
@@ -18,6 +19,36 @@ internal static class VehicleForgeLocal
 
     internal static string InstallFolder(string localAppData) =>
         Path.Combine(localAppData, "VehicleForge", "Projects", FolderName);
+
+    internal static readonly string[] BundledModels = ["patriot", "icedcreamvan"];
+
+    internal static int SourceCount(string localAppData) => BundledModels.Count(id =>
+        File.Exists(Path.Combine(InstallFolder(localAppData), id, id + ".vehicle")) &&
+        File.Exists(Path.Combine(InstallFolder(localAppData), id, id + ".glb")));
+
+    // The Forge-generated index advertises locally installed IDs. It is not a
+    // guarantee that the current runner loaded their runtime packages.
+    internal static int IndexedCount(string localAppData)
+    {
+        var index = Path.Combine(localAppData, "VehicleForge", "addons.tsv");
+        var found = new HashSet<string>(StringComparer.Ordinal);
+        try
+        {
+            foreach (var line in File.ReadLines(index))
+            {
+                var fields = line.Split('\t');
+                if (fields.Length < 2) continue;
+                var id = fields[0].StartsWith("gero_", StringComparison.Ordinal) ? fields[0][5..] : fields[0];
+                var hash = fields[1];
+                if (hash.StartsWith("0x", StringComparison.OrdinalIgnoreCase)) hash = hash[2..];
+                if (BundledModels.Contains(id, StringComparer.Ordinal) && hash.Length == 16 &&
+                    ulong.TryParse(hash, NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out var key) && key > uint.MaxValue)
+                    found.Add(id);
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+        return found.Count;
+    }
 
     internal static bool IsCurrent(string folder, string sha256)
     {

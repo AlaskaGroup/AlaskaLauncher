@@ -1,7 +1,7 @@
 name: Windows prerelease
 on:
   push:
-    branches: ['development/alaskalauncher-v0.1.*']
+    branches: ['development/alaskalauncher-v0.3.*']
 permissions:
   contents: read
 jobs:
@@ -34,56 +34,41 @@ jobs:
         run: |
           $v = (dotnet msbuild src/AlaskaLauncher/AlaskaLauncher.csproj -getProperty:Version).Trim()
           if ("development/alaskalauncher-v$v" -ne $env:GITHUB_REF_NAME) { throw 'Version mismatch' }
-          $out = "artifacts/Full"
-          dotnet publish src/AlaskaLauncher -r win-x64 --self-contained true -c Release -o $out
-          if ($LASTEXITCODE) {throw 'Publish failed'}
-          Copy-Item LICENSE,README.md,docs/UPSTREAM_FEATURE_PARITY.md $out
-          foreach ($file in 'AlaskaLauncher.exe','coreclr.dll','PresentationFramework.dll','lang/en.json','lang/de.json','lang/hu.json','Markdig.dll','Markdig-LICENSE.txt','OFL.txt') {
-            if (!(Test-Path "$out/$file")) {throw "Missing $file"}
+          if (!(Get-Command makensis.exe -ErrorAction SilentlyContinue) -and
+              !(Test-Path "${env:ProgramFiles(x86)}/NSIS/makensis.exe") -and
+              !(Test-Path "$env:ProgramFiles/NSIS/makensis.exe")) {
+            choco install nsis --yes --no-progress
+            if ($LASTEXITCODE) { throw 'NSIS installation failed' }
           }
-          $package = "artifacts/AlaskaLauncher-$v-win-x64.zip"
-          Get-ChildItem $out -Exclude '*.pdb' | Compress-Archive -DestinationPath $package
-          $archive = [IO.Compression.ZipFile]::OpenRead((Resolve-Path $package))
-          try {
-            foreach ($entry in 'AlaskaLauncher.exe','coreclr.dll','PresentationFramework.dll','lang/en.json','lang/de.json','lang/hu.json','Markdig.dll') {
-              if (!$archive.GetEntry($entry)) {throw "Missing entry $entry"}
-            }
-          } finally { $archive.Dispose() }
-          $hash = (Get-FileHash $package -Algorithm SHA256).Hash.ToLowerInvariant()
-          Write-Output "::notice::$hash $(Split-Path $package -Leaf)"
-          "$hash  $(Split-Path $package -Leaf)" | Set-Content artifacts/SHA256SUMS.txt -Encoding ascii
+          ./installer/build-installer.ps1
+          $setup = "artifacts/AlaskaLauncher-$v-win-x64-Setup.exe"
+          $feed = Get-Content artifacts/latest.json -Raw | ConvertFrom-Json
+          $hash = (Get-FileHash $setup -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($feed.version -ne $v -or $feed.installer.sha256 -ne $hash -or
+              $feed.installer.size -ne (Get-Item $setup).Length -or $feed.PSObject.Properties.Name -contains 'portable') {
+            throw 'Invalid installer update manifest'
+          }
           "version=$v" | Add-Content $env:GITHUB_OUTPUT -Encoding utf8
       - name: Save Windows package for download
         uses: actions/upload-artifact@v4
         with:
           name: AlaskaLauncher-${{ steps.package.outputs.version }}-win-x64
           path: |
-            artifacts/AlaskaLauncher-${{ steps.package.outputs.version }}-win-x64.zip
-            artifacts/SHA256SUMS.txt
+            artifacts/AlaskaLauncher-${{ steps.package.outputs.version }}-win-x64-Setup.exe
+            artifacts/latest.json
           if-no-files-found: error
           retention-days: 30
-      - name: Capture the launcher with a test profile
-        shell: pwsh
-        env:
-          ALASKA_CAPTURE_HOME: '1'
-        run: |
-          dotnet build src/AlaskaLauncher -c Release -p:VisualCheck=true -o artifacts/visual
-          if ($LASTEXITCODE) { throw 'Visual build failed' }
-          $app = Start-Process artifacts/visual/AlaskaLauncher.exe -PassThru -Wait
-          if (Test-Path artifacts/failure.txt) { Write-Output "::error::$(Get-Content artifacts/failure.txt -First 1)" }
-          if ($app.ExitCode -or !(Test-Path artifacts/Home-hu.jpg)) { throw 'Capture failed' }
-          Copy-Item artifacts/Home-hu.jpg artifacts/AlaskaLauncher.jpg
       - name: Stage private prerelease for review
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          $package = "artifacts/AlaskaLauncher-${{ steps.package.outputs.version }}-win-x64.zip"
+          $package = "artifacts/AlaskaLauncher-${{ steps.package.outputs.version }}-win-x64-Setup.exe"
           $tag = $env:GITHUB_REF_NAME.Split('-')[-1]
           $draft = gh api "repos/$env:GITHUB_REPOSITORY/releases" --jq ".[] | select(.tag_name == `"$tag`" and .draft == true) | .target_commitish"
           if ($draft -and $draft -eq $env:GITHUB_SHA) {
-            $result = gh release upload $tag $package artifacts/SHA256SUMS.txt artifacts/AlaskaLauncher.jpg artifacts/ModWarning.png src/AlaskaLauncher/Assets/AlaskaLauncher-Discord.png 2>&1
+            $result = gh release upload $tag $package artifacts/latest.json --clobber 2>&1
           } else {
-            $result = gh release create $tag --target $env:GITHUB_SHA --draft --prerelease --title "AlaskaLauncher $tag – Windows x64" --notes-file docs/RELEASE.md $package artifacts/SHA256SUMS.txt artifacts/AlaskaLauncher.jpg artifacts/ModWarning.png src/AlaskaLauncher/Assets/AlaskaLauncher-Discord.png 2>&1
+            $result = gh release create $tag --target $env:GITHUB_SHA --draft --prerelease --title "AlaskaLauncher $tag - Windows x64" --notes "" $package artifacts/latest.json 2>&1
           }
           if ($LASTEXITCODE) { Write-Output "::error::$result"; throw 'Could not stage release' }

@@ -135,6 +135,21 @@ public partial class MainWindow
                     else if (mod!=null) Import(mod.Id);
                 }
                 var actions=Row();
+                if(official && !browse)
+                {
+                    var localAppData=Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+                    var projects=VehicleForgeLocal.SourceCount(localAppData);
+                    var indexed=VehicleForgeLocal.IndexedCount(localAppData);
+                    var vehicleInfo=Btn(T("Custom vehicles"),()=>{
+                        EnsureVehicleProjects();
+                        var folder=VehicleForgeLocal.InstallFolder(localAppData);
+                        if(Directory.Exists(folder)) Open(folder);
+                    });
+                    vehicleInfo.IsEnabled=!playing && !busy;
+                    vehicleInfo.ToolTip=$"{T("Source projects")}: {projects}/2\n{T("Native model keys")}: {indexed}/2\n"+
+                        T("Native spawning requires a compatible Vehicle Forge runtime.");
+                    actions.Children.Add(vehicleInfo);
+                }
                 if (listing!=null)
                 {
                     var link=ActionLink("↗  "+listing.Author,()=>Open(listing.ProjectUrl));

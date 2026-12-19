@@ -1,4 +1,8 @@
 {
+  "Custom vehicles": "Custom vehicles",
+  "Source projects": "Source projects",
+  "Native model keys": "Native model keys",
+  "Native spawning requires a compatible Vehicle Forge runtime.": "Native spawning requires a compatible Vehicle Forge runtime.",
   "Skip game intro": "Skip game intro",
   "Skip launcher splash screens": "Skip launcher splash screens",
   "Repair": "Repair",

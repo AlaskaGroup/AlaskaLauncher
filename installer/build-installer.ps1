@@ -1,16 +1,15 @@
-# Builds artifacts/AlaskaLauncher-<version>-win-x64-Setup.exe without leaving per-release folders in artifacts/.
+# Builds the Windows installer and its auto-update manifest, without portable release archives.
 [CmdletBinding()]
 param(
     [string]$Configuration = 'Release',
     [string]$Runtime = 'win-x64',
-    [switch]$Portable,
+    [ValidateSet('Auto','NSIS','Inno')][string]$Compiler = 'Auto',
     [switch]$NoRestore,
     [string]$UpdateBaseUrl = 'https://github.com/AlaskaGroup/AlaskaLauncher',
     [string]$ReleaseTag = ''
 )
 
 $ErrorActionPreference = 'Stop'
-Add-Type -AssemblyName System.IO.Compression.FileSystem
 $root = if ($PSScriptRoot) { Split-Path -Parent $PSScriptRoot } else { (Get-Location).Path }
 Set-Location -LiteralPath $root
 
@@ -24,10 +23,40 @@ function Find-MakeNSIS {
     )) {
         if (Test-Path -LiteralPath $path) { return $path }
     }
-    throw 'Install NSIS 3 and add makensis.exe to PATH.'
+    return $null
 }
 
-$compiler = Find-MakeNSIS
+function Find-InnoSetup {
+    $command = Get-Command ISCC.exe -ErrorAction SilentlyContinue
+    if ($command) { return $command.Source }
+    foreach ($path in @(
+        "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe",
+        "$env:USERPROFILE\AppData\Local\Programs\Inno Setup 6\ISCC.exe",
+        "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe",
+        "$env:ProgramFiles\Inno Setup 6\ISCC.exe"
+    )) {
+        if (Test-Path -LiteralPath $path) { return $path }
+    }
+    return $null
+}
+
+$nsis = $null
+$inno = $null
+if ($Compiler -ne 'Inno') {
+    $nsis = Find-MakeNSIS
+    if ($nsis) {
+        try {
+            & $nsis /VERSION
+            if ($LASTEXITCODE -ne 0) { throw 'NSIS compiler could not start.' }
+        } catch {
+            if ($Compiler -eq 'NSIS') { throw }
+            Write-Warning 'NSIS could not start; checking for Inno Setup.'
+            $nsis = $null
+        }
+    }
+}
+if (!$nsis -and $Compiler -ne 'NSIS') { $inno = Find-InnoSetup }
+if (!$nsis -and !$inno) { throw 'Install NSIS 3 or Inno Setup 6, or add its compiler to PATH.' }
 $version = (& dotnet msbuild 'src/AlaskaLauncher/AlaskaLauncher.csproj' -getProperty:Version).Trim()
 if ($LASTEXITCODE -or !$version) { throw 'Could not read the project version' }
 Write-Host "AlaskaLauncher $version"
@@ -64,14 +93,21 @@ try {
     if (!(Test-Path -LiteralPath $updater)) { throw "Missing $updater" }
     Copy-Item -LiteralPath $updater -Destination (Join-Path $appDir 'AlaskaLauncher.Updater.exe') -Force
 
-    foreach ($file in 'AlaskaLauncher.exe', 'Launcher.exe', 'AlaskaLauncher.Updater.exe') {
+    foreach ($file in 'AlaskaLauncher.exe', 'AlaskaLauncher.dll', 'Launcher.exe', 'AlaskaLauncher.Updater.exe', 'coreclr.dll', 'PresentationFramework.dll', 'GeroMod6.zip', 'GeroMod6.zip.json', 'GeroMod6-VehicleForge-Local.zip', 'lang/en.json', 'lang/hu.json', 'lang/de.json') {
         if (!(Test-Path -LiteralPath (Join-Path $appDir $file))) { throw "Missing $file in $appDir" }
+    }
+    if (Test-Path -LiteralPath (Join-Path $appDir 'portable.flag')) { throw 'Unexpected portable flag in installer' }
+    $bundle = Get-Content -LiteralPath (Join-Path $appDir 'GeroMod6.zip.json') -Raw | ConvertFrom-Json
+    if ((Get-FileHash -LiteralPath (Join-Path $appDir 'GeroMod6.zip') -Algorithm SHA256).Hash -ne $bundle.Sha256) {
+        throw 'GeroMod6 bundle SHA-256 mismatch'
     }
 
     $artifactsDir = Join-Path $root 'artifacts'
     New-Item -ItemType Directory -Path $artifactsDir -Force | Out-Null
     $setup = Join-Path $artifactsDir "AlaskaLauncher-$version-win-x64-Setup.exe"
+    $candidate = Join-Path $stage (Split-Path -Leaf $setup)
 
+    if ($nsis) {
     # Uninstall only the published files. Unrelated files and user data remain untouched.
     $commands = @(
         foreach ($file in Get-ChildItem -LiteralPath $appDir -Recurse -File) {
@@ -84,19 +120,30 @@ try {
         }
     )
     Set-Content -LiteralPath $manifest -Encoding UTF8 -Value $commands
-    & $compiler /V2 /INPUTCHARSET UTF8 "/DVersion=$version" "/DSourceDir=$appDir" "/DOutput=$setup" "/DUninstallFiles=$manifest" (Join-Path $root 'installer\AlaskaLauncher.nsi')
-    if ($LASTEXITCODE -or !(Test-Path -LiteralPath $setup)) { throw 'NSIS build failed' }
-
-    $outputs = @($setup)
-    if ($Portable) {
-        $zip = Join-Path $artifactsDir "AlaskaLauncher-$version-win-x64-Portable.zip"
-        $archive = Join-Path $stage 'portable.zip'
-        [IO.Compression.ZipFile]::CreateFromDirectory($appDir, $archive)
-        $portableZip = [IO.Compression.ZipFile]::Open($archive, 'Update')
-        try { $portableZip.CreateEntry('portable.flag') | Out-Null } finally { $portableZip.Dispose() }
-        Move-Item -LiteralPath $archive -Destination $zip -Force
-        $outputs += $zip
+    & $nsis /V2 /INPUTCHARSET UTF8 "/DVersion=$version" "/DSourceDir=$appDir" "/DOutput=$candidate" "/DUninstallFiles=$manifest" (Join-Path $root 'installer\AlaskaLauncher.nsi')
+    if ($LASTEXITCODE -or !(Test-Path -LiteralPath $candidate)) { throw 'NSIS build failed' }
+    } else {
+        Write-Host 'Compiling Inno Setup installer...'
+        $wizard = Join-Path $stage 'AlaskaLauncher-Wizard.exe'
+        & $inno /Qp "/DAppVersion=$version" "/DSourceDir=$appDir" "/O$stage" '/FAlaskaLauncher-Wizard' (Join-Path $root 'installer\AlaskaLauncher.iss')
+        if ($LASTEXITCODE -or !(Test-Path -LiteralPath $wizard)) { throw 'Inno Setup build failed' }
+        $wizardHash = Join-Path $stage 'Wizard.sha256'
+        [IO.File]::WriteAllText($wizardHash, (Get-FileHash -LiteralPath $wizard -Algorithm SHA256).Hash)
+        $bridge = 'installer/InnoBridge/AlaskaLauncher.Setup.csproj'
+        $bridgeOut = Join-Path $stage 'bridge'
+        if ($NoRestore -and !(Test-Path 'installer/InnoBridge/obj/project.assets.json')) {
+            & dotnet restore $bridge -r win-x64 --ignore-failed-sources -p:NuGetAudit=false
+            if ($LASTEXITCODE) { throw 'Setup compatibility bridge restore failed' }
+        }
+        Write-Host 'Publishing Setup.exe with backward-compatible updater arguments...'
+        & dotnet publish $bridge @restoreArgs -c $Configuration -r win-x64 --self-contained true -o $bridgeOut "-p:WizardPath=$wizard" "-p:WizardHashPath=$wizardHash"
+        if ($LASTEXITCODE) { throw 'Setup compatibility bridge build failed' }
+        Copy-Item -LiteralPath (Join-Path $bridgeOut 'AlaskaLauncher.Setup.exe') -Destination $candidate
+        $check = Start-Process -FilePath $candidate -ArgumentList '--verify' -PassThru -Wait -WindowStyle Hidden
+        if ($check.ExitCode -ne 0) { throw 'Setup payload or update argument verification failed' }
     }
+    if (!(Test-Path -LiteralPath $candidate) -or (Get-Item -LiteralPath $candidate).Length -lt 1000000) { throw 'Missing or incomplete Windows Setup.exe' }
+    Move-Item -LiteralPath $candidate -Destination $setup -Force
 
     $baseUrl = $UpdateBaseUrl.TrimEnd('/')
     if (!$baseUrl.StartsWith('https://')) { throw 'UpdateBaseUrl must be an HTTPS URL' }
@@ -114,18 +161,10 @@ try {
             sha256 = (Get-FileHash -Algorithm SHA256 -LiteralPath $setup).Hash.ToLowerInvariant()
         }
     }
-    if ($Portable) {
-        $feed.portable = [ordered]@{
-            url = "$releaseUrl/$(Split-Path -Leaf $zip)"
-            size = (Get-Item -LiteralPath $zip).Length
-            sha256 = (Get-FileHash -Algorithm SHA256 -LiteralPath $zip).Hash.ToLowerInvariant()
-        }
-    }
     $feedPath = Join-Path $artifactsDir 'latest.json'
     $feedJson = $feed | ConvertTo-Json -Depth 6
     [IO.File]::WriteAllText($feedPath, $feedJson, (New-Object System.Text.UTF8Encoding($false)))
-    $outputs += $feedPath
-    Get-Item $outputs | Select-Object Name, Length
+    Get-Item $setup, $feedPath | Select-Object Name, Length
 }
 finally {
     if (Test-Path -LiteralPath $stage) { Remove-Item -LiteralPath $stage -Recurse -Force -ErrorAction SilentlyContinue }

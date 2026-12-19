@@ -330,7 +330,15 @@ try
         && File.Exists(Path.Combine(vehicleForgeRoot, "icedcreamvan", "icedcreamvan.vehicle"))
         && File.Exists(Path.Combine(vehicleForgeRoot, "icedcreamvan", "icedcreamvan.glb")), "Vehicle Forge source projects in Projects folder");
     Check(!VehicleForgeLocal.Ensure(vehicleForgeLocal, vehicleForgeZip), "current Vehicle Forge projects are not rewritten");
+    Check(VehicleForgeLocal.SourceCount(vehicleForgeLocal) == 2 && VehicleForgeLocal.IndexedCount(vehicleForgeLocal) == 0,
+        "bundled projects are not native packages");
+    var indexFile = Path.Combine(vehicleForgeLocal, "VehicleForge", "addons.tsv");
+    File.WriteAllText(indexFile, "gero_patriot\t31e0654506b89c1b\tLimo\r\npatriot\t31e0654506b89c1b\tDuplicate\r\nicedcreamvan\t12345678\tInvalid\r\nother\t8dd368fb5e18284b\tOther\r\n");
+    Check(VehicleForgeLocal.IndexedCount(vehicleForgeLocal) == 1, "index requires distinct valid 64-bit model keys");
+    File.AppendAllText(indexFile, "gero_icedcreamvan\t8dd368fb5e18284b\tVan\r\n");
+    Check(VehicleForgeLocal.IndexedCount(vehicleForgeLocal) == 2, "both native identities detected separately from source projects");
     File.Delete(Path.Combine(vehicleForgeRoot, "patriot", "patriot.glb"));
+    Check(VehicleForgeLocal.SourceCount(vehicleForgeLocal) == 1, "missing source file detected");
     Check(VehicleForgeLocal.Ensure(vehicleForgeLocal, vehicleForgeZip)
         && File.Exists(Path.Combine(vehicleForgeRoot, "patriot", "patriot.glb")), "missing Vehicle Forge project files restored");
     var vehicleForgeV1 = Path.Combine(temp, "vf-v1.zip");
@@ -366,6 +374,8 @@ try
     var shippedAsiText = System.Text.Encoding.ASCII.GetString(File.ReadAllBytes(Path.Combine(shippedFolder, "mods", "GeroMod6.asi")));
     Check(shippedAsiText.Contains("card_ea6d2e23a44b338969fb.png") && shippedAsiText.Contains("card_030be5c8a44ad5ab5c96.png") &&
         shippedAsiText.Contains("FRONT VIEW"), "shipped plugin links both front views");
+    Check(shippedAsiText.Contains("Source ready - native build needed") && !shippedAsiText.Contains("Install native Vehicle Forge package"),
+        "shipped plugin distinguishes the installed source project from the absent native package");
     var missingCard = Path.Combine(shippedFolder, "mods", cards[0]);
     File.Delete(missingCard);
     shippedMods.EnsureBundle(shippedZip, shipped);

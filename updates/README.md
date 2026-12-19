@@ -9,16 +9,23 @@ A launcher a `latest` release `latest.json` assetjét tölti le.
 
 ## Kiadás közzététele
 
-1. Növeld a verziót a `Directory.Build.props` fájlban (például `0.2.13`).
+1. Növeld a verziót a `Directory.Build.props` fájlban a `0.3.x` verzióágon (például `0.3.1`).
 2. Futtasd:
 
    ```powershell
    powershell -NoProfile -ExecutionPolicy Bypass -File installer\build-installer.ps1
    ```
 
+   A szkript az NSIS 3 fordítót használja, ha elérhető és elindul. Ha nem, az
+   Inno Setup 6 fordítóval készít teljes telepítőt, a régebbi frissítőkkel
+   kompatibilis `/S /D=...` indítóval. Az Inno ágat a `-Compiler Inno`
+   paraméterrel lehet közvetlenül kiválasztani.
+
 3. Az `artifacts` mappában elkészül:
    - `AlaskaLauncher-<verzió>-win-x64-Setup.exe`
    - `latest.json`
+
+   A kiadás kizárólag ezt a két fájlt igényli; külön portable ZIP nem készül.
 
    A `latest.json` alapból a `v<verzió>` tagre és a
    `https://github.com/AlaskaGroup/AlaskaLauncher` címre mutat. Más taghez add meg

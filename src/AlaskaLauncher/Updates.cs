@@ -65,18 +65,28 @@ public partial class MainWindow
                 EnsureOfficialBundle("LarpCity", folder);
         }
 #if !VISUAL_CHECK
+        EnsureVehicleProjects();
+        if (p.CheckLauncherUpdates) CheckLauncher();
+#endif
+    }
+
+    void EnsureVehicleProjects()
+    {
         try
         {
             var local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-            if (VehicleForgeLocal.Ensure(local, Path.Combine(AppContext.BaseDirectory, VehicleForgeLocal.PackageName)))
+            var archive = Path.Combine(AppContext.BaseDirectory, VehicleForgeLocal.PackageName);
+            if (!File.Exists(archive)) throw new FileNotFoundException("Bundled vehicle source archive missing.", archive);
+            if (VehicleForgeLocal.Ensure(local, archive))
                 Log("GeroMod6 Vehicle Forge source projects installed or updated: " + VehicleForgeLocal.InstallFolder(local), ConsoleLevel.Info);
+            int sources = VehicleForgeLocal.SourceCount(local), indexed = VehicleForgeLocal.IndexedCount(local);
+            if (indexed < VehicleForgeLocal.BundledModels.Length)
+                Log($"GeroMod6 custom vehicles: {sources}/2 source projects, {indexed}/2 native model keys. Source projects must be compiled and registered by a compatible Vehicle Forge runtime.", ConsoleLevel.Warn);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
         {
             Log("GeroMod6 Vehicle Forge source projects could not be installed: " + ex.Message, ConsoleLevel.Warn);
         }
-        if (p.CheckLauncherUpdates) CheckLauncher();
-#endif
     }
 
     async void CheckLauncher(string? localFile = null)

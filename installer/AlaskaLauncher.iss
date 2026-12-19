@@ -3,7 +3,7 @@
 ; and passes the version in as AppVersion.
 
 #ifndef AppVersion
-  #define AppVersion "0.1.9"
+  #define AppVersion "0.3.1"
 #endif
 
 #ifndef SourceDir
@@ -24,7 +24,7 @@ AppPublisher={#AppPublisher}
 VersionInfoVersion={#AppVersion}.0
 VersionInfoProductName={#AppName}
 VersionInfoDescription={#AppName} Setup
-DefaultDirName={autopf}\{#AppName}
+DefaultDirName={code:DefaultInstallDir}
 DefaultGroupName={#AppName}
 DisableProgramGroupPage=yes
 UninstallDisplayName={#AppName}
@@ -40,21 +40,18 @@ DisableDirPage=no
 DisableReadyPage=no
 DisableFinishedPage=no
 WizardSizePercent=115
-ShowLanguageDialog=yes
+ShowLanguageDialog=no
 WizardImageFile=wizard-large.bmp
 WizardSmallImageFile=wizard-small.bmp
-; Per-user install by default: no elevation prompt, and Discord's IPC pipe stays reachable
-; (an elevated launcher cannot talk to a non-elevated Discord client).
-; Pass /ALLUSERS for an administrator installation.
-PrivilegesRequired=lowest
-PrivilegesRequiredOverridesAllowed=commandline
+; Match the existing NSIS installation and auto-updater's machine-wide registry.
+PrivilegesRequired=admin
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0.17763
 AppMutex=Local\{#AppName}.Desktop
 CloseApplications=yes
 RestartApplications=no
-AllowNoIcons=yes
+AllowNoIcons=no
 
 [Languages]
 Name: "english"; MessagesFile: "compiler:Default.isl"
@@ -68,15 +65,38 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
-Name: "{group}\{#AppName}"; Filename: "{app}\{#AppExe}"; WorkingDir: "{app}"
-Name: "{group}\{cm:UninstallProgram,{#AppName}}"; Filename: "{uninstallexe}"
+Name: "{commonprograms}\{#AppName}"; Filename: "{app}\{#AppExe}"; WorkingDir: "{app}"
 Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExe}"; WorkingDir: "{app}"; Tasks: desktopicon
 
 [Registry]
-Root: HKCU; Subkey: "Software\{#AppName}"; ValueType: string; ValueName: "InstallDir"; ValueData: "{app}"; Flags: uninsdeletekey
-Root: HKCU; Subkey: "Software\{#AppName}"; ValueType: string; ValueName: "Version"; ValueData: "{#AppVersion}"; Flags: uninsdeletekey
-Root: HKCU; Subkey: "Software\{#AppName}"; ValueType: string; ValueName: "Installed"; ValueData: "1"; Flags: uninsdeletekey
+Root: HKLM64; Subkey: "Software\{#AppName}"; ValueType: string; ValueName: "InstallDir"; ValueData: "{app}"; Flags: uninsdeletevalue uninsdeletekeyifempty
+Root: HKLM64; Subkey: "Software\{#AppName}"; ValueType: string; ValueName: "Version"; ValueData: "{#AppVersion}"; Flags: uninsdeletevalue uninsdeletekeyifempty
 
-[Run]
-Filename: "{app}\{#AppExe}"; Description: "{cm:LaunchProgram,{#AppName}}"; Flags: nowait postinstall skipifsilent
+[Code]
+function DefaultInstallDir(Param: String): String;
+begin
+  if not RegQueryStringValue(HKLM64, 'Software\AlaskaLauncher', 'InstallDir', Result) or (Result = '') then
+    Result := ExpandConstant('{autopf}\AlaskaLauncher');
+end;
+
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+begin
+  Result := '';
+  if FileExists(ExpandConstant('{app}\portable.flag')) then
+    Result := 'Choose the installed AlaskaLauncher folder, not a portable copy.';
+end;
+
+procedure CurStepChanged(CurStep: TSetupStep);
+var PreviousDir: String;
+begin
+  { Migrate the old NSIS uninstall entry only after a successful install,
+    and only when it points at the exact same installation directory. }
+  if (CurStep = ssPostInstall) and
+     RegQueryStringValue(HKLM64, 'Software\Microsoft\Windows\CurrentVersion\Uninstall\AlaskaLauncher', 'InstallLocation', PreviousDir) and
+     (CompareText(RemoveBackslashUnlessRoot(PreviousDir), RemoveBackslashUnlessRoot(ExpandConstant('{app}'))) = 0) then
+  begin
+    DeleteFile(ExpandConstant('{app}\Uninstall.exe'));
+    RegDeleteKeyIncludingSubkeys(HKLM64, 'Software\Microsoft\Windows\CurrentVersion\Uninstall\AlaskaLauncher');
+  end;
+end;
 
