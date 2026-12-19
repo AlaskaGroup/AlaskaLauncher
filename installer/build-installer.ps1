@@ -93,7 +93,7 @@ try {
     if (!(Test-Path -LiteralPath $updater)) { throw "Missing $updater" }
     Copy-Item -LiteralPath $updater -Destination (Join-Path $appDir 'AlaskaLauncher.Updater.exe') -Force
 
-    foreach ($file in 'AlaskaLauncher.exe', 'AlaskaLauncher.dll', 'Launcher.exe', 'AlaskaLauncher.Updater.exe', 'coreclr.dll', 'PresentationFramework.dll', 'GeroMod6.zip', 'GeroMod6.zip.json', 'GeroMod6-VehicleForge-Local.zip', 'lang/en.json', 'lang/hu.json', 'lang/de.json') {
+    foreach ($file in 'AlaskaLauncher.exe', 'AlaskaLauncher.dll', 'Launcher.exe', 'AlaskaLauncher.Updater.exe', 'coreclr.dll', 'PresentationFramework.dll', 'GeroMod6.zip', 'GeroMod6.zip.json', 'GeroMod6-VehicleForge-Local.zip', 'Menyoo-Audio-LICENSE.txt', 'lang/en.json', 'lang/hu.json', 'lang/de.json') {
         if (!(Test-Path -LiteralPath (Join-Path $appDir $file))) { throw "Missing $file in $appDir" }
     }
     if (Test-Path -LiteralPath (Join-Path $appDir 'portable.flag')) { throw 'Unexpected portable flag in installer' }

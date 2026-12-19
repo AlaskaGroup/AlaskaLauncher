@@ -3,7 +3,7 @@
 ; and passes the version in as AppVersion.
 
 #ifndef AppVersion
-  #define AppVersion "0.3.1"
+  #define AppVersion "0.3.2"
 #endif
 
 #ifndef SourceDir

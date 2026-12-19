@@ -11,6 +11,187 @@ index fe69f8b..a602753 100644
      auto tab=row.find('\t');
      if(tab==row.npos)return 0;
      auto model=row.substr(0,tab);
+diff --git a/src/effects.h b/src/effects.h
+index e9028ad..4327ebb 100644
+--- a/src/effects.h
++++ b/src/effects.h
+@@ -13,7 +13,7 @@ bool held(int key){
+     return pid==GetCurrentProcessId() && (GetAsyncKeyState(key)&0x8000)!=0;
+ }
+ bool live(Entity e){return e.valid()&&ENTITY::DOES_ENTITY_EXIST(e);}
+-void failed(){showNotification("Unavailable for this character or story build.");}
++void failed(){playMenu(MenuCue::Error);showNotification("Unavailable for this character or story build.");}
+ 
+ Spawn::Cooldown cooldown;
+ 
+diff --git a/src/menu.h b/src/menu.h
+index 35e775b..dc013bb 100644
+--- a/src/menu.h
++++ b/src/menu.h
+@@ -4,7 +4,7 @@
+ #include <iterator>
+ #include <vector>
+ #include <utility>
+-enum class Action { None, Page, Items, Heal, God, Stamina, Never, Wanted, Lock, Unknown, Wipe, Invisible, Ignore, BrowseCars, Seat, PoliceCars, Siren, Repair, Wash, Flip, Fuel, Tank, CarGod, Belt, Delete, Water, Map, Fog, Freeze, Waypoint, BrowseGuns, Ammo, Infinite, Clip, Recoil, Rapid, Kill, Damage, Panel, Help, Target, Rank, Apply, First, Photo, Fly, AFK, Scale, Fov, Outfits, Clothes, Clean, Morphs, Morph, MaxHP, Balance, Cash, Ragdoll, Speed, Hour, Minute, Pause, Morning, Noon, Evening, Snow, SnowAmount, ClearSky, Sunny, Cloud, Mist, Rain, Storm, Hurricane, Lightning, ResetWeather, Traffic, Parked, Peds, Cops, Npcs, Guards, Dismiss, DropPeds, DropCars, Bullet, Fire, Impact, Melee, Explosion, Projectile, Deposit, Safe, Amount, Vitals, VitalLevel, Livery, SaveCar, CopyCar, CustomCars, Hotkey, Count };
++enum class Action { None, Page, Items, Heal, God, Stamina, Never, Wanted, Lock, Unknown, Wipe, Invisible, Ignore, BrowseCars, Seat, PoliceCars, Siren, Repair, Wash, Flip, Fuel, Tank, CarGod, Belt, Delete, Water, Map, Fog, Freeze, Waypoint, BrowseGuns, Ammo, Infinite, Clip, Recoil, Rapid, Kill, Damage, Panel, Help, Target, Rank, Apply, First, Photo, Fly, AFK, Scale, Fov, Outfits, Clothes, Clean, Morphs, Morph, MaxHP, Balance, Cash, Ragdoll, Speed, Hour, Minute, Pause, Morning, Noon, Evening, Snow, SnowAmount, ClearSky, Sunny, Cloud, Mist, Rain, Storm, Hurricane, Lightning, ResetWeather, Traffic, Parked, Peds, Cops, Npcs, Guards, Dismiss, DropPeds, DropCars, Bullet, Fire, Impact, Melee, Explosion, Projectile, Deposit, Safe, Amount, Vitals, VitalLevel, Livery, SaveCar, CopyCar, CustomCars, Hotkey, MenuSounds, Count };
+ struct Item {
+     const char* label;
+     const char* hint;
+@@ -86,6 +86,7 @@ constexpr Item group5[]={
+ };
+ constexpr Item group6[]={
+     {"Menu hotkey", "Enter to change. Esc cancels.", Action::Hotkey, 0, false, -1},
++    {"Menu sounds", "Enter to toggle menu sounds", Action::MenuSounds, 0, true, -1},
+     {"Live data", "Enter to toggle", Action::Panel, 0, true, -1},
+     {"Help", "Enter to toggle", Action::Help, 0, true, -1}
+ };
+@@ -211,7 +212,7 @@ struct Menu {
+     int& operator[](Action a){ return state[size_t(a)]; }
+     int operator[](Action a)const{ return state[size_t(a)]; }
+     Menu(){
+-        (*this)[Action::Panel]=(*this)[Action::Help]=1;
++        (*this)[Action::Panel]=(*this)[Action::Help]=(*this)[Action::MenuSounds]=1;
+         (*this)[Action::VitalLevel]=10;
+         (*this)[Action::Water]=20;
+         (*this)[Action::Scale]=9;
+diff --git a/src/menu_audio.h b/src/menu_audio.h
+new file mode 100644
+index 0000000..22105cf
+--- /dev/null
++++ b/src/menu_audio.h
+@@ -0,0 +1,132 @@
++#pragma once
++// Synthesis ported from joeplenty/menyoo-dx12, src/sound.rs (MIT).
++/*
++MIT License
++
++Copyright (c) 2026 joeplenty
++
++Permission is hereby granted, free of charge, to any person obtaining a copy
++of this software and associated documentation files (the "Software"), to deal
++in the Software without restriction, including without limitation the rights
++to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
++copies of the Software, and to permit persons to whom the Software is
++furnished to do so, subject to the following conditions:
++
++The above copyright notice and this permission notice shall be included in all
++copies or substantial portions of the Software.
++
++THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
++IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
++FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
++AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
++LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
++OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
++SOFTWARE.
++*/
++#include <algorithm>
++#include <array>
++#include <cmath>
++#include <cstdint>
++#include <vector>
++
++namespace MenuAudio {
++enum class Cue { FocusIn, NavUpDown, NavLeftRight, Select, Back, TextArrive, Error, Count };
++constexpr float rate=44100.0f, tau=6.2831853071795864769f;
++constexpr std::array<float,7> duration={.195f,.036f,.032f,.095f,.082f,.19f,.155f};
++using Frame=std::array<float,2>;
++inline float noise(uint32_t& seed){
++    seed^=seed<<13;seed^=seed>>17;seed^=seed<<5;
++    return static_cast<float>(static_cast<int32_t>(seed))/2147483647.0f;
++}
++inline float att(float t,float a){return std::min(t/a,1.f);}
++inline float decay(float t,float a){return std::exp(-t*a);}
++inline float advance(float& phase,float frequency){phase+=tau*frequency/rate;return std::sin(phase);}
++inline std::vector<Frame> synth(Cue cue){
++    const auto index=static_cast<size_t>(cue);
++    if(index>=duration.size())return {};
++    const auto count=static_cast<size_t>(rate*duration[index]);
++    std::vector<Frame> output;output.reserve(count);
++    float p1=0,p2=0,p3=0,lp=0,lp2=0,hpPrev=0;
++    constexpr uint32_t seeds[]={0x51A79C31,0x1B873593,0x9E3779B9,0xC2B2AE35,0x85EBCA6B,1,1};
++    uint32_t seed=seeds[index];
++    for(size_t i=0;i<count;++i){
++        float t=static_cast<float>(i)/rate,s=0;
++        switch(cue){
++        case Cue::FocusIn:{
++            float u=static_cast<float>(i)/static_cast<float>(count);
++            float a=advance(p1,135.f+135.f*(1.f-decay(t,18.f)));
++            float b=advance(p2,310.f+210.f*(1.f-decay(t,14.f)));
++            float env=att(t,.012f)*decay(t,17.5f)*(1.f-u*u*.35f);
++            lp+=.075f*(noise(seed)-lp);lp2+=.095f*(lp-lp2);
++            float air=att(t,.025f)*decay(t,14.f);
++            float click=std::sin(p2*2.2f)*decay(t,180.f)*.14f;
++            s=((a*.44f+b*.16f)*env+lp2*air*.36f+click)*.65f;
++            output.push_back({std::clamp(s*1.02f,-.95f,.95f),std::clamp(s*.98f,-.95f,.95f)});
++            continue;
++        }
++        case Cue::NavUpDown:{
++            float a=advance(p1,620.f+260.f*decay(t,95.f));
++            float b=advance(p2,2180.f+420.f*decay(t,240.f));
++            float raw=noise(seed),hp=raw-hpPrev*.72f;hpPrev=raw;
++            s=(a*decay(t,115.f)*.46f+b*decay(t,260.f)*.24f+hp*decay(t,420.f)*.16f)*att(t,.0012f)*.72f;
++            break;
++        }
++        case Cue::NavLeftRight:{
++            float a=advance(p1,880.f+280.f*decay(t,110.f));
++            float b=advance(p2,2640.f+360.f*decay(t,280.f));
++            s=(a*decay(t,130.f)*.42f+b*decay(t,290.f)*.26f+noise(seed)*decay(t,500.f)*.10f)*att(t,.0010f)*.68f;
++            break;
++        }
++        case Cue::Select:{
++            float a=advance(p1,960.f+220.f*(1.f-decay(t,85.f)));
++            float b=advance(p2,1440.f+280.f*(1.f-decay(t,75.f)));
++            float c=advance(p3,2880.f);
++            s=(a*.44f*decay(t,48.f)+b*.28f*decay(t,48.f)+c*.12f*decay(t,110.f)+noise(seed)*decay(t,460.f)*.14f)*att(t,.0014f)*.72f;
++            break;
++        }
++        case Cue::Back:{
++            float a=advance(p1,425.f+285.f*decay(t,58.f));
++            float b=advance(p2,640.f+360.f*decay(t,75.f));
++            s=(a*.50f*decay(t,52.f)+b*.18f*decay(t,95.f)+noise(seed)*decay(t,440.f)*.11f)*att(t,.0018f)*.72f;
++            break;
++        }
++        case Cue::TextArrive:{
++            float a=advance(p1,880.f),b=advance(p2,1318.5f);
++            float n1=att(t,.003f)*decay(t,28.f)*(a*.7f+std::sin(p1*2.f)*.15f);
++            float t2=std::max(t-.055f,0.f);
++            float n2=t>=.055f?att(t2,.003f)*decay(t2,24.f)*(b*.75f+std::sin(p2*2.f)*.16f):0.f;
++            s=(n1*.34f+n2*.42f)*.72f;
++            output.push_back({s*.96f,s*1.04f});
++            continue;
++        }
++        case Cue::Error:{
++            float a=advance(p1,185.f),b=advance(p2,277.f);
++            float pulse=t<.052f?att(t,.003f)*decay(t,42.f):
++                t>=.070f?att(t-.070f,.003f)*decay(t-.070f,38.f):0.f;
++            s=std::tanh(a*.65f+b*.35f+std::sin(p1*3.f)*.20f)*pulse*.55f;
++            break;
++        }
++        default:break;
++        }
++        output.push_back({s,s});
++    }
++    return output;
++}
++inline void put16(std::vector<uint8_t>& b,uint16_t v){b.push_back(v&255);b.push_back(v>>8);}
++inline void put32(std::vector<uint8_t>& b,uint32_t v){put16(b,v&65535);put16(b,v>>16);}
++inline void tag(std::vector<uint8_t>& b,const char* s){b.insert(b.end(),s,s+4);}
++inline std::vector<uint8_t> wav(Cue cue){
++    auto frames=synth(cue);
++    std::vector<uint8_t> b;
++    auto bytes=static_cast<uint32_t>(frames.size()*4);
++    b.reserve(44+bytes);tag(b,"RIFF");put32(b,36+bytes);tag(b,"WAVE");
++    tag(b,"fmt ");put32(b,16);put16(b,1);put16(b,2);put32(b,44100);
++    put32(b,176400);put16(b,4);put16(b,16);tag(b,"data");put32(b,bytes);
++    for(size_t i=0;i<frames.size();++i){
++        // Original default gain 75%; gently fade only the ends to avoid abrupt stops.
++        const float ramp=std::min({1.f,static_cast<float>(i)/32.f,static_cast<float>(frames.size()-1-i)/32.f});
++        for(float s:frames[i])put16(b,static_cast<uint16_t>(static_cast<int16_t>(std::tanh(s*.75f*ramp)*32767.f)));
++    }
++    return b;
++}
++}
 diff --git a/src/overlay_layout.h b/src/overlay_layout.h
 new file mode 100644
 index 0000000..36c6deb
@@ -37,26 +218,46 @@ index 0000000..36c6deb
 +};
 +}
 diff --git a/src/plugin.cpp b/src/plugin.cpp
-index 77515e4..e8556fd 100644
+index 77515e4..229d7e2 100644
 --- a/src/plugin.cpp
 +++ b/src/plugin.cpp
-@@ -6,6 +6,7 @@
+@@ -6,6 +6,10 @@
  #include "menu.h"
  #include "controls.h"
  #include "spawn.h"
 +#include "overlay_layout.h"
++#include "menu_audio.h"
++#include <windows.h>
++#include <mmsystem.h>
  #include <natives.h>
  #include "browser.h"
  #include <cstdio>
-@@ -21,6 +22,7 @@
+@@ -20,7 +24,24 @@
+ 
  namespace {
  Menu menu;
++using MenuCue=MenuAudio::Cue;
++// Immutable process-lifetime samples: WinMM can still be reading a sample after PlaySound returns.
++const auto& menuSoundBank(){
++    static const auto* bank=[]{
++        auto* b=new std::array<std::vector<uint8_t>,static_cast<size_t>(MenuCue::Count)>;
++        for(size_t i=0;i<b->size();++i)(*b)[i]=MenuAudio::wav(static_cast<MenuCue>(i));
++        return b;
++    }();
++    return *bank;
++}
++void playMenu(MenuCue cue){
++    if(!menu[Action::MenuSounds])return;
++    const auto& wav=menuSoundBank()[static_cast<size_t>(cue)];
++    // Nonblocking playback; no external WAV, audio device change, or game native required.
++    PlaySoundA(reinterpret_cast<LPCSTR>(wav.data()),nullptr,SND_MEMORY|SND_ASYNC|SND_NODEFAULT);
++}
  HMODULE pluginModule{};
 +std::map<std::string,bool> customSourceReady;
  void loadCustomKeys(){
      wchar_t path[32768];
      const auto n=GetModuleFileNameW(pluginModule,path,32768);
-@@ -30,20 +32,36 @@ void loadCustomKeys(){
+@@ -30,20 +51,36 @@ void loadCustomKeys(){
      wchar_t local[32768]{};
      auto length=GetEnvironmentVariableW(L"LOCALAPPDATA",local,32768);
      std::ifstream index;
@@ -95,7 +296,104 @@ index 77515e4..e8556fd 100644
  int banner = -1;
  constexpr uint32_t white = 0xFFFFFFFF, black = 0x010409F0, glass = 0x030911B0;
  DWORD menuKey=VK_F12;
-@@ -172,15 +190,53 @@ const Model* handleInput() {
+@@ -58,15 +95,16 @@ std::wstring settingsFile(){
+     return dir+L"\\settings.ini";
+ }
+ void captureKey(DWORD k){
+-    if(k==VK_ESCAPE){listening=false;return;}
++    if(k==VK_ESCAPE){listening=false;playMenu(MenuCue::Back);return;}
+     if(Controls::name(k).empty()){
++        playMenu(MenuCue::Error);
+         showNotification("Use F1-F24 (except F4/F10), numpad, Home, End, Insert, Delete or Pause.");
+         return;
+     }
+     auto path=settingsFile();
+     if(path.empty()||!WritePrivateProfileStringW(L"Controls",L"MenuKey",std::to_wstring(k).c_str(),path.c_str())){
+-        showNotification("Could not save hotkey. Previous key retained.");
+-    }else menuKey=k;
++        playMenu(MenuCue::Error);showNotification("Could not save hotkey. Previous key retained.");
++    }else {menuKey=k;playMenu(MenuCue::Select);}
+     listening=false;
+ }
+ 
+@@ -124,40 +162,52 @@ const Model* handleInput() {
+         if(menu.pending!=Action::None && key!=menuKey)break;
+         if(key==menuKey) {
+             menu.toggle();command=nullptr;
++            playMenu(menu.open?MenuCue::FocusIn:MenuCue::Back);
+             if(menu.open && menu[Action::Photo]){
+                 menu[Action::Photo]=0;menu.pending=Action::Photo;
+             }
+             continue;
+         }
+         if(key==VK_ESCAPE && menu[Action::Photo]){
+-            menu[Action::Photo]=0;menu.pending=Action::Photo;menu.open=true;continue;
++            menu[Action::Photo]=0;menu.pending=Action::Photo;menu.open=true;playMenu(MenuCue::Back);continue;
+         }
+         if(!menu.open) continue;
+         if(browser.active) {
+             switch(key) {
+-            case VK_UP: browser.move(-1); break;
+-            case VK_DOWN: browser.move(1); break;
+-            case VK_LEFT: browser.rotateView(-1); break;
+-            case VK_RIGHT: browser.rotateView(1); break;
+-            case VK_PRIOR: browser.move(-Browser::limit); break;
+-            case VK_NEXT: browser.move(Browser::limit); break;
+-            case VK_TAB: browser.star(); saveFavorites(); break;
+-            case VK_ESCAPE: case VK_BACK: browser.back(key==VK_ESCAPE); command=nullptr; break;
++            case VK_UP: if(browser.count()>1){browser.move(-1);playMenu(MenuCue::NavUpDown);} break;
++            case VK_DOWN: if(browser.count()>1){browser.move(1);playMenu(MenuCue::NavUpDown);} break;
++            case VK_LEFT: case VK_RIGHT: {
++                const int old=browser.view;browser.rotateView(key==VK_LEFT?-1:1);
++                if(old!=browser.view)playMenu(MenuCue::NavLeftRight);break;}
++            case VK_PRIOR: case VK_NEXT: {
++                const auto old=browser.cursor;browser.move(key==VK_PRIOR?-Browser::limit:Browser::limit);
++                if(old!=browser.cursor)playMenu(MenuCue::NavUpDown);break;}
++            case VK_TAB: if(browser.kind!=Action::CustomCars&&browser.selected()){browser.star(); saveFavorites();playMenu(MenuCue::Select);} break;
++            case VK_ESCAPE: case VK_BACK: browser.back(key==VK_ESCAPE); command=nullptr;playMenu(MenuCue::Back);break;
+             case VK_RETURN:
+-                if(browser.listing) command=browser.selected();
+-                else browser.enter();
++                if(browser.listing){command=browser.selected();if(!command)playMenu(MenuCue::Error);else if(browser.kind!=Action::CustomCars)playMenu(MenuCue::Select);}
++                else {browser.enter();playMenu(MenuCue::Select);}
+                 break;
+             default:
+                 if((key>='A'&&key<='Z') || (key>='0'&&key<='9') || key==VK_SPACE) browser.type(char(key));
+             }
+         } else {
+             switch(key) {
+-            case VK_UP: menu.move(false); break;
+-            case VK_DOWN: menu.move(true); break;
+-            case VK_LEFT: menu.adjust(-1); break;
+-            case VK_RIGHT: menu.adjust(1); break;
++            case VK_UP: menu.move(false);playMenu(MenuCue::NavUpDown);break;
++            case VK_DOWN: menu.move(true);playMenu(MenuCue::NavUpDown);break;
++            case VK_LEFT: case VK_RIGHT: if(menu.current().max>=0){menu.adjust(key==VK_LEFT?-1:1);playMenu(MenuCue::NavLeftRight);} break;
+             case VK_RETURN:
+-                if(menu.current().action==Action::Hotkey){listening=true;break;}
++                if(menu.current().action==Action::Hotkey){listening=true;playMenu(MenuCue::Select);break;}
++                if(menu.current().action==Action::MenuSounds){
++                    const bool old=menu[Action::MenuSounds]!=0;
++                    if(old)playMenu(MenuCue::Select);
++                    menu[Action::MenuSounds]=!old;
++                    auto path=settingsFile();
++                    if(!path.empty())WritePrivateProfileStringW(L"Audio",L"MenuSounds",old?L"0":L"1",path.c_str());
++                    if(!old)playMenu(MenuCue::Select);
++                    break;
++                }
++                playMenu(MenuCue::Select);
+                 menu.select();
+                 if(Browser::supported(menu.pending)) {
+                     if(menu.pending==Action::CustomCars)loadCustomKeys();
+@@ -165,22 +215,60 @@ const Model* handleInput() {
+                     menu.pending=Action::None;
+                 }
+                 break;
+-            case VK_ESCAPE: case VK_BACK: menu.back(); break;
++            case VK_ESCAPE: case VK_BACK: menu.back();playMenu(MenuCue::Back);break;
+             }
+         }
+     }
      return command;
  }
  
@@ -153,7 +451,7 @@ index 77515e4..e8556fd 100644
  }
  
  void drawSwitch(float x, float y, bool on) {
-@@ -260,7 +316,7 @@ void preview(const Model& model) {
+@@ -260,7 +348,7 @@ void preview(const Model& model) {
          box(x,y,width,height,black);
          // Fit the wider silhouette inside the same fixed preview slot.
          const float h=missing?width*836.f/1882.f:height;
@@ -162,25 +460,49 @@ index 77515e4..e8556fd 100644
          else label("Image unavailable",x+width/2,y+64,13,muted,1);
          y+=height;
      }
-@@ -274,7 +330,7 @@ void preview(const Model& model) {
+@@ -273,8 +361,8 @@ void preview(const Model& model) {
+     label(model.name,x+10,y+5,std::min(14.f,360.f/std::max<size_t>(1,std::strlen(model.name))),white);
      box(x+10,y+rowH,width-20,1,0xFFFFFF20);
      label(model.id,x+10,y+rowH+5,std::min(13.f,360.f/std::max<size_t>(1,std::strlen(model.id))),muted);
-     if(browser.kind==Action::CustomCars && !model.key){
+-    if(browser.kind==Action::CustomCars && !model.key){
 -        label(std::string_view(model.id)=="dune4"?"3D model required (textures only)":"Install native Vehicle Forge package",x+10,y+2*rowH+5,12,accent);
++    if(browser.kind==Action::CustomCars){
 +        label(customVehicleStatus(model),x+10,y+2*rowH+5,12,accent);
          return;
      }
      if(browser.wardrobe()){
-@@ -346,7 +402,7 @@ void useModel(const Model& model, Ped ped) {
+@@ -339,15 +427,16 @@ void setWeatherName(const char* name) {
+ 
+ void useModel(const Model& model, Ped ped) {
+     if(browser.weapons) {
+-        if(!giveWeapon(ped,uint32_t(model.key))) showNotification("Weapon unavailable on this build.");
+-        else showNotification(model.name);
++        if(!giveWeapon(ped,uint32_t(model.key))) {playMenu(MenuCue::Error);showNotification("Weapon unavailable on this build.");}
++        else {playMenu(MenuCue::TextArrive);showNotification(model.name);}
+         return;
+     }
      if(!browser.vehicles()) return storyItem(model,ped);
-     if(browser.kind==Action::CustomCars && !model.key){
+-    if(browser.kind==Action::CustomCars && !model.key){
++    if(browser.kind==Action::CustomCars){
          loadCustomKeys();
 -        if(!model.key)return; // The card already explains the missing package.
-+        if(!model.key){showNotification(customVehicleStatus(model));return;}
++        if(!model.key){playMenu(MenuCue::Error);showNotification(customVehicleStatus(model));return;}
      }
++    if(browser.kind==Action::CustomCars)playMenu(MenuCue::Select);
      std::string group=model.group;
      float distance=group=="Flyers" || group=="Trains" || group=="Boats yachts"?35.f:
-@@ -395,14 +451,20 @@ void profilePanel(bool apply) {
+         group=="Custom Vehicles" || group=="Trucks" || group=="Bus" || group=="Trailers" || group.find("Boats")==0?14.f:7.f;
+@@ -362,7 +451,8 @@ void useModel(const Model& model, Ped ped) {
+         }
+         if(menu[A::Seat] && group!="Trailers" && group!="Trains" && ped.valid())
+             PED::SET_PED_INTO_VEHICLE(ped,car,-1);
+-    }
++        if(browser.kind==Action::CustomCars)playMenu(MenuCue::TextArrive);
++    }else playMenu(MenuCue::Error);
+ }
+ 
+ void profilePanel(bool apply) {
+@@ -395,14 +485,20 @@ void profilePanel(bool apply) {
  }
  
  void render() {
@@ -204,17 +526,50 @@ index 77515e4..e8556fd 100644
      if(browser.active) return renderBrowser(y);
      box(x0, y, w, rowH, black);
      label(page.title, x0+10, y+6, 13, white);
+@@ -564,6 +660,8 @@ void run() {
+     auto path=settingsFile();
+     auto saved=path.empty()?VK_F12:GetPrivateProfileIntW(L"Controls",L"MenuKey",VK_F12,path.c_str());
+     if(!Controls::name(saved).empty())menuKey=saved;
++    menu[Action::MenuSounds]=path.empty()?1:GetPrivateProfileIntW(L"Audio",L"MenuSounds",1,path.c_str())!=0;
++    if(menu[Action::MenuSounds])menuSoundBank();
+     loadFavorites();
+     showNotification(("GeroMod6  |  "+Controls::name(menuKey)).c_str());
+     for (;;) {
 diff --git a/tests/navigation.cpp b/tests/navigation.cpp
-index d307254..81659c4 100644
+index d307254..cce5f8a 100644
 --- a/tests/navigation.cpp
 +++ b/tests/navigation.cpp
-@@ -21,8 +21,23 @@ struct Fake {
+@@ -21,8 +21,47 @@ struct Fake {
  #include "../src/reserve.h"
  #include "../src/favorites.h"
  #include "../src/weather.h"
 +#include "../src/overlay_layout.h"
++#include "../src/menu_audio.h"
  #include <map>
  int main(){
++    using MenuAudio::Cue;
++    assert(Menu{}[Action::MenuSounds]==1);
++    std::set<std::vector<uint8_t>> unique;
++    for(size_t i=0;i<static_cast<size_t>(Cue::Count);++i){
++        auto cue=static_cast<Cue>(i);
++        auto samples=MenuAudio::synth(cue);
++        assert(samples.size()==static_cast<size_t>(MenuAudio::rate*MenuAudio::duration[i]));
++        float peak=0.f;
++        for(auto frame:samples)for(float sample:frame){
++            assert(std::isfinite(sample)&&std::abs(sample)<=1.f);
++            peak=std::max(peak,std::abs(sample));
++        }
++        assert(peak>.1f);
++        auto wav=MenuAudio::wav(cue);
++        assert(wav.size()==44+samples.size()*4);
++        assert(std::string_view(reinterpret_cast<const char*>(wav.data()),4)=="RIFF");
++        assert(std::string_view(reinterpret_cast<const char*>(wav.data()+8),4)=="WAVE");
++        assert(wav[22]==2&&wav[24]==0x44&&wav[25]==0xac&&wav[34]==16);
++        assert(wav[44]==0&&wav[45]==0&&wav[46]==0&&wav[47]==0);
++        assert(wav[wav.size()-1]==0&&wav[wav.size()-2]==0);
++        assert(wav==MenuAudio::wav(cue));
++        assert(unique.insert(wav).second);
++    }
 +    auto hd=OverlayLayout::Viewport::from(1920,1080);
 +    auto ultra=OverlayLayout::Viewport::from(2560,1080);
 +    auto superwide=OverlayLayout::Viewport::from(3840,1080);
@@ -232,7 +587,7 @@ index d307254..81659c4 100644
      std::set<uint64_t> savedFavourites{0x1234ULL,0x0f0e0d0c0b0a0908ULL,0xa1b2c3d4ULL};
      std::set<uint64_t> loadedFavourites;
      Favorites::decode(Favorites::encode(savedFavourites)+",broken,12345678901234567",loadedFavourites);
-@@ -35,6 +50,7 @@ int main(){
+@@ -35,6 +74,7 @@ int main(){
      assert(installedKey("patriot","gero_patriot\t31e0654506b89c1b\tLimo")==0x31e0654506b89c1bULL);
      assert(!installedKey("dune4","gero_patriot\t31e0654506b89c1b\tLimo"));
      assert(!installedKey("patriot","patriot\tbad"));
@@ -240,3 +595,16 @@ index d307254..81659c4 100644
      struct Inventory {
          std::map<uint32_t,int> amounts;
          uint32_t ownedAmmo(uint32_t key){return amounts.count(key)?key:0;}
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index cd84baa..97ecfe5 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -9,7 +9,7 @@ set_target_properties(GeroMod6 PROPERTIES PREFIX "" SUFFIX ".asi" MSVC_RUNTIME_L
+ target_compile_features(GeroMod6 PRIVATE cxx_std_17)
+ target_compile_definitions(GeroMod6 PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)
+ target_include_directories(GeroMod6 SYSTEM PRIVATE third_party/ViceHook/SDK/inc)
+-target_link_libraries(GeroMod6 PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/third_party/ViceHook/SDK/lib/ViceHook.lib")
++target_link_libraries(GeroMod6 PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/third_party/ViceHook/SDK/lib/ViceHook.lib" winmm)
+ if(MSVC)
+     target_compile_options(GeroMod6 PRIVATE /utf-8 /W4)
+ elseif(MINGW)

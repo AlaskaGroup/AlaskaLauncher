@@ -1,8 +1,8 @@
 {
-  "Version": "6.4.11",
+  "Version": "6.4.12",
   "Build": "v1.3.1 / Windows-Nvidia",
   "GameVersion": "1.0.2.1",
-  "Sha256": "AD354007897AB4FE38519912568BC99D987DA15801FB49C7082CB4F6822C5B8B",
+  "Sha256": "B6680F87CDDDD844AB91F08C308532F388CA40AB7375888051EAFE8AC7332ED0",
   "VodkaBuild": "Vodka / Windows-x64",
   "VodkaInFrame": true
 }
